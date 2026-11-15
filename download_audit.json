@@ -1,0 +1,23 @@
+{
+  "1s": {
+    "expected_embeddings": 6817,
+    "present": 6817,
+    "missing": 0,
+    "empty": 0,
+    "score_rows": 6817,
+    "missing_scores": 0,
+    "duplicate_scores": 0,
+    "invalid_scores": 0
+  },
+  "2s": {
+    "expected_embeddings": 28453,
+    "present": 28453,
+    "missing": 0,
+    "empty": 0,
+    "score_rows": 28453,
+    "missing_scores": 0,
+    "duplicate_scores": 0,
+    "invalid_scores": 0
+  },
+  "scope": "Expected embedding paths and nonzero file sizes verified. Tensor contents not loaded. Score identities, uniqueness and finite range [0,1] verified."
+}
