@@ -1,6 +1,6 @@
 # VideoFeedback raw embeddings
 
-All local `.pt` files from `embeddings_1s/` and `embeddings_2s/` are included, including additional recovered tensors outside the saved benchmark score lists.
+All local `.pt` files from `embeddings_1s/` and `embeddings_2s/` are included. No tensors in either folder were excluded.
 
 Total: 35,270 tensors. No raw videos or encoder weights are included.
 
