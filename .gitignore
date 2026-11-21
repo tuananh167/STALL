@@ -187,6 +187,10 @@ cache/embeddings/
 results/
 # keep cache/indexes/ tracked (may contain committed .gitkeep or index CSVs)
 
+# Exclude local test files and temporary files; retain test data.
+*.pth
+Data/drone_preview_5s.mp4
+
 # Exclude archives and recovery artifacts; retain raw embedding folders.
 *.zip
 *.tar

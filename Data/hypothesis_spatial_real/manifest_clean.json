@@ -1,0 +1,662 @@
+[
+  {
+    "category": "puppetry",
+    "name": "marionette_clown_4k",
+    "id": "w3UdIIQbQpQ",
+    "url": "https://www.youtube.com/watch?v=w3UdIIQbQpQ",
+    "upload_date": "20200425",
+    "duration": 176.0,
+    "channel": "Halloween Eye",
+    "title": "Clown Marionette Puppet Show | Helio with Balloon | Scott Land Puppeteer",
+    "start_sec": 45.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\puppetry\\marionette_clown_4k.mp4"
+  },
+  {
+    "category": "puppetry",
+    "name": "marionette_don_giovanni",
+    "id": "SqI7VW3aSas",
+    "url": "https://www.youtube.com/watch?v=SqI7VW3aSas",
+    "upload_date": "20170704",
+    "duration": 27.0,
+    "channel": "Kathy Doner",
+    "title": "Don Giovanni, National Marionette Theater",
+    "start_sec": 5.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\puppetry\\marionette_don_giovanni.mp4"
+  },
+  {
+    "category": "puppetry",
+    "name": "marionette_swan_lake_stage",
+    "id": "2tr0A-oI8yA",
+    "url": "https://www.youtube.com/watch?v=2tr0A-oI8yA",
+    "upload_date": "20210302",
+    "duration": 286.0,
+    "channel": "wocomoCULTURE",
+    "title": "Marionette Opera: When puppets perform Swan Lake (stage)",
+    "start_sec": 135.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\puppetry\\marionette_swan_lake_stage.mp4",
+    "clip_start_sec": 144.12,
+    "clip_end_sec": 149.12,
+    "scan_info": {
+      "max_jump": 0.0459,
+      "mean_diff": 0.0349,
+      "mean_luma": 0.4902,
+      "min_luma": 0.4758
+    }
+  },
+  {
+    "category": "puppetry",
+    "name": "puppet_tatwood_stage",
+    "id": "qJ6jPjCzhK0",
+    "url": "https://www.youtube.com/watch?v=qJ6jPjCzhK0",
+    "upload_date": "20200516",
+    "duration": 113.0,
+    "channel": "Tatwood Puppets",
+    "title": "Count Ocular by Tatwood Puppets - Official Trailer",
+    "start_sec": 35.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\puppetry\\puppet_tatwood_stage.mp4",
+    "clip_start_sec": 45.01,
+    "clip_end_sec": 50.01,
+    "scan_info": {
+      "max_jump": 0.1089,
+      "mean_diff": 0.0678,
+      "mean_luma": 0.0884,
+      "min_luma": 0.0661
+    }
+  },
+  {
+    "category": "puppetry",
+    "name": "water_puppet_hanoi_stage",
+    "id": "DwxylOqL2ZU",
+    "url": "https://www.youtube.com/watch?v=DwxylOqL2ZU",
+    "upload_date": "20191031",
+    "duration": 111.0,
+    "channel": "Viator",
+    "title": "Water Puppet Show in Hanoi, Vietnam (puppet stage)",
+    "start_sec": 55.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\puppetry\\water_puppet_hanoi_stage.mp4",
+    "clip_start_sec": 55.0,
+    "clip_end_sec": 60.0,
+    "scan_info": {
+      "max_jump": 0.1056,
+      "mean_diff": 0.0399,
+      "mean_luma": 0.0877,
+      "min_luma": 0.0472
+    }
+  },
+  {
+    "category": "shadow_play",
+    "name": "chinese_shadow_mouse_cat",
+    "id": "ZoMoZyX53UU",
+    "url": "https://www.youtube.com/watch?v=ZoMoZyX53UU",
+    "upload_date": "20180410",
+    "duration": 526.0,
+    "channel": "Baixi International",
+    "title": "Mouse and Cat - Chinese Shadow Puppetry",
+    "start_sec": 120.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\shadow_play\\chinese_shadow_mouse_cat.mp4",
+    "clip_start_sec": 127.2,
+    "clip_end_sec": 132.2,
+    "scan_info": {
+      "max_jump": 0.0134,
+      "mean_diff": 0.0039,
+      "mean_luma": 0.5344,
+      "min_luma": 0.5232
+    }
+  },
+  {
+    "category": "shadow_play",
+    "name": "hand_shadowgraphy",
+    "id": "j4uY7rvVFjk",
+    "url": "https://www.youtube.com/watch?v=j4uY7rvVFjk",
+    "upload_date": "20170807",
+    "duration": 178.0,
+    "channel": "Corporate Entertainment Agency Inc",
+    "title": "Hand Shadow Theatre",
+    "start_sec": 50.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\shadow_play\\hand_shadowgraphy.mp4",
+    "clip_start_sec": 50.0,
+    "clip_end_sec": 55.0,
+    "scan_info": {
+      "max_jump": 0.0338,
+      "mean_diff": 0.0175,
+      "mean_luma": 0.2121,
+      "min_luma": 0.2
+    }
+  },
+  {
+    "category": "shadow_play",
+    "name": "shadow_dance_pilobolus",
+    "id": "rvfX287zWKk",
+    "url": "https://www.youtube.com/watch?v=rvfX287zWKk",
+    "upload_date": "20131104",
+    "duration": 258.0,
+    "channel": "PILOBOLUS",
+    "title": "Shadowland by Pilobolus: The Transformation",
+    "start_sec": 80.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\shadow_play\\shadow_dance_pilobolus.mp4",
+    "clip_start_sec": 87.2,
+    "clip_end_sec": 92.2,
+    "scan_info": {
+      "max_jump": 0.0042,
+      "mean_diff": 0.0023,
+      "mean_luma": 0.0781,
+      "min_luma": 0.0778
+    }
+  },
+  {
+    "category": "shadow_play",
+    "name": "wayang_kulit_museum",
+    "id": "z7sz29y51ao",
+    "url": "https://www.youtube.com/watch?v=z7sz29y51ao",
+    "upload_date": "20210320",
+    "duration": 373.0,
+    "channel": "Lyman Allyn Art Museum 2",
+    "title": "Javanese performance of Wayang Kulit (shadow puppets)",
+    "start_sec": 120.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\shadow_play\\wayang_kulit_museum.mp4"
+  },
+  {
+    "category": "shadow_play",
+    "name": "wayang_kulit_ramayana",
+    "id": "DOC97kaEt08",
+    "url": "https://www.youtube.com/watch?v=DOC97kaEt08",
+    "upload_date": "20200509",
+    "duration": 140.0,
+    "channel": "VJKids",
+    "title": "Ramayana Shadow Act - Wayang Kulit",
+    "start_sec": 45.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\shadow_play\\wayang_kulit_ramayana.mp4"
+  },
+  {
+    "category": "magic",
+    "name": "black_art_magic_table",
+    "id": "uzQrzFUJ9mg",
+    "url": "https://www.youtube.com/watch?v=uzQrzFUJ9mg",
+    "upload_date": "20210308",
+    "duration": 114.0,
+    "channel": "Funtime Magic",
+    "title": "Black Art Magic - Table",
+    "start_sec": 35.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\magic\\black_art_magic_table.mp4",
+    "clip_start_sec": 44.81,
+    "clip_end_sec": 49.81,
+    "scan_info": {
+      "max_jump": 0.0278,
+      "mean_diff": 0.0178,
+      "mean_luma": 0.0707,
+      "min_luma": 0.0538
+    }
+  },
+  {
+    "category": "magic",
+    "name": "closeup_coin_ammar",
+    "id": "8kRb1n3rv6A",
+    "url": "https://www.youtube.com/watch?v=8kRb1n3rv6A",
+    "upload_date": "20120209",
+    "duration": 172.0,
+    "channel": "Michael Ammar",
+    "title": "Michael Ammar - Coins Thru Silk",
+    "start_sec": 55.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\magic\\closeup_coin_ammar.mp4",
+    "clip_start_sec": 65.51,
+    "clip_end_sec": 70.51,
+    "scan_info": {
+      "max_jump": 0.043,
+      "mean_diff": 0.0276,
+      "mean_luma": 0.2147,
+      "min_luma": 0.2062
+    }
+  },
+  {
+    "category": "magic",
+    "name": "closeup_coin_will_tsai_trick",
+    "id": "s7wrfzpjf9U",
+    "url": "https://www.youtube.com/watch?v=s7wrfzpjf9U",
+    "upload_date": "20170531",
+    "duration": 209.0,
+    "channel": "America's Got Talent",
+    "title": "Visualist Will Tsai: Close-Up Magic Act Works With Cards and Coins (trick)",
+    "start_sec": 120.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\magic\\closeup_coin_will_tsai_trick.mp4",
+    "clip_start_sec": 124.9,
+    "clip_end_sec": 129.9,
+    "scan_info": {
+      "max_jump": 0.0497,
+      "mean_diff": 0.0346,
+      "mean_luma": 0.211,
+      "min_luma": 0.1989
+    }
+  },
+  {
+    "category": "magic",
+    "name": "contact_juggling_glass",
+    "id": "Q7TUBVorID0",
+    "url": "https://www.youtube.com/watch?v=Q7TUBVorID0",
+    "upload_date": "20100926",
+    "duration": 442.0,
+    "channel": "Ignat Solovey",
+    "title": "Glass ball contact juggling",
+    "start_sec": 40.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\magic\\contact_juggling_glass.mp4",
+    "clip_start_sec": 44.8,
+    "clip_end_sec": 49.8,
+    "scan_info": {
+      "max_jump": 0.0721,
+      "mean_diff": 0.044,
+      "mean_luma": 0.1874,
+      "min_luma": 0.1775
+    }
+  },
+  {
+    "category": "magic",
+    "name": "stage_levitation_vegas",
+    "id": "A8lZMg4hSVE",
+    "url": "https://www.youtube.com/watch?v=A8lZMg4hSVE",
+    "upload_date": "20110824",
+    "duration": 274.0,
+    "channel": "JZ Magic Live",
+    "title": "Extreme Vegas Levitation Illusion Production",
+    "start_sec": 120.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\magic\\stage_levitation_vegas.mp4",
+    "clip_start_sec": 122.1,
+    "clip_end_sec": 127.1,
+    "scan_info": {
+      "max_jump": 0.0226,
+      "mean_diff": 0.0179,
+      "mean_luma": 0.0809,
+      "min_luma": 0.0712
+    }
+  },
+  {
+    "category": "water_reflection",
+    "name": "water_refl_bridge_night",
+    "id": "598I4fXmk_8",
+    "url": "https://www.youtube.com/watch?v=598I4fXmk_8",
+    "upload_date": "20170619",
+    "duration": 27.0,
+    "channel": "No Copyright Videos",
+    "title": "Bridge Night City Lights Water Reflection Ripples",
+    "start_sec": 4.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\water_reflection\\water_refl_bridge_night.mp4",
+    "clip_start_sec": 5.4,
+    "clip_end_sec": 10.4,
+    "scan_info": {
+      "max_jump": 0.0481,
+      "mean_diff": 0.0462,
+      "mean_luma": 0.1184,
+      "min_luma": 0.1167
+    }
+  },
+  {
+    "category": "water_reflection",
+    "name": "water_refl_puddle_rain",
+    "id": "TwmvXFci05U",
+    "url": "https://www.youtube.com/watch?v=TwmvXFci05U",
+    "upload_date": "20190127",
+    "duration": 33.0,
+    "channel": "ANKMASS",
+    "title": "rain, raindrops, puddle, drops, water",
+    "start_sec": 5.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\water_reflection\\water_refl_puddle_rain.mp4",
+    "clip_start_sec": 6.87,
+    "clip_end_sec": 11.87,
+    "scan_info": {
+      "max_jump": 0.004,
+      "mean_diff": 0.0024,
+      "mean_luma": 0.0669,
+      "min_luma": 0.0655
+    }
+  },
+  {
+    "category": "water_reflection",
+    "name": "water_refl_sun_diamonds",
+    "id": "WJztwWm4esY",
+    "url": "https://www.youtube.com/watch?v=WJztwWm4esY",
+    "upload_date": "20180703",
+    "duration": 25.0,
+    "channel": "Bikash Rijal",
+    "title": "The sun shining on a sea, looks like diamonds on the water",
+    "start_sec": 4.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\water_reflection\\water_refl_sun_diamonds.mp4",
+    "clip_start_sec": 10.0,
+    "clip_end_sec": 15.0,
+    "scan_info": {
+      "max_jump": 0.134,
+      "mean_diff": 0.1233,
+      "mean_luma": 0.4821,
+      "min_luma": 0.4678
+    }
+  },
+  {
+    "category": "water_reflection",
+    "name": "water_refl_venice_ripples",
+    "id": "7HZkrCaAyh0",
+    "url": "https://www.youtube.com/watch?v=7HZkrCaAyh0",
+    "upload_date": "20210521",
+    "duration": 149.0,
+    "channel": "Ric Speed",
+    "title": "Venice Ripples 02",
+    "start_sec": 30.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\water_reflection\\water_refl_venice_ripples.mp4",
+    "clip_start_sec": 35.04,
+    "clip_end_sec": 40.04,
+    "scan_info": {
+      "max_jump": 0.0661,
+      "mean_diff": 0.056,
+      "mean_luma": 0.3226,
+      "min_luma": 0.3172
+    }
+  },
+  {
+    "category": "artistic_other",
+    "name": "blacklight_prague_chapeaux",
+    "id": "DV82q3l834Y",
+    "url": "https://www.youtube.com/watch?v=DV82q3l834Y",
+    "upload_date": "20170108",
+    "duration": 63.0,
+    "channel": "Place au Spectacle!",
+    "title": "Les Chapeaux Blancs - Amazing Black Light Theater",
+    "start_sec": 20.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\artistic_other\\blacklight_prague_chapeaux.mp4",
+    "clip_start_sec": 30.56,
+    "clip_end_sec": 35.56,
+    "scan_info": {
+      "max_jump": 0.0078,
+      "mean_diff": 0.0052,
+      "mean_luma": 0.0423,
+      "min_luma": 0.0409
+    }
+  },
+  {
+    "category": "artistic_other",
+    "name": "kaleidoscope_real_glass",
+    "id": "RPs2064Yckg",
+    "url": "https://www.youtube.com/watch?v=RPs2064Yckg",
+    "upload_date": "20171208",
+    "duration": 32.0,
+    "channel": "Summit Artspace",
+    "title": "30 Seconds inside a Kaleidoscope",
+    "start_sec": 6.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\artistic_other\\kaleidoscope_real_glass.mp4",
+    "clip_start_sec": 10.9,
+    "clip_end_sec": 15.9,
+    "scan_info": {
+      "max_jump": 0.1192,
+      "mean_diff": 0.0981,
+      "mean_luma": 0.2578,
+      "min_luma": 0.2134
+    }
+  },
+  {
+    "category": "artistic_other",
+    "name": "sand_art_ilana",
+    "id": "_jfS2rybDOg",
+    "url": "https://www.youtube.com/watch?v=_jfS2rybDOg",
+    "upload_date": "20111228",
+    "duration": 309.0,
+    "channel": "Ilana Yahav - Sand Artist",
+    "title": "Home is where the heart is - A Sand Art by Ilana Yahav",
+    "start_sec": 90.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\artistic_other\\sand_art_ilana.mp4",
+    "clip_start_sec": 97.68,
+    "clip_end_sec": 102.68,
+    "scan_info": {
+      "max_jump": 0.0543,
+      "mean_diff": 0.0247,
+      "mean_luma": 0.3626,
+      "min_luma": 0.334
+    }
+  },
+  {
+    "category": "artistic_other",
+    "name": "soap_bubble_rainbow_macro",
+    "id": "szu6Z011el8",
+    "url": "https://www.youtube.com/watch?v=szu6Z011el8",
+    "upload_date": "20210426",
+    "duration": 30.0,
+    "channel": "Artmacro",
+    "title": "Soap bubble rainbow effect",
+    "start_sec": 5.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\artistic_other\\soap_bubble_rainbow_macro.mp4",
+    "clip_start_sec": 7.5,
+    "clip_end_sec": 12.5,
+    "scan_info": {
+      "max_jump": 0.0382,
+      "mean_diff": 0.0325,
+      "mean_luma": 0.5932,
+      "min_luma": 0.5862
+    }
+  },
+  {
+    "category": "infrared_sanity",
+    "name": "ir_trailcam_deer",
+    "id": "dG7IstbH3JU",
+    "url": "https://www.youtube.com/watch?v=dG7IstbH3JU",
+    "upload_date": "20170506",
+    "duration": 15.0,
+    "channel": "Willey Corp",
+    "title": "Best Bushnell Game Camera with Night Vision for Deer",
+    "start_sec": 2.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\infrared_sanity\\ir_trailcam_deer.mp4",
+    "clip_start_sec": 2.0,
+    "clip_end_sec": 7.0,
+    "scan_info": {
+      "max_jump": 0.0094,
+      "mean_diff": 0.005,
+      "mean_luma": 0.2506,
+      "min_luma": 0.2469
+    }
+  },
+  {
+    "category": "infrared_sanity",
+    "name": "thermal_flir_deer",
+    "id": "usAj-reKJGQ",
+    "url": "https://www.youtube.com/watch?v=usAj-reKJGQ",
+    "upload_date": "20080229",
+    "duration": 18.0,
+    "channel": "FlirGuy",
+    "title": "Deer Thermal Footage (Hot Earth/Dark Nights)",
+    "start_sec": 2.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\infrared_sanity\\thermal_flir_deer.mp4",
+    "clip_start_sec": 2.0,
+    "clip_end_sec": 7.0,
+    "scan_info": {
+      "max_jump": 0.0235,
+      "mean_diff": 0.0147,
+      "mean_luma": 0.0811,
+      "min_luma": 0.072
+    }
+  },
+  {
+    "category": "control_normal_real",
+    "name": "ctrl_cat_livingroom",
+    "id": "EXQnfxCUzjc",
+    "url": "https://www.youtube.com/watch?v=EXQnfxCUzjc",
+    "upload_date": "20210601",
+    "duration": 75.0,
+    "channel": "Caters Clips",
+    "title": "Owner Creates Replica Of Her Living Room For Her Cat",
+    "start_sec": 25.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\control_normal_real\\ctrl_cat_livingroom.mp4",
+    "clip_start_sec": 35.32,
+    "clip_end_sec": 40.32,
+    "scan_info": {
+      "max_jump": 0.174,
+      "mean_diff": 0.1339,
+      "mean_luma": 0.3375,
+      "min_luma": 0.2563
+    }
+  },
+  {
+    "category": "control_normal_real",
+    "name": "ctrl_cooking_breakfast",
+    "id": "uu9B006ZF14",
+    "url": "https://www.youtube.com/watch?v=uu9B006ZF14",
+    "upload_date": "20210922",
+    "duration": 874.0,
+    "channel": "Cowboy Kent Rollins",
+    "title": "Mountain Man Breakfast | Hearty Breakfast Casserole",
+    "start_sec": 220.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\control_normal_real\\ctrl_cooking_breakfast.mp4",
+    "clip_start_sec": 230.04,
+    "clip_end_sec": 235.04,
+    "scan_info": {
+      "max_jump": 0.0856,
+      "mean_diff": 0.0782,
+      "mean_luma": 0.5517,
+      "min_luma": 0.5332
+    }
+  },
+  {
+    "category": "control_normal_real",
+    "name": "ctrl_cycling_road",
+    "id": "JGhWkTRxSjk",
+    "url": "https://www.youtube.com/watch?v=JGhWkTRxSjk",
+    "upload_date": "20200515",
+    "duration": 388.0,
+    "channel": "Global Cycling Network",
+    "title": "Everything You Need To Know If You're New To Road Cycling",
+    "start_sec": 100.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\control_normal_real\\ctrl_cycling_road.mp4"
+  },
+  {
+    "category": "control_normal_real",
+    "name": "ctrl_dog_grass_hd",
+    "id": "W5mqt0T02SI",
+    "url": "https://www.youtube.com/watch?v=W5mqt0T02SI",
+    "upload_date": "20150511",
+    "duration": 39.0,
+    "channel": "Matei Stoicescu",
+    "title": "Happy dog running in grass",
+    "start_sec": 10.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\control_normal_real\\ctrl_dog_grass_hd.mp4",
+    "clip_start_sec": 15.26,
+    "clip_end_sec": 20.26,
+    "scan_info": {
+      "max_jump": 0.3086,
+      "mean_diff": 0.1886,
+      "mean_luma": 0.4179,
+      "min_luma": 0.2059
+    }
+  },
+  {
+    "category": "control_normal_real",
+    "name": "ctrl_guitar_cover",
+    "id": "iyuUTaVyvYM",
+    "url": "https://www.youtube.com/watch?v=iyuUTaVyvYM",
+    "upload_date": "20210331",
+    "duration": 133.0,
+    "channel": "artina zenki",
+    "title": "sweater weather - the neighborhood (guitar cover)",
+    "start_sec": 40.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\control_normal_real\\ctrl_guitar_cover.mp4",
+    "clip_start_sec": 40.0,
+    "clip_end_sec": 45.0,
+    "scan_info": {
+      "max_jump": 0.0503,
+      "mean_diff": 0.0378,
+      "mean_luma": 0.2712,
+      "min_luma": 0.2573
+    }
+  },
+  {
+    "category": "control_normal_real",
+    "name": "ctrl_omelette_kitchen",
+    "id": "AJ2uBYCVHik",
+    "url": "https://www.youtube.com/watch?v=AJ2uBYCVHik",
+    "upload_date": "20140612",
+    "duration": 224.0,
+    "channel": "Good Food",
+    "title": "How to Make an Omelette - Delia's How to Cook - BBC Food",
+    "start_sec": 75.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\control_normal_real\\ctrl_omelette_kitchen.mp4",
+    "clip_start_sec": 83.4,
+    "clip_end_sec": 88.4,
+    "scan_info": {
+      "max_jump": 0.0181,
+      "mean_diff": 0.0081,
+      "mean_luma": 0.4506,
+      "min_luma": 0.4342
+    }
+  },
+  {
+    "category": "control_normal_real",
+    "name": "ctrl_piano_home",
+    "id": "e3JbgV7qsrs",
+    "url": "https://www.youtube.com/watch?v=e3JbgV7qsrs",
+    "upload_date": "20171025",
+    "duration": 152.0,
+    "channel": "memphiscameraman",
+    "title": "Fats Domino playing piano at home",
+    "start_sec": 45.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\control_normal_real\\ctrl_piano_home.mp4",
+    "clip_start_sec": 49.75,
+    "clip_end_sec": 54.75,
+    "scan_info": {
+      "max_jump": 0.0558,
+      "mean_diff": 0.0374,
+      "mean_luma": 0.3883,
+      "min_luma": 0.3774
+    }
+  },
+  {
+    "category": "control_normal_real",
+    "name": "ctrl_street_walking_4k",
+    "id": "POv6bTCndAw",
+    "url": "https://www.youtube.com/watch?v=POv6bTCndAw",
+    "upload_date": "20200403",
+    "duration": 356.0,
+    "channel": "Abdul Afram",
+    "title": "Walking tour of Anarkali Food Street Lahore Pakistan during Daytime",
+    "start_sec": 90.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\control_normal_real\\ctrl_street_walking_4k.mp4",
+    "clip_start_sec": 99.11,
+    "clip_end_sec": 104.11,
+    "scan_info": {
+      "max_jump": 0.1346,
+      "mean_diff": 0.1163,
+      "mean_luma": 0.4307,
+      "min_luma": 0.4107
+    }
+  },
+  {
+    "category": "control_normal_real",
+    "name": "ctrl_tennis_practice",
+    "id": "KmP6dEPh3Lw",
+    "url": "https://www.youtube.com/watch?v=KmP6dEPh3Lw",
+    "upload_date": "20201025",
+    "duration": 325.0,
+    "channel": "Love Tennis",
+    "title": "Andy Murray Intense Practice - Court Level View - ATP Tennis",
+    "start_sec": 80.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\control_normal_real\\ctrl_tennis_practice.mp4",
+    "clip_start_sec": 85.84,
+    "clip_end_sec": 90.84,
+    "scan_info": {
+      "max_jump": 0.0549,
+      "mean_diff": 0.0294,
+      "mean_luma": 0.3885,
+      "min_luma": 0.3852
+    }
+  },
+  {
+    "category": "control_normal_real",
+    "name": "ctrl_yoga_home",
+    "id": "BPK9WNtpBgk",
+    "url": "https://www.youtube.com/watch?v=BPK9WNtpBgk",
+    "upload_date": "20190421",
+    "duration": 1378.0,
+    "channel": "Yoga With Adriene",
+    "title": "Yoga To Feel Your Best | 22-Minute Home Yoga",
+    "start_sec": 300.0,
+    "video_path": "F:\\Git\\nqhieu-gd-local\\STALL\\Data\\hypothesis_spatial_real\\control_normal_real\\ctrl_yoga_home.mp4",
+    "clip_start_sec": 300.0,
+    "clip_end_sec": 305.0,
+    "scan_info": {
+      "max_jump": 0.0062,
+      "mean_diff": 0.002,
+      "mean_luma": 0.6848,
+      "min_luma": 0.6845
+    }
+  }
+]
