@@ -186,3 +186,4 @@ dinov3/
 cache/embeddings/
 results/
 # keep cache/indexes/ tracked (may contain committed .gitkeep or index CSVs)
+.opencode
