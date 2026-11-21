@@ -186,4 +186,15 @@ dinov3/
 cache/embeddings/
 results/
 # keep cache/indexes/ tracked (may contain committed .gitkeep or index CSVs)
+
+# Exclude archives and recovery artifacts; retain raw embedding folders.
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.partial
+*.tmp
+*.log
+/cache_archives/
+/delta-highest-*
 .opencode
