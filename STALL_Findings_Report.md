@@ -168,9 +168,31 @@ Ba miền quang học biểu hiện **3 kiểu sụp đổ vật lý khác nhau*
 
 ---
 
-## 7. Định hướng Thảo luận cho Giai đoạn Cải tiến Tiếp theo (Open Discussion)
+## 7. Kết luận (Conclusion)
 
-Từ các bằng chứng hộp trắng trên, ba hướng cải tiến không cần huấn luyện lại (hoặc hiệu chuẩn nhẹ) nổi lên rõ ràng để thảo luận và cân nhắc thử nghiệm ở giai đoạn sau:
+Nghiên cứu độc lập trên quy mô **`34.004` video** (453 clip thật kiểm duyệt từng khung hình thuộc 5 miền + 5.098 ComGenVid + 28.453 VideoFeedback) đối chiếu với nền hiệu chuẩn **`33.976` video VATEX** đã chứng minh và chốt lại **4 luận điểm khoa học cốt lõi** về giới hạn bản chất của thuật toán STALL (CVPR 2026):
+
+1. **Bản chất thực của STALL là bộ lọc ngoại lai trên đuôi phổ VATEX (`3.13%` phương sai / `498.8×` khuếch đại):**
+   - Phân tích hộp trắng chứng minh năng lực phân loại của STALL không dựa trên phương sai ngữ nghĩa chính (`PC 1–64` chiếm `41.51%` phương sai gốc nhưng bị đảo ngược `AUC = 0.266`), mà phụ thuộc gần như tất định vào **25% chiều trị riêng nhỏ nhất (`PC 769–1024`)** — vùng chỉ chiếm **`3.13%`** phương sai gốc VATEX nhưng được khuếch đại **`498.8×`** (`Spearman ρ = -0.9744` với `spat_pct`, `ρ = -0.9443` với `temp_pct`). Chính cấu trúc này tạo ra **tính đối ngẫu thất bại hai chiều** giữa Nhánh 1 và Nhánh 2.
+2. **Xác nhận giả thiết Nhánh 1 (`Real → AI`): Dịch chuyển quang học phi-VATEX đánh sập STALL một cách hệ thống và độc lập với biến nhiễu:**
+   - Ba miền quang học tự nhiên hợp lệ đều bị gán nhầm thành AI ở mức nghiêm trọng theo 3 cơ chế tách biệt: **Nội soi lâm sàng `EndoSCOP-V`** (`100.0%` FPR, `AUC = 0.3059` — đảo ngược kép), **Phản chiếu mặt nước pre-2022** (`84.4%` FPR, `AUC = 0.5385` — đảo ngược Temporal `0.435` do sóng gợn phi-cứng), và **Dưới nước `WebUOT-238`** (`47.7%` FPR ở `< 0.0903` và `75.8%` ở `< 0.1638`, đảo ngược đơn nhánh Spatial `0.436`).
+   - Kết luận này đứng vững hoàn toàn sau khi kiểm soát độ phân giải HD (`≥ 720p`) và độ sáng (`luma ≥ 90`, `Nested OLS F = 37.08, p < 10⁻¹⁶`), và không thể cứu vãn bằng tái trọng số các dải PCA trên ma trận VATEX cố định (mọi dải đơn lẻ đều có `AUC ≤ 0.504`). Đồng thời, kết quả đối chứng **`Mua_Roi` (`AUC = 0.9002`, `p = 0.346` so với MSVD)** xác lập ranh giới nguyên nhân rõ ràng: **sự lạ mặt về ngữ nghĩa không đủ làm sai STALL; tác nhân quyết định là dịch chuyển vật lý quang học làm bùng nổ đuôi `PC 769–1024`.**
+3. **Xác nhận giả thiết Nhánh 2 (`AI → Real`): Khủng hoảng bỏ lọt ở ngưỡng triển khai thực tế, cơ chế "Temporal che Spatial" và Bẫy Pareto:**
+   - Khi cố định tỷ lệ báo nhầm video thật ở mức triển khai thực tế **`10%` Real FPR**, **`45.2%` video AI thế hệ mới** (`48.9%` Sora, `41.6%` VEO3) và **`47.8%` toàn bộ 10 bộ sinh VideoFeedback** (`ZeroScope-576w` lên tới `67.7%`, `Pika` `58.7%`) qua mặt STALL; ở mức **`5%` Real FPR**, tỷ lệ bỏ lọt lên tới **`62.4%`** (ComGenVid) và **`63.5%`** (VideoFeedback).
+   - Ở thế hệ AI mới (đặc biệt VEO3), đường thoát lớn nhất là **Loại A (`47.6%` số ca VEO3 lọt lưới**, `31.7%` Sora): video đã bị bắt rõ ràng ở Spatial (`spat < 5%`, `10.3%` dưới `1%`) nhưng được nhánh Temporal kéo thoát qua `0.5(S+T)`. Tuy nhiên, kiểm định đối chứng chứng minh đây là **Bẫy Pareto nội tại**: thay bằng phép gộp chặt kiểu AND (`min`, `√(ST)`, `Harmonic`, `Fisher`) lại làm tăng mạnh FNR tại `5%–10%` FPR do bản thân video thật cũng thường xuyên tụt đơn nhánh.
+4. **Xác nhận hai phát hiện hộp trắng mới về độ mong manh đuôi phổ và điểm mù động học bị chuẩn hóa L2 xóa bỏ:**
+   - **Độ mong manh đuôi phổ đối xứng với Nhánh 1:** Chỉ cần làm dịu `50%` biên độ trên dải `PC 769–1024` của `3.400` clip Sora+VEO3 (giữ **Cosine Similarity DINOv3 gốc `0.9896`**) đã đẩy **FNR@0.0903 từ `23.1% → 77.4%`** và kéo **AUC về `0.5545`** (đồng thời đánh sập cả Temporal AUC thành `0.441`). Ngoài ra, độ nhạy cửa sổ thời gian khiến hai nửa `1s` của cùng clip `2s` bất đồng nhãn `12.4%` (chọn nửa lợi nhất nâng Frontier FNR lên `31.4%`).
+   - **Tín hiệu động học bị bỏ phí:** Nhóm AI lọt mạnh (`≥ 0.240`, `6.4%` Frontier AI) đã bắt chước trọn 6 dải PCA của VATEX, nhưng do STALL chuẩn hóa L2 sai phân khung hình (`diff_normalized_embeddings`) và chỉ dùng Markov bậc 1, STALL đã vô tình vứt bỏ các đặc trưng động học vẫn tách được chính nhóm AI đã lọt lưới khỏi video thật MSVD: độ mượt quỹ đạo `dir_coherence` (**AUC tồn dư `0.688`**, `p = 1.74 × 10⁻²⁸`), biên độ chuyển động `med_step_norm` (**AUC `0.674`**, `p = 1.26 × 10⁻²⁴`) trên VEO3, và độ đều nhịp `step_norm_cv` (**AUC `0.599–0.615`**, `p = 1.63 × 10⁻¹⁰`) trên Sora.
+5. **Tóm lược các giả thiết phụ đã được loại trừ dứt khoát (tránh đi sai hướng khi cải tiến):**
+   - Thực nghiệm đã bác bỏ giả thiết lỗi Nhánh 1 do độ phân giải HD/thiếu sáng, bác bỏ giả thiết lỗi Temporal do 1 cặp khung hình ngoại lai (`min → 2nd-min` cứu `0.0%`), bác bỏ vai trò của `zero_diff` tự nhiên (`0/3.400` Sora/VEO3) hay hướng khung hình Sora (`p = 0.524`), và khẳng định toán tử `S=max, T=min` gốc không thể sửa đơn thuần bằng cách đổi sang `mean`/`median`.
+
+Tóm lại, mọi nỗ lực cải tiến STALL muốn giải quyết đồng thời cả **báo nhầm quang học (Nhánh 1)** lẫn **bỏ lọt AI thế hệ mới (Nhánh 2)** không thể dừng ở việc tinh chỉnh ngưỡng hay đổi công thức gộp `0.5(S+T)`, mà bắt buộc phải xử lý trực tiếp hai nguyên nhân gốc vừa được chứng minh: **(i) kiểm soát độ nhạy cực đoan `498.8×` của đuôi phổ VATEX đơn miền**, và **(ii) bổ sung các đặc trưng động học không chuẩn hóa biên độ mà kiến trúc hiện tại đang đánh mất**.
+
+---
+
+## 8. Định hướng Thảo luận cho Giai đoạn Cải tiến Tiếp theo (Open Discussion)
+
+Từ các bằng chứng hộp trắng và kết luận trên, ba hướng cải tiến không cần huấn luyện lại (hoặc hiệu chuẩn nhẹ) nổi lên rõ ràng để thảo luận và cân nhắc thử nghiệm ở giai đoạn sau:
 
 1. **Điều tiết phổ trị riêng & Hiệu chuẩn đa miền (Spectral Shrinkage / Multi-Domain Mixture):** Giảm bớt mức khuếch đại cực đoan `498.8×` ở `PC 769–1024` (ví dụ Ledoit–Wolf / ridge regularization `W_reg = V (Λ + γI)^{-1/2}` hoặc mô hình hỗn hợp Gaussian nhiều miền) để đánh giá xem liệu có thể giảm mạnh Real FPR trên Nội soi/Dưới nước/Phản chiếu mà không làm sụt sâu khả năng bắt Sora/VEO3.
 2. **Khôi phục tín hiệu động học đa khung hình bị chuẩn hóa L2 xóa bỏ:** Bổ sung nhánh thống kê không chuẩn hóa biên độ (`med_step_norm`, `frame_spread`, `dir_coherence`, `step_norm_cv`) — các đại lượng đã chứng minh đạt **AUC tồn dư `0.60–0.69`** trên chính nhóm Sora/VEO3 lọt STALL mà gần như không chịu hiệu ứng khuếch đại `498.8×` của đuôi `W_spat`.
@@ -178,7 +200,7 @@ Từ các bằng chứng hộp trắng trên, ba hướng cải tiến không c�
 
 ---
 
-## 8. Tài nguyên & Dữ liệu Tái lập
+## 9. Tài nguyên & Dữ liệu Tái lập
 
 - **Báo cáo chi tiết từng nhánh:** [B1_Report.md](B1_Report.md) (Nhánh 1: `Real → AI`) · [B2_Report.md](B2_Report.md) (Nhánh 2: `AI → Real`)
 - **Dataset Nhánh 1 trên HuggingFace:** [`Nqhieu517/stall-spatial-optical-embeddings`](https://huggingface.co/datasets/Nqhieu517/stall-spatial-optical-embeddings) (`453` clip, 5 thư mục, `contact sheets`, `excluded_clips.json`)
