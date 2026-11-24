@@ -1,226 +1,202 @@
-# Báo cáo Phát hiện Khoa học: Đối ngẫu Thất bại Hai chiều (Real → AI & AI → Real) và Tính Mong manh Đuôi Phổ của Thuật toán STALL (CVPR 2026)
+# Why STALL Fails in Both Directions: Findings Report on Real-Video False Alarms and Missed AI Videos
 
-> **Phạm vi & Tính tái lập:** Báo cáo tổng hợp độc lập toàn bộ phát hiện từ hai nhánh điều tra bổ trợ nhau trên mã nguồn và tham số gốc không chỉnh sửa của **STALL** (*"Training-free Detection of Generated Videos via Spatial-Temporal Likelihoods"*, CVPR 2026, arXiv:2603.15026, [src/stall.py](src/stall.py)).
-> - **Tổng quy mô kiểm định:** **34,004 video** (cộng nền hiệu chuẩn **33,976 video VATEX**), gồm **453 clip thật** thuộc 5 miền đã kiểm duyệt trực quan từng khung hình ([Nqhieu517/stall-spatial-optical-embeddings](https://huggingface.co/datasets/Nqhieu517/stall-spatial-optical-embeddings)), **5,098 video ComGenVid** (1,700 Sora + 1,700 VEO3 + 1,698 MSVD, sai số tái lập `max_abs_diff = 0.00e+00`) và **28,453 video VideoFeedback** (24,373 video AI từ 10 mô hình + 4,080 video thật DiDeMo & Panda70M).
-> - Báo cáo này đóng vai trò **Báo cáo Phát hiện (Diagnostic Findings Report)**; phụ lục chi tiết từng nhánh xem tại [B1_Report.md](B1_Report.md) và [B2_Report.md](B2_Report.md).
+> **Scope and Reproducibility:** This report summarizes an independent evaluation of the unmodified **STALL** video detector (*"Training-free Detection of Generated Videos via Spatial-Temporal Likelihoods"*, CVPR 2026, arXiv:2603.15026, `src/stall.py`). Across **34,004 test videos** compared against STALL's frozen **33,976-video VATEX reference library**, we audited **453 visually verified real clips** from 5 domains ([Nqhieu517/stall-spatial-optical-embeddings](https://huggingface.co/datasets/Nqhieu517/stall-spatial-optical-embeddings)), **5,098 ComGenVid clips** (1,700 Sora, 1,700 VEO3, and 1,698 real MSVD clips; exact score reproduction error 0.00), and **28,453 VideoFeedback clips** (24,373 AI clips from 10 generators plus 4,080 real DiDeMo and Panda70M clips). Detailed branch appendices remain archived in [B1_Report.md](B1_Report.md) and [B2_Report.md](B2_Report.md).
 
----
+## 1. Executive Summary
 
-## 1. Tóm tắt Điều hành & Luận điểm Thống nhất (Executive Summary)
+STALL tries to spot AI-generated videos without training a classifier. For any 2-second clip (16 frames at 8 frames per second), it extracts 1,024 numerical features per frame using the DINOv3 vision model, measures how far those frames and frame-to-frame changes stray from everyday real videos in the VATEX library, and averages a single-frame score (Spatial) with a motion score (Temporal). The output sits on a 0-to-1 scale: higher scores mean "looks real," and lower scores mean "looks AI-generated."
 
-Qua kiểm định thực nghiệm đa miền kết hợp giải phẫu hộp trắng (white-box spectral & kinematic analysis), chúng tôi chứng minh rằng hai dạng lỗi tưởng như trái ngược của STALL — **báo nhầm hàng loạt video thật là AI (Nhánh 1)** và **bỏ lọt gần một nửa video AI thế hệ mới ở ngưỡng triển khai thực tế (Nhánh 2)** — thực chất là **hai mặt đối xứng của cùng một cơ chế toán học duy nhất**:
+Through large-scale testing and direct inspection of STALL's internal weights, we discovered that two seemingly opposite failures — **falsely flagging real videos filmed under unusual lighting or optics as AI (Branch 1)** and **missing nearly half of modern AI videos at realistic moderation settings (Branch 2)** — come from the **exact same design flaw**:
 
-> **Luận điểm trung tâm — Tính Mong manh Đuôi Phổ (Spectral Tail Fragility):** Trong ma trận whitening không gian `W_spat` hiệu chuẩn trên VATEX, dải 25% trị riêng nhỏ nhất (**PC 769–1024**) chỉ nắm vỏn vẹn **3.13%** phương sai DINOv3 gốc nhưng bị khuếch đại trọng số lên tới **498.8×** so với PC 1–64 (vốn chiếm **41.51%** phương sai gốc).
+> **Core Discovery — Over-Reliance on the Smallest 3% of Visual Details:** When STALL rescales DINOv3 frame features to match its VATEX reference library, the 256 quietest, finest-grained feature directions (PC 769–1024) carry only **3.13%** of normal real-video variation, yet receive **498.8× more weight** than the 64 broadest scene features (PC 1–64, which hold **41.51%** of real variation). Because STALL effectively ignores broad scene content and bets almost its entire score on that tiny 3.13% slice of fine details, any real-world camera effect that perturbs those tiny details causes massive false alarms, while any AI generator that keeps those tiny details smooth slips right past detection.
 
-```mermaid
-flowchart TD
-    V["Đầu vào DINOv3 ViT-L/16 (16 frame × 1024 chiều)"] --> W["Ma trận Whitening VATEX đóng băng: W_spat (cond = 753.2) & W_temp (cond = 26.3)"]
-    W --> T["Nghịch lý Thống trị Đuôi: PC 769–1024 chỉ chiếm 3.13% phương sai gốc nhưng khuếch đại 498.8×"]
-    T --> B1["NHÁNH 1 (Real → AI False Positives): Quang học phi-VATEX kích nổ đuôi phổ — Nội soi 100.0%, Phản chiếu 84.4%, Dưới nước 47.7% FPR"]
-    T --> B2["NHÁNH 2 (AI → Real False Negatives): Sora/VEO3 làm phẳng đuôi + Temporal che Spatial — 45.2% lọt @ 10% FPR, 62.4% lọt @ 5% FPR"]
-    B2 --> K["Điểm mù kiến trúc bổ sung: Chuẩn hóa L2 xóa biên độ chuyển động & Phép gộp 0.5(S+T) tạo Bẫy Pareto"]
-```
+### Four Main Findings at a Glance
 
-*Sơ đồ 1: Chuỗi nhân quả hộp trắng thống nhất hai chiều thất bại của STALL từ cùng một điểm gãy ở dải đuôi PC 769–1024.*
+1. **Real videos from three natural camera environments drop straight into the AI score range (Figure 1a).** Everyday action clips from UCF101 (N = 119) score cleanly as real (median 0.402; only **4.2%** false alarms at the standard 0.090 cutoff; separation score ROC AUC = **0.939**, where 1.00 is perfect and 0.50 is a random coin flip). In stark contrast, real videos from three optical environments collapse: **Clinical Endoscopy** (N = 122) suffers **100.0%** false alarms (median 0.014, ROC AUC = **0.306** — scored as *more fake* than Sora and VEO3), **Water Reflections** filmed before 2022 (N = 45) suffers **84.4%** false alarms (ROC AUC = **0.538**, essentially a coin flip), and **Underwater Video** (N = 128) suffers **47.7%** false alarms (**75.8%** at the balanced 0.164 cutoff). Matching video sharpness (HD ≥ 720p) and lighting (well-lit brightness ≥ 90) does not remove this collapse (regression F = 37.08, p < 10⁻¹⁶).
+2. **Nearly half to two-thirds of AI videos slip past STALL at realistic false-alarm settings.** When the decision cutoff is tuned so no more than **10%** of normal real videos trigger false alarms, **48.9% of Sora** (831/1,700), **41.6% of VEO3** (707/1,700) — **45.2% combined** — and **47.8% of VideoFeedback AI clips** (11,651/24,373 across 10 older generators) pass as real. At a stricter **5%** false-alarm budget, **62.4% of Sora and VEO3** (65.4% Sora, 59.5% VEO3) and **63.5% of VideoFeedback** go undetected. Even at the aggressive standard benchmark cutoff (0.090, which already falsely flags 21.3% of standard MSVD real videos), **23.1%** of Sora and VEO3 clips (787 videos) still slip through, and **218 AI clips (6.4%)** outscore the median real video in MSVD (0.240).
+3. **Real and AI clips collide in three distinct zones of the smallest 25% visual details (Figure 1b).** Plotting STALL's two finest-detail tail measures reveals why no simple threshold can separate them: **Zone 1** puts top missed Sora and VEO3 clips right inside normal real video; **Zone 2** puts real Underwater video on the exact same coordinates as motion-masked AI clips (Type A, which make up **47.6%** of missed VEO3 videos); and **Zone 3** puts real Endoscopy and Water Reflections directly on top of caught Sora and VEO3 videos.
+4. **STALL breaks under tiny tail edits while throwing away useful motion clues.** Softening just half the strength of those bottom 256 frame details across all 3,400 Sora and VEO3 clips — keeping raw DINOv3 visual features **99.0% identical** (cosine similarity 0.9896) — sends the AI miss rate at the standard cutoff from **23.1% to 77.4%** and drops separation from **0.852 to 0.555**. Meanwhile, STALL's motion step discards movement speed and multi-frame path smoothness, even though those discarded clues still separate already-missed VEO3 and Sora clips from real video (remaining ROC AUC **0.60–0.69**, p < 10⁻²⁴).
 
-### Bốn phát hiện định lượng trụ cột
-1. **Va chạm đảo ngược hoàn toàn giữa Video Thật quang học và Video AI trên trục điểm STALL (Hình 1a):**
-   - Trong khi đối chứng đời thường `UCF101` (N = 119) đạt trung vị **0.402** (AUC = **0.9386**, FPR@0.0903 = **4.2%**), **3 miền quang học tự nhiên (N = 295)** rơi thẳng xuống đáy phân phối AI: **Nội soi lâm sàng EndoSCOP-V** (N = 122) có **100.0%** báo nhầm (trung vị **0.014**, **AUC = 0.3059** — thấp hơn cả Sora & VEO3), **Phản chiếu mặt nước pre-2022** (N = 45) có **84.4%** báo nhầm (**AUC = 0.5385**, ngẫu nhiên), và **Dưới nước WebUOT-238** (N = 128) có **47.7%** báo nhầm (**75.8%** tại < 0.1638, nhánh Spatial đảo ngược **AUC = 0.4359**). Hiện tượng này giữ nguyên sau khi cố định độ phân giải **HD (≥ 720p)** và **độ sáng đủ sáng (luma ≥ 90)** (Nested OLS F = 37.08, p < 10⁻¹⁶).
-2. **Khủng hoảng bỏ lọt (FNR) trên 12 bộ sinh AI (27,773 video) tại ngưỡng triển khai thực tế:**
-   - Khi thiết lập ngưỡng ở mức báo nhầm video thật chấp nhận được (**10% Real FPR**), **48.9% Sora** (831/1,700), **41.6% VEO3** (707/1,700) — **45.2% gộp Frontier** — và **47.8% VideoFeedback** (11,651/24,373) qua mặt STALL. Ở ngưỡng nghiêm ngặt **5% Real FPR**, **62.4% Sora+VEO3** (65.4% Sora, 59.5% VEO3) và **63.5% VideoFeedback** hoàn toàn lọt lưới. Ngay tại ngưỡng Youden gắt (0.0903), **23.1% Frontier AI** (787 clip) vẫn lọt lưới, trong đó **218 clip (6.4%)** đạt điểm cao hơn cả trung vị video thật MSVD (0.240).
-3. **Ba vùng chồng lấn hình học trong không gian pha đuôi (Spatial PC 769–1024, Temporal PC 769–1023) (Hình 1b):**
-   - **Vùng ① (Lõi VATEX):** Nhóm AI lọt mạnh (Sora/VEO3 ≥ 0.240) nằm trùng khít bên trong cụm video thật chuẩn (`UCF101`, `Múa rối`, `MSVD`), bắt chước trọn cả 6 dải PCA.
-   - **Vùng ② (Va chạm đơn nhánh):** Video thật **Dưới nước** (S_tail = 2.57, T_tail = 1.43) chiếm **chính xác cùng tọa độ pha** với **Loại A — Video AI bị Temporal che Spatial** (S_tail = 2.40, T_tail = 1.36, chiếm tới **47.6%** tổng số clip VEO3 lọt lưới).
-   - **Vùng ③ (Ngoại lai kép):** Video thật **Nội soi** (2.92, 2.35) và **Phản chiếu mặt nước** (2.39, 2.16) nằm chồng hoàn toàn vào cụm **Sora & VEO3 bị bắt** (3.01–3.40, 2.42–2.48).
-4. **Tính mong manh đối kháng hộp trắng & Tín hiệu động học bị bỏ phí:**
-   - Làm dịu chỉ **50%** năng lượng đuôi PC 769–1024 trên 3,400 clip Sora+VEO3 (giữ **Cosine Similarity DINOv3 gốc ở mức 0.9896**) đẩy **FNR@0.0903 từ 23.1% → 77.4%** và đánh sập **AUC về 0.5545** (triệt tiêu đuôi đẩy FNR lên **95.8%**, AUC = 0.4006).
-   - Ngược lại, bước chuẩn hóa L2 sai phân `diff_normalized_embeddings` của STALL đã xóa bỏ các đặc trưng động học (`med_step_norm`, `dir_coherence`, `step_norm_cv`) vốn vẫn đạt **AUC tồn dư 0.60–0.69** (p < 10⁻²⁴) trên chính nhóm VEO3/Sora *đã qua mặt hoàn toàn STALL*.
+![Figure 1: Score overlap and three real-vs-AI collision zones in STALL's finest visual details](reports/figures/unified_fig0_dual_failure_overview.png)
+*Figure 1: (a) Distribution of STALL scores showing real optical videos (Branch 1) falling below missed Sora and VEO3 videos (Branch 2); (b) Median deviation in the smallest 25% of frame and motion features, illustrating the three zones where real and AI videos overlap.*
 
-![Hình 1: Toàn cảnh đối ngẫu thất bại hai chiều của STALL trên trục điểm số và không gian pha đuôi phổ PC 769–1024](reports/figures/unified_fig0_dual_failure_overview.png)
-*Hình 1: (a) Va chạm đảo ngược trên trục điểm `final_score` giữa các miền video thật quang học (Nhánh 1) và video AI Sora+VEO3 lọt lưới (Nhánh 2); (b) Ba vùng chồng lấn pha Thật ↔ AI trong không gian năng lượng đuôi (Spatial PC 769–1024, Temporal PC 769–1023).*
+## 2. Study Setup, Datasets, and Evaluation Standards
 
----
+All experiments ran directly on the official STALL code (`src/stall.py`) and frozen VATEX reference weights (`precomputed/stall_params_vatex_dino_v3.npz`) with zero retraining or code changes. Every newly collected Branch 1 clip was visually inspected frame by frame using contact sheets to strip out CGI, video games, watermarks, slow-motion clips, or short clips under 2 seconds, and all 453 cleaned embeddings were extracted using STALL's exact float32 DINOv3 ViT-L/16 pipeline (224×224 resize, 8 frames per second, 16 frames per 2-second clip).
 
-## 2. Thiết kế Thực nghiệm, Quy mô Dữ liệu & Quy chuẩn Kiểm định
+| Study Part | Dataset / Video Domain | Clips (N) | Source, Verification & Role |
+| :--- | :--- | :---: | :--- |
+| Reference | VATEX Calibration Library | 33,976 | Frozen reference set defining STALL's normal real baseline |
+| Branch 1 | UCF101 (Everyday Control) | 119 | Real everyday actions (2012); verifies pipeline behaves normally |
+| Branch 1 | Stage Puppetry (Boundary) | 39 | Pre-2022 YouTube clips; tests unusual content with normal optics |
+| Branch 1 | Underwater (WebUOT-238) | 128 | Real underwater scenes (6 CGI/game clips manually removed) |
+| Branch 1 | Water Reflections | 45 | Pre-2022 YouTube clips; real mirror and rippling water surfaces |
+| Branch 1 | Clinical Endoscopy (EndoSCOP-V) | 122 | Real medical camera footage with circular border and direct light |
+| Branch 1 & 2 | ComGenVid (MSVD, Sora, VEO3) | 5,098 | Standard benchmark: 1,698 real MSVD + 1,700 Sora + 1,700 VEO3 |
+| Branch 2 | VideoFeedback (10 AI + 2 Real) | 28,453 | Cross-generation check: 24,373 AI (10 models) + 4,080 real clips |
 
-### 2.1. Tổng hợp toàn bộ các tập dữ liệu kiểm định (34,004 video + 33,976 nền VATEX)
+To keep all comparisons fair and leak-free, every score cutoff was fixed strictly on standard benchmarks rather than on our test sets: the **standard benchmark cutoff (0.090)** maximizes combined separation on ComGenVid (where 21.3% of MSVD real videos already trigger false alarms); the **balanced cutoff (0.164)** balances real and AI errors on ComGenVid; and realistic moderation cutoffs cap false alarms on normal real videos at **10%** (score 0.038 on ComGenVid, 0.025 on VideoFeedback) or **5%** (score 0.020 on ComGenVid, 0.015 on VideoFeedback). For statistical rigor, we report 95% Wilson intervals for all error rates, 2,000-round bootstrap 95% intervals for separation scores (ROC AUC), two-sided Mann–Whitney U tests with Cliff's delta effect sizes, Kruskal–Wallis tests, and nested linear regression F-tests.
 
-| Nhánh | Nhóm dữ liệu | Nguồn gốc & Xác minh | Số clip (N) | Vai trò khoa học |
-| :---: | :--- | :--- | :---: | :--- |
-| **Nền** | **VATEX Calibration** | `stall_params_vatex_dino_v3.npz` (đóng băng gốc) | 33,976 | Phân phối tham chiếu `W_spat`, `W_temp` và phân vị gốc |
-| **B1** | `Doi_Chung_UCF101` | `bitmind/UCF101-Videos` (2012, loại 1 clip < 2s) | 119 | Nhóm đối chứng hành động thật |
-| **B1** | `Mua_Roi` | YouTube pre-2022 (< 2022-01-01), kiểm duyệt thị giác | 39 | Điều kiện biên nghệ thuật (kiểm chứng giới hạn giả thiết) |
-| **B1** | `Quang_Hoc_Duoi_Nuoc` | `Voxel51/WebUOT-238-Test` (≤ 10 MB, xóa sạch 6 clip CGI/game) | 128 | Miền quang học tán xạ/suy giảm phổ dưới nước |
-| **B1** | `Phan_Chieu_Mat_Nuoc` | YouTube pre-2022 (< 2022-01-01, xóa watermark/slow-mo/game) | 45 | Miền quang học phản chiếu gương & sóng gợn phi-cứng |
-| **B1** | `Quang_Hoc_Noi_Soi` | `Abhi25t/EndoSCOP-V` (≤ 30 MB, loại 5 clip < 2s) | 122 | Miền quang học y tế nội soi (đèn đồng trục + viền tròn) |
-| **B1/B2** | **ComGenVid** (MSVD, Sora, VEO3) | `OmerXYZ/comgenvid` (đúng `2_sec_idxs`, `max_abs_diff = 0.0`) | 5,098 | Đối chuẩn thật MSVD (1,698) & AI thế hệ mới (1,700 Sora + 1,700 VEO3) |
-| **B2** | **VideoFeedback** (10 AI + 2 thật) | Tensor `.pt` gốc `embeddings_2s/` (DiDeMo, Panda70M + 10 AI) | 28,453 | Kiểm chứng tổng quát hóa xuyên thế hệ AI (24,373 AI + 4,080 thật) |
+## 3. Inside STALL: Why 3.1% of Visual Details Control Almost the Entire Score
 
-### 2.2. Giao thức trích xuất và Quy chuẩn thống kê
-- **Giao thức đồng nhất 100% với STALL gốc:** Backbone `dinov3_vitl16` (`dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth`), `float32` thuần không autocast/không TF32 trên RTX 4060, `Resize((224, 224), antialias=True)`, chuẩn hóa ImageNet, 8 FPS, cửa sổ 2 giây = 16 frame (`seed = 42`). Toàn bộ 453 embedding, `excluded_clips.json` và *contact sheets* Nhánh 1 được lưu tái lập tại [Nqhieu517/stall-spatial-optical-embeddings](https://huggingface.co/datasets/Nqhieu517/stall-spatial-optical-embeddings).
-- **Hệ ngưỡng vận hành độc lập (xác định hoàn toàn trên ComGenVid chuẩn):** ngưỡng Youden tối ưu τ_Youden = **0.0903** (Real FPR trên MSVD = 21.3%), ngưỡng cân bằng ComGenVid τ_CGV = **0.1638**, ngưỡng cố định 10% Real FPR τ_FPR10 = **0.0380** (trên VideoFeedback: 0.0254), ngưỡng cố định 5% Real FPR τ_FPR05 = **0.0197** (VideoFeedback: 0.0152), và trung vị thật MSVD τ_Med = **0.2404**.
-- **Kiểm định thống kê:** Khoảng tin cậy 95% Wilson cho tỷ lệ (FPR/FNR), Stratified Bootstrap (B = 2,000) cho ROC AUC, kiểm định phi tham số Mann–Whitney U (2 phía) kèm kích thước hiệu ứng Cliff's δ, Fisher's exact test (Odds Ratio), Kruskal–Wallis và hồi quy lồng nhau Nested OLS F-test.
-
----
-
-## 3. Cơ chế Hộp trắng Cốt lõi: Giải phẫu Ma trận Whitening & Định lý Đối ngẫu Phổ
-
-Trong STALL, mỗi vector đặc trưng khung hình $x_t \in \mathbb{R}^{1024}$ và sai phân chuẩn hóa $u_t = (x_{t+1} - x_t) / \|x_{t+1} - x_t\|_2$ được biến đổi trắng qua `W_spat` (1024 × 1024, số điều kiện cond = 753.2) và `W_temp` (1024 × 1023, cond = 26.3; trục thứ 1024 bị loại tự động do siêu phẳng LayerNorm của `dinov3_vitl16`). Log-likelihood Gaussian chuẩn tỷ lệ nghịch tuyến tính với tổng năng lượng bình phương sau whitening:
+STALL converts each 1,024-number frame vector $x_t$ and each direction-only frame-to-frame difference $u_t = (x_{t+1} - x_t) / \|x_{t+1} - x_t\|_2$ into rescaled ("whitened") coordinates using two frozen VATEX matrices: one for single frames (1,024 dimensions, condition number 753.2) and one for motion transitions (1,023 dimensions, condition number 26.3). STALL then scores how far a clip lands from the VATEX average by summing the squared rescaled values:
 
 $$-\log p(y) \propto \sum_{k=1}^{D} y_k^2 = \sum_{k=1}^{D} \frac{1}{\lambda_k} \left((x - \mu)^\top v_k\right)^2, \quad \mathbb{E}_{\text{VATEX}}[y_k^2] = 1.0$$
 
-Phân rã trực tiếp phổ trị riêng $\lambda_k = 1 / \|W_{:,k}\|_2^2$ từ `stall_params_vatex_dino_v3.npz` (sai số trực giao ≤ 3.58 × 10⁻⁶) bộc lộ **hai nghịch lý nền tảng**:
+Here each $\lambda_k$ measures how much everyday real videos naturally vary along feature direction $v_k$. Dividing by $\lambda_k$ treats every direction as equally important — even directions that barely move at all in normal real videos. Sorting all 1,024 frame directions from broadest scene structure (PC 1–64) down to the tiniest micro-details (PC 769–1024) exposes two striking imbalances (Figure 2a):
 
-1. **Nghịch lý Mất cân xứng Phương sai (3.13% vs 498.8×, Hình 2a):**
-   - Trong `W_spat`, 64 thành phần chính đầu tiên (PC 1–64) nắm giữ **41.51%** tổng phương sai DINOv3 gốc trên VATEX (trọng số chuẩn 1.0×).
-   - Trái lại, **256 chiều đuôi (PC 769–1024) chỉ nắm vỏn vẹn 3.13% tổng phương sai gốc**, nhưng bị chia cho trị riêng cực nhỏ λ_k dẫn tới **hệ số khuếch đại trọng số lên tới 498.8×** so với PC 1–64. Tương tự ở `W_temp`, PC 769–1023 chỉ chiếm **6.63%** phương sai nhưng bị khuếch đại **17.5×**.
-2. **Nghịch lý Thống trị Đuôi (Tail-Dominance Paradox):**
-   - Trên ComGenVid chuẩn (MSVD vs Sora+VEO3), 64 chiều ngữ nghĩa lớn nhất **PC 1–64 hoàn toàn ĐẢO NGƯỢC** (Spatial AUC = **0.266**, Temporal AUC = **0.242**), trong khi **chỉ riêng dải đuôi PC 769–1024** đã đạt Spatial AUC = **0.8621** (vượt cả toàn bộ 1024 chiều 0.8397 lẫn điểm tổng STALL 0.8525).
-   - Hệ quả tất yếu: mọi năng lực phân tách của STALL bị đặt cược gần như 100% vào một **không gian con vi mô 3.13% phương sai** (Spearman ρ = **−0.9744**, p = 2.66 × 10⁻²⁹⁴ giữa Spatial PC 769–1024 và `spat_pct` trên 453 clip thật; ρ = **−0.9443**, p = 9.60 × 10⁻²²⁰ ở nhánh Temporal). Bất kỳ yếu tố vật lý nào *làm tăng* năng lượng trong vùng 3.13% này đều gây báo nhầm thảm khốc (Nhánh 1), còn bất kỳ quá trình tạo sinh hay hậu xử lý nào *làm dịu* vùng 3.13% này đều làm STALL mù hoàn toàn (Nhánh 2, Hình 2b).
+- **Extreme weight imbalance (3.13% variation gets 498.8× weight):** In everyday VATEX videos, the top 64 broad scene directions account for **41.51%** of total feature variation. The bottom 256 fine-detail directions (PC 769–1024) account for just **3.13%**, yet STALL amplifies any deviation there by **498.8×** relative to PC 1–64. The motion matrix behaves similarly, giving its bottom 255 directions (**6.63%** of variation) a **17.5×** boost.
+- **Total dependence on the tail:** On standard ComGenVid (MSVD vs. Sora and VEO3), the 64 broad scene features actually point *backward* (ROC AUC = **0.266** for frames, **0.242** for motion). Meanwhile, using **only** the bottom 256 fine details reaches a single-frame separation of **0.862** — higher than STALL's full 1,024-feature frame score (0.840) and higher than STALL's combined score (0.852). Across our 453 real clips, the bottom 256 details alone predict STALL's single-frame score with a near-deterministic rank correlation of **ρ = −0.974** (p = 2.66 × 10⁻²⁹⁴), and **ρ = −0.944** (p = 9.60 × 10⁻²²⁰) for motion.
 
-![Hình 2: Đối ngẫu phổ 3.1% vs 498.8x và mô phỏng hộp trắng làm dịu đuôi phổ trên 3,400 video Sora+VEO3](reports/figures/branch2_fig4_spectral_duality_and_perturbation.png)
-*Hình 2: (a) Tỷ trọng phương sai DINOv3 gốc trên VATEX so với hệ số khuếch đại whitening 1/λ_k trên 6 dải PCA; (b) Kết quả mô phỏng hộp trắng làm dịu đuôi phổ trên 3,400 video Sora+VEO3 (giảm 50% PC 769–1024 ở cos = 0.990 đẩy FNR lên 77.4% và AUC tụt về 0.55).*
+To test how fragile this tail dependence is, we gently damped only those bottom 256 frame details on all 3,400 Sora and VEO3 clips without touching the other 768 features (Figure 2b). Cutting their amplitude in half leaves the raw DINOv3 features **99.0% identical** (cosine similarity 0.9896), yet rockets the AI miss rate at the standard cutoff from **23.1% to 77.4%** and collapses overall separation from **0.852 to 0.555** (also dragging motion separation down to 0.441). Zeroing out just those 256 tail features (still 95.7% cosine similarity) pushes the miss rate to **95.8%** (ROC AUC = 0.401).
 
----
+![Figure 2: STALL's 498.8x tail weight imbalance and white-box stress test on 3,400 AI clips](reports/figures/branch2_fig4_spectral_duality_and_perturbation.png)
+*Figure 2: (a) Share of normal real-video variation versus the relative weight boost applied by STALL across six feature bands; (b) Stress test on 3,400 Sora and VEO3 clips showing that halving only the bottom 256 details (99.0% feature similarity) causes 77.4% of AI clips to slip past detection.*
 
-## 4. Phát hiện Nhánh 1: Lỗi Báo nhầm Video Thật (Real → AI False Positives)
+## 4. Branch 1 Findings: Real Videos Wrongly Flagged as AI
 
-### 4.1. Sụp đổ có hệ thống trên 3 miền quang học phi-VATEX (vs. 3,400 Sora + VEO3)
+### 4.1 Systematic False Alarms Across Three Real Optical Domains
 
-| Tập Video Thật (100% xác minh thị giác) | N | `final` Trung vị [IQR] | `spat` / `temp` Trung vị | Real FPR < 0.0903 [95% CI] | Real FPR < 0.1638 [95% CI] | ROC AUC tổng [95% CI] | S / T AUC | So với MSVD (MWU p, δ) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`Doi_Chung_UCF101`** *(Đối chứng)* | 119 | 0.402 [0.216–0.584] | 0.272 / 0.454 | **4.2%** [1.8–9.5%] | 19.3% [13.2–27.3%] | **0.9386** [0.920–0.955] | 0.937 / 0.906 | 4.92e-8, +0.299 |
-| **`Mua_Roi`** *(Điều kiện biên)* | 39 | 0.300 [0.136–0.434] | 0.174 / 0.365 | 17.9% [9.0–32.7%] | 28.2% [16.5–43.8%] | **0.9002** [0.858–0.936] | 0.908 / 0.872 | 0.346 (NS), +0.088 |
-| *Ref ComGenVid MSVD (Chuẩn CGV)* | 1,698 | 0.240 [0.109–0.440] | 0.184 / 0.264 | 21.3% [19.4–23.3%] | 35.5% [33.3–37.8%] | 0.8525 [0.842–0.863] | 0.840 / 0.820 | *(Chuẩn tham chiếu)* |
-| **`Quang_Hoc_Duoi_Nuoc`** *(WebUOT)* | 128 | 0.098 [0.058–0.161] | **0.008** / 0.173 | **47.7%** [39.2–56.3%] | **75.8%** [67.7–82.4%] | **0.7456** [0.713–0.778] | **0.436** / 0.782 | 2.90e-19, −0.475 |
-| **`Phan_Chieu_Mat_Nuoc`** *(Pre-2022)* | 45 | 0.040 [0.021–0.082] | 0.033 / **0.026** | **84.4%** [71.2–92.3%] | **93.3%** [82.1–97.7%] | **0.5385** [0.465–0.605] | 0.649 / **0.435** | 7.45e-17, −0.727 |
-| **`Quang_Hoc_Noi_Soi`** *(EndoSCOP-V)* | 122 | **0.014** [0.009–0.020] | **0.005** / **0.021** | **100.0%** [96.9–100%] | **100.0%** [96.9–100%] | **0.3059** [0.275–0.335] | **0.328** / **0.365** | 7.78e-65, −0.920 |
-| **`Pooled_3_Optical`** *(Gộp 3 miền)* | **295** | **0.034** [0.014–0.090] | **0.007** / 0.043 | **74.9%** [69.7–79.5%] | **88.5%** [84.3–91.6%] | **0.5322** [0.499–0.565] | **0.424** / 0.557 | **9.15e-82, −0.698** |
+When tested against the same 3,400 Sora and VEO3 AI clips, STALL performs strongly on everyday real video (UCF101) and normal-lighting stage footage (Stage Puppetry), confirming our extraction pipeline introduces zero bias. Yet performance collapses sharply across all three real optical environments (Figure 3):
 
-![Hình 3: Đường cong ROC và tỷ lệ báo nhầm Real FPR trên 5 miền video thật](reports/figures/branch1_fig1_roc_and_fpr.png)
-*Hình 3: (a) Đường cong ROC của 5 miền video thật và MSVD đối chiếu với 3,400 video Sora+VEO3; (b) Tỷ lệ báo nhầm Real FPR kèm khoảng tin cậy Wilson 95% tại hai ngưỡng vận hành.*
+| Real Video Domain (100% Audited) | Clips (N) | Median Score | False Alarms (< 0.090) | False Alarms (< 0.164) | ROC AUC: Total (Frame / Motion) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| UCF101 (Everyday Control) | 119 | 0.402 | **4.2%** [1.8–9.5%] | 19.3% | **0.939** (0.937 / 0.906) |
+| Stage Puppetry (Boundary) | 39 | 0.300 | 17.9% [9.0–32.7%] | 28.2% | **0.900** (0.908 / 0.872) |
+| MSVD (Standard Real Ref) | 1,698 | 0.240 | 21.3% [19.4–23.3%] | 35.5% | 0.852 (0.840 / 0.820) |
+| Underwater (WebUOT-238) | 128 | 0.098 | **47.7%** [39.2–56.3%] | **75.8%** | **0.746** (**0.436** / 0.782) |
+| Water Reflections (Pre-2022) | 45 | 0.040 | **84.4%** [71.2–92.3%] | **93.3%** | **0.538** (0.649 / **0.435**) |
+| Clinical Endoscopy (EndoSCOP-V) | 122 | **0.014** | **100.0%** [96.9–100%] | **100.0%** | **0.306** (**0.328** / **0.365**) |
+| Pooled 3 Optical Domains | 295 | **0.034** | **74.9%** [69.7–79.5%] | **88.5%** | **0.532** (**0.424** / 0.557) |
 
-### 4.2. Phân tách cơ chế Không gian vs. Thời gian & Phổ 6 dải PCA
-Ba miền quang học biểu hiện **3 kiểu sụp đổ vật lý khác nhau** (Hình 4 & Hình 5):
-- **Dưới nước (WebUOT-238) — Gãy đơn nhánh Spatial:** Tán xạ môi trường nước và mất phổ đỏ đẩy Spatial PC 769–1024 = **2.571** (82.8% clip có `spat_pct < 0.05`, **Spatial AUC đảo ngược 0.436**), trong khi chuyển động vật thể cứng giữ Temporal PC 769–1023 = **1.430** tương đương MSVD (1.440, Temporal AUC **0.782**).
-- **Phản chiếu mặt nước (Pre-2022) — Sụp đổ kép, đảo ngược Temporal:** Biến dạng sóng gợn phi-cứng liên tục giữa các khung hình làm Temporal PC 769–1023 vọt lên **2.163** (ngang Sora 2.215), kéo **Temporal AUC đảo ngược xuống 0.435**.
-- **Nội soi lâm sàng (EndoSCOP-V) — Đảo ngược toàn diện cả hai nhánh:** Kết hợp trường nhìn tròn tối viền + niêm mạc ướt bóng + đèn LED đồng trục di chuyển sát mô mềm khiến Spatial PC 769–1024 = **2.925** (> Sora 2.645) và Temporal PC 769–1023 = **2.349** (> cả Sora 2.215 & VEO3 2.209) → **122/122 clip (100.0%) bị gán nhầm AI**, **AUC = 0.3059**.
-- **Bác bỏ giả thiết "nhiễu 1 bước chuyển ngoại lai (`min`)":** Thay `min` bằng `2nd-min` cứu được **0.0%** số clip `temp_pct < 0.05` trên cả 3 miền quang học (2.55% trên MSVD), chứng tỏ sai lệch Temporal là mang tính hệ thống trên mọi bước chuyển.
-- **Bất khả cứu bằng tái trọng số dải PCA trên VATEX:** Trên `Pooled_3_Optical`, **không một dải PCA đơn lẻ nào trong cả 6 dải vượt quá AUC = 0.504** (PC 1–64: 0.447, 65–128: 0.402, 129–256: 0.256, 257–512: 0.382, 513–768: 0.404, 769–1024: 0.504), chứng minh các miền quang học thật nằm chồng lấn toàn diện với AI trong hình học VATEX cố định.
+Compared with standard MSVD real videos, all three optical domains score drastically lower (Mann–Whitney U: Underwater p = 2.90 × 10⁻¹⁹, δ = −0.475; Water Reflections p = 7.45 × 10⁻¹⁷, δ = −0.727; Clinical Endoscopy p = 7.78 × 10⁻⁶⁵, δ = −0.920; Pooled optical p = 9.15 × 10⁻⁸², δ = −0.698). By contrast, Stage Puppetry is statistically indistinguishable from MSVD (p = 0.346, δ = +0.088), and UCF101 actually scores higher than MSVD (p = 4.92 × 10⁻⁸).
 
-![Hình 4: Phân bố Không gian vs. Thời gian và bóc tách ROC AUC từng nhánh (Nhánh 1)](reports/figures/branch1_fig2_spatial_temporal_scatter.png)
-*Hình 4: (a) Phân bố 453 clip thật và mẫu AI trên mặt phẳng (`spat_pct`, `temp_pct`); (b) Bóc tách ROC AUC theo nhánh Spatial vs. Temporal cho thấy cơ chế sụp đổ khác biệt giữa Dưới nước, Phản chiếu và Nội soi.*
+![Figure 3: Detection curves and real-video false alarm rates across five audited domains](reports/figures/branch1_fig1_roc_and_fpr.png)
+*Figure 3: (a) Detection curves comparing each real domain and MSVD against 3,400 Sora and VEO3 clips (95% bootstrap intervals in legend); (b) Percentage of real videos wrongly flagged as AI at standard (< 0.090) and balanced (< 0.164) cutoffs with 95% Wilson error bars.*
 
-![Hình 5: Phổ năng lượng 6 dải PCA của 5 miền thật so với MSVD, Sora và VEO3](reports/figures/branch1_fig3_6band_pca_profiles.png)
-*Hình 5: Phổ năng lượng sau whitening E[y_k²] trên 6 dải PCA của nhánh Spatial (`W_spat`) và Temporal (`W_temp`).*
+### 4.2 Three Distinct Physical Failure Patterns — Not Just One-Frame Glitches
 
-### 4.3. Bác bỏ biến nhiễu (HD & Ánh sáng) và Điều kiện Biên `Mua_Roi`
-- **Cố định Độ phân giải HD (≥ 720p):** Real FPR vẫn leo dốc từ **16.0%** (`Mua_Roi`, n = 25) → **60.4%** (`Duoi_Nuoc`, n = 91) → **85.3%** (`Phan_Chieu`, n = 34) → **100.0%** (`Noi_Soi`, n = 122).
-- **Cố định Đủ sáng (`mean_luma` ≥ 90):** `Phan_Chieu_Mat_Nuoc` có độ sáng trung vị **127.7 (sáng hơn cả UCF101: 116.5)** nhưng vẫn bị **FPR = 83.9%** (so với 4.7% của UCF101), và `Noi_Soi` (luma = 99.8) vẫn **FPR = 100.0%**. Kiểm định hồi quy lồng nhau Nested OLS trên 453 clip xác nhận tác động độc lập rất lớn của bản chất miền quang học sau khi đã kiểm soát `log(pixels)`, `mean_luma`, `fps`, `frame_spread`: **ΔR² = +0.1449, F = 37.08, p < 10⁻¹⁶** (Hình 6a).
-- **Ý nghĩa phản chứng của `Mua_Roi` (N = 39):** Không khác biệt thống kê với MSVD (MWU p = **0.346**, AUC = **0.9002**); chỉ 7/39 clip (**17.9%**) bị lỗi — tập trung ở sân khấu tối/rối nước có PC 769–1024 tăng vọt (2.06 vs 1.16, p = 3.90 × 10⁻⁶). Kết luận: **sự lạ mặt về ngữ nghĩa (con rối) KHÔNG đủ đánh sập STALL; chỉ dịch chuyển quang học vật lý ở đuôi phổ mới phá vỡ hệ thống.**
+Breaking scores down by single-frame versus motion branch (Figure 4) and across all six feature bands (Figure 5) shows that each real optical domain breaks STALL in a different physical way:
 
-![Hình 6: Kiểm soát biến nhiễu độ sáng/độ phân giải và quan hệ tất định với PC 769–1024](reports/figures/branch1_fig4_confound_controls.png)
-*Hình 6: (a) Real FPR giữ nguyên thứ bậc sụp đổ khi cố định độ sáng ≥ 90 và độ phân giải HD ≥ 720p; (b) Quan hệ gần-tất-định (Spearman ρ = −0.9744, p = 2.66 × 10⁻²⁹⁴) giữa năng lượng đuôi Spatial PC 769–1024 và `spat_pct`.*
+- **Underwater video breaks only the single-frame branch:** Water scattering and loss of red wavelengths push the finest frame tail (PC 769–1024) up to **2.57** (1.0 is typical real), leaving **82.8%** of clips with a frame score under 0.05 and flipping single-frame separation backward (**ROC AUC = 0.436**). Because fish and divers still move like rigid physical objects, the motion tail stays normal (**1.43**, matching MSVD's 1.44; motion AUC = **0.782**).
+- **Water reflections break both branches and flip motion backward:** Continuously rippling reflections distort surfaces in non-rigid ways from frame to frame, spiking the motion tail to **2.16** (on par with Sora's 2.22) and flipping motion separation backward (**ROC AUC = 0.435**). Overall separation drops to **0.538** (95% CI [0.465, 0.605]) — indistinguishable from flipping a coin.
+- **Clinical endoscopy flips both branches backward:** Combining a dark circular camera mask, wet glossy tissue, and a moving coaxial light pushes both the frame tail (**2.92**, exceeding Sora's 2.65) and the motion tail (**2.35**, exceeding both Sora's 2.22 and VEO3's 2.21) past AI levels. All **122 out of 122** real clinical videos are flagged as AI (94.3% score below 0.05), yielding **ROC AUC = 0.306**.
 
----
+Two potential quick fixes fail completely here. First, these motion failures are **not** caused by a single noisy transition: replacing STALL's worst-pair rule with the second-worst pair rescues **0.0%** of failing clips across all three optical domains (versus 2.55% on MSVD). Second, **reweighting feature bands cannot rescue STALL** on its frozen VATEX reference: across the 295 pooled optical clips, not a single one of the six PCA bands exceeds ROC AUC **0.504** (bands 1 through 6 score 0.447, 0.402, 0.256, 0.382, 0.404, and 0.504).
 
-## 5. Phát hiện Nhánh 2: Lỗi Bỏ lọt Video AI (AI → Real False Negatives)
+![Figure 4: Single-frame versus motion score scatter and branch-by-branch separation](reports/figures/branch1_fig2_spatial_temporal_scatter.png)
+*Figure 4: (a) Scatter of single-frame and motion scores across all 453 audited real clips and 900 sampled Sora/VEO3 clips; (b) Separate ROC AUC for combined, single-frame, and motion scores showing single-branch vs. dual-branch inversions.*
 
-### 5.1. Khủng hoảng bỏ lọt tại ngưỡng triển khai thực tế (12 bộ sinh, 27,773 video AI)
+![Figure 5: Deviation profiles across six feature bands for real domains versus Sora and VEO3](reports/figures/branch1_fig3_6band_pca_profiles.png)
+*Figure 5: Average deviation from normal VATEX real video (1.0 = typical) across six PCA feature bands for single frames (left) and frame-to-frame motion (right).*
 
-| Bộ sinh AI | N | `final` Trung vị (S / T) | FNR @ Youden ≥ 0.0903 | **FNR @ 10% Real FPR** | **FNR @ 5% Real FPR** | Vượt trung vị MSVD (≥ 0.240) | ROC AUC (S / T) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Sora** *(ComGenVid)* | 1,700 | 0.036 (0.018 / 0.042) | **25.8%** (438) | **48.9%** (831) | **65.4%** (1,111) | **7.3%** (124) | 0.8402 (0.816 / 0.816) |
-| **VEO3** *(ComGenVid)* | 1,700 | 0.027 (0.010 / 0.038) | **20.5%** (349) | **41.6%** (707) | **59.5%** (1,011) | **5.5%** (94) | 0.8647 (0.863 / 0.825) |
-| **Gộp Sora + VEO3** *(CGV)* | **3,400** | 0.032 (0.014 / 0.040) | **23.1%** (787) | **45.2%** (1,538) | **62.4%** (2,122) | **6.4%** (218) | **0.8525** (0.840 / 0.820) |
-| ZeroScope-576w *(VF — Khó nhất)* | 2,022 | 0.045 (0.043 / 0.030) | 25.4% | **67.7%** | **81.8%** | 5.6% (114) | 0.7872 (0.679 / 0.839) |
-| Pika *(VF)* | 1,906 | 0.035 (0.016 / 0.040) | **26.8%** | **58.7%** | **71.6%** | 7.1% (136) | 0.7977 (0.786 / 0.769) |
-| VideoCrafter2 *(VF — Dễ nhất)* | 3,543 | 0.010 (0.006 / 0.010) | 3.6% | 20.5% | 34.7% | 0.4% (14) | 0.9373 (0.882 / 0.934) |
-| **Gộp VideoFeedback (10 mô hình)** | **24,373** | 0.024 (0.015 / 0.022) | **16.7%** (4,070) | **47.8%** (11,651) | **63.5%** (15,477) | 3.9% (945) | **0.8470** (0.786 / 0.853) |
+### 4.3 Ruling Out Video Quality and Lighting — and What Stage Puppetry Proves
 
-*Ghi chú:* Sora lọt lưới nhiều hơn VEO3 có ý nghĩa thống kê (MWU p = 7.60 × 10⁻⁶, δ = +0.089), đến hoàn toàn từ nhánh Spatial (p = 4.04 × 10⁻²⁵, δ = +0.205) trong khi Temporal tương đương (p = 0.513, δ = +0.013). Chi tiết đủ cả 10 mô hình VideoFeedback xem tại [B2_Report.md](B2_Report.md).
+A natural skepticism is whether these false alarms simply reflect dark or low-resolution footage. Controlled comparisons rule that out decisively (Figure 6):
 
-![Hình 7: Tỷ lệ AI lọt lưới trên 12 bộ sinh và đường cong đánh đổi FNR–FPR](reports/figures/branch2_fig1_fnr_and_12generators.png)
-*Hình 7: (a) So sánh tỷ lệ AI lọt lưới (FNR) trên 12 bộ sinh ở ngưỡng 10% Real FPR và ngưỡng Youden; (b) Đường cong đánh đổi FNR–FPR chứng minh Bẫy Pareto khi thay phép cộng 0.5(S+T) bằng √(S·T) hoặc min(S,T).*
+- **Holding resolution high (HD ≥ 720p):** False alarms at < 0.090 still climb steeply from **16.0%** (Stage Puppetry, n = 25) to **60.4%** (Underwater, n = 91), **85.3%** (Water Reflections, n = 34), and **100.0%** (Endoscopy, n = 122).
+- **Holding brightness high (well-lit brightness ≥ 90):** Well-lit Water Reflections have a higher median brightness (**127.7**) than everyday UCF101 clips (**116.5**), yet still suffer **83.9%** false alarms compared to UCF101's **4.7%**, while well-lit Endoscopy remains at **100.0%**. In a nested linear regression across all 453 clips that already accounts for pixel count, brightness, frame rate, and motion amount, adding optical domain explains a large independent jump in STALL scores (**ΔR² = +0.145, F = 37.08, p < 10⁻¹⁶**).
+- **Stage Puppetry defines the exact boundary:** Although puppets look visually unusual compared to everyday human actions, well-lit puppetry clips pass STALL as easily as MSVD (overall ROC AUC = **0.900**, p = 0.346). Only **7 of 39** puppetry clips failed (< 0.090) — mostly dim or water-stage performances whose finest frame tail jumped sharply (PC 769–1024 = **2.06 vs. 1.16**, p = 3.90 × 10⁻⁶). In short, **unusual subject matter alone does not break STALL; physical optical shifts that excite the 498.8× tail do.**
 
-### 5.2. Giải phẫu 4 kiểu lọt lưới, Bẫy Pareto & Phản chứng Toán tử Gộp
-- **Sự dịch chuyển thế hệ sang Loại A (Temporal che Spatial, Hình 8):** Trên 787 video Frontier AI lọt lưới (≥ 0.0903), có tới **47.6% VEO3** (166/349) và **31.7% Sora** (139/438) (**38.8%** gộp, so với 23.9% ở VideoFeedback) đã bị bắt rõ ràng ở Spatial (`spat_pct < 0.05` — riêng **10.3% VEO3 lọt lưới** thậm chí có `spat_pct < 0.01`), nhưng vẫn thoát nhờ công thức trung bình cộng 0.5 × (S + T). Trong khi đó, Loại B (`temp_pct < 0.05` được Spatial cứu) giảm mạnh từ 12.9% (VideoFeedback) xuống chỉ còn **0.9% trên VEO3** (2.2% gộp), còn Loại C (lọt kép cả hai nhánh) chiếm **59.1%** (65.1% Sora, 51.6% VEO3; 19.9% lọt kép mạnh S, T ≥ 15%).
-- **Bẫy Pareto của phép gộp nhánh (Counterfactual Fusion Ablation):** Mọi nỗ lực thay 0.5(S+T) bằng phép gộp kiểu AND (√(S·T), trung bình điều hòa, `min(S,T)`, tổng log Fisher) để chặn Loại A đều **làm tăng FNR tại ngưỡng triển khai 5%–10% Real FPR** (Sora FNR@5%FPR tăng từ 65.4% → 77.2% Geo → 85.2% Min; Sora FNR@10%FPR tăng 48.9% → 59.9% Min; VideoFeedback AUC giảm 0.847 → 0.817; Nhánh 1 Quang học giảm 0.532 → 0.443), do bản thân video thật MSVD (22.5% có `spat_pct < 0.05`) và Dưới nước (82.8%) cũng thường xuyên tụt đơn nhánh.
-- **Kiểm định phản chứng `max`/`min` và `zero_diff → +inf`:** Tái hiệu chuẩn chính xác trên 33,976 VATEX cho thấy `S=max, T=min` gốc (AUC = **0.8525**, FNR@10%FPR = **45.2%**) **vẫn thắng mọi toán tử thay thế** (`q75`: 0.8457, `mean`: 0.8404, `median`: 0.8399, `mean+mean`: 0.8212 với FNR = 57.4%) vì video thật MSVD có độ biến thiên khung hình `max − median` lớn hơn AI (70.8 vs VEO3 48.6–53.7). Lỗ hổng `zero_diff → +inf` (`src/stall.py:285`) không xảy ra tự nhiên (0/3,400 Sora/VEO3) nhưng vẫn là kẽ hở đối kháng khi cố tình lặp khung hình.
+![Figure 6: Confound checks for brightness and HD resolution plus tail-score correlation](reports/figures/branch1_fig4_confound_controls.png)
+*Figure 6: (a) False alarm rates remain essentially unchanged when restricted to well-lit (brightness ≥ 90) or HD (≥ 720p) clips; (b) Near-deterministic link (ρ = −0.974) between the finest 256 frame details and STALL's single-frame score across all 453 audited real clips.*
 
-![Hình 8: Giải phẫu 3,400 video Sora+VEO3 trên mặt phẳng (S, T) và cơ cấu 4 kiểu lọt lưới](reports/figures/branch2_fig2_evasion_archetypes_and_fusion.png)
-*Hình 8: (a) Phân bố 3,400 video Sora+VEO3 theo 4 kiểu lọt lưới trên mặt phẳng (`spat_pct`, `temp_pct`); (b) So sánh cơ cấu 4 kiểu lọt lưới giữa VEO3, Sora và 10 mô hình VideoFeedback.*
+## 5. Branch 2 Findings: AI Videos That Slip Past Detection
 
-### 5.3. Bắt chước trọn phổ VATEX vs. Các tín hiệu động học bị STALL xóa bỏ
-- **Phổ 6 dải PCA (Hình 9a):** Trong cả Sora lẫn VEO3, các clip AI lọt lưới mạnh (≥ 0.240, n = 218) không phải cảnh tĩnh mà là các clip giàu chuyển động (`med_step_norm`: Sora ρ = +0.454, VEO3 ρ = +0.396, p < 10⁻⁶⁴) và giàu phương sai ngữ nghĩa (PC 1–64: ρ = +0.495 / +0.471), bắt chước trọn 6 dải PCA của MSVD (Sora PC 1–64 = 0.876, PC 769–1024 = 1.233; VEO3 T_PC 769–1023 = 1.192 < MSVD 1.440, p = 4.31 × 10⁻¹¹).
-- **Tín hiệu động học tồn dư (Hình 9b):** Vì STALL chuẩn hóa L2 sai phân $u_t = \Delta_t / \|\Delta_t\|_2$ và chỉ xét cặp Markov 2 khung hình, STALL **bỏ phí 3 tín hiệu động học vẫn phân tách mạnh nhóm AI đã lọt lưới khỏi MSVD thật**:
-  - Trên **VEO3 đã lọt STALL (n = 349):** độ mượt quỹ đạo `dir_coherence` đạt **AUC tồn dư 0.688** (p = 1.74 × 10⁻²⁸, giữ **0.640** trên nhóm lọt mạnh ≥ 0.240), biên độ chuyển động `med_step_norm` đạt **0.674** (p = 1.26 × 10⁻²⁴), và `frame_spread` đạt **0.644** (p = 2.39 × 10⁻¹⁷).
-  - Trên **Sora đã lọt STALL (n = 438):** độ đều nhịp bước `step_norm_cv` đạt **AUC tồn dư 0.599** (p = 1.63 × 10⁻¹⁰, tăng lên **0.615** trên nhóm lọt mạnh ≥ 0.240).
-- **Loại trừ nhiễu Metadata & Kiểm định bất ổn cửa sổ 1s vs 2s:** Tỷ lệ lọt lưới Sora độc lập với hướng/tỷ lệ khung hình (Kruskal–Wallis H = 1.29, p = 0.524; VEO3 đồng nhất 100% ở 1280×720, 8s, 24fps). Tuy nhiên, cắt cửa sổ thành hai nửa 1s liên tiếp gây **bất đồng nhãn 12.4%**, và chọn nửa 1s lợi nhất đẩy Frontier FNR từ **23.1% → 31.4%** (Sora 33.6%, VEO3 29.1%), đảo nhãn **11.4%** clip AI từng bị bắt ở cửa sổ 2s.
+### 5.1 High Miss Rates Across 12 AI Generators at Realistic Moderation Cutoffs
 
-![Hình 9: Phổ 6 dải PCA của AI lọt mạnh và các tín hiệu động học bị STALL loại bỏ](reports/figures/branch2_fig3_spectral_and_kinematic_signatures.png)
-*Hình 9: (a) Nhóm AI lọt mạnh (≥ 0.240) tái lập sát phổ 6 dải PCA của MSVD thật; (b) ROC AUC tồn dư của 4 đặc trưng động học bị STALL loại bỏ trên chính các nhóm VEO3 và Sora đã lọt lưới.*
+High headline ROC AUC scores (0.84–0.86) hide a severe practical problem: to catch most AI videos, STALL forces a high false-alarm rate on normal real videos (21.3% on MSVD at the standard 0.090 cutoff). When tuned to practical moderation levels — allowing only **10%** or **5%** false alarms on normal real videos — miss rates surge across both frontier generators (Sora, VEO3) and all 10 VideoFeedback generators (Figure 7):
 
----
+| AI Video Generator | Clips (N) | Miss @ Standard (≥ 0.090) | Miss @ 10% Real False Alarms | Miss @ 5% Real False Alarms | Separation (ROC AUC) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Sora (ComGenVid) | 1,700 | **25.8%** (438) | **48.9%** (831) | **65.4%** (1,111) | 0.840 |
+| VEO3 (ComGenVid) | 1,700 | **20.5%** (349) | **41.6%** (707) | **59.5%** (1,011) | 0.865 |
+| Pooled Sora + VEO3 | 3,400 | **23.1%** (787) | **45.2%** (1,538) | **62.4%** (2,122) | **0.852** |
+| ZeroScope-576w (VF — Hardest) | 2,022 | 25.4% | **67.7%** | **81.8%** | 0.787 |
+| Pika (VF) | 1,906 | **26.8%** | **58.7%** | **71.6%** | 0.798 |
+| VideoCrafter2 (VF — Easiest) | 3,543 | 3.6% | 20.5% | 34.7% | 0.937 |
+| Pooled VideoFeedback (10 models) | 24,373 | **16.7%** (4,070) | **47.8%** (11,651) | **63.5%** (15,477) | **0.847** |
 
-## 6. Bảng Đối chiếu Toàn bộ Giả thiết Kiểm định (Unified Hypothesis Matrix)
+Even at the aggressive standard cutoff (0.090), **6.4%** of Sora and VEO3 videos (218 clips; 7.3% of Sora, 5.5% of VEO3) score higher than the **median real video in MSVD (0.240)**, and 21 AI clips score above 0.50. Sora slips past detection significantly more often than VEO3 (p = 7.60 × 10⁻⁶, δ = +0.089); this gap comes entirely from Sora's more realistic single frames (p = 4.04 × 10⁻²⁵), whereas both models score identically on motion (p = 0.513).
 
-| Mã | Giả thiết / Câu hỏi nghiên cứu | Kết luận Thực nghiệm | Bằng chứng định lượng cốt lõi |
-| :---: | :--- | :---: | :--- |
-| **H1** | Quang học phi-VATEX gây báo nhầm video thật thành AI? | **Xác nhận cực mạnh** | Nội soi **100.0%**, Phản chiếu **84.4%**, Dưới nước **47.7%** FPR (Pooled AUC = **0.532**, p = 9.15e-82). |
-| **H2** | Lỗi Nhánh 1 chỉ là nhiễu độ phân giải HD hay thiếu sáng? | **Bác bỏ hoàn toàn** | Cố định HD ≥ 720p (16% → 100%), cố định luma ≥ 90 (4.7% → 83.9% → 100%), Nested OLS **F = 37.08, p < 10⁻¹⁶**. |
-| **H3** | Lạ mặt ngữ nghĩa (Múa rối) đủ đánh sập STALL? | **Bác bỏ (Điều kiện biên)** | `Mua_Roi` không khác MSVD (p = 0.346, AUC = **0.9002**); chỉ 7/39 clip sân khấu tối/rối nước lỗi đuôi phổ. |
-| **H4** | Lỗi Temporal là do 1 cặp khung hình ngoại lai (`min`)? | **Bác bỏ hoàn toàn** | Thay `min → 2nd-min` cứu **0.0%** clip trên cả 3 miền quang học (2.55% trên MSVD). |
-| **H5** | Video AI lọt lưới nặng tại ngưỡng triển khai thực tế? | **Xác nhận cực mạnh** | @10% Real FPR: **48.9% Sora**, **41.6% VEO3**, **47.8% VF** lọt (**62.4%** Frontier lọt @5% FPR). |
-| **H6** | Công thức 0.5(S+T) để Temporal che lỗi Spatial? | **Xác nhận + Bẫy Pareto** | **47.6% VEO3 lọt lưới** có `spat_pct < 5%` (10.3% dưới 1%), nhưng đổi sang gộp AND làm tăng FNR ở 5–10% FPR. |
-| **H7** | Toán tử `max` spatial hay `zero_diff` là thủ phạm chính? | **Bác bỏ trên dữ liệu tự nhiên** | 0/3,400 Sora/VEO3 có `zero_diff`; `S=max, T=min` vẫn vượt `mean`/`median` sau tái hiệu chuẩn chính xác. |
-| **H8** | Đuôi PC 769–1024 dễ bị đánh sập & STALL bỏ phí động học? | **Xác nhận cực mạnh** | Damping 50% PC 769–1024 (cos = 0.990) đẩy FNR lên **77.4%** (AUC = **0.555**); `dir_coherence`/`med_step_norm` giữ **AUC 0.67–0.69** trên VEO3 lọt lưới. |
+![Figure 7: AI miss rates across 12 generators and the false-alarm vs. miss-rate tradeoff](reports/figures/branch2_fig1_fnr_and_12generators.png)
+*Figure 7: (a) Percentage of AI clips missed across all 12 generators at the 10% real false-alarm cutoff and standard 0.090 cutoff; (b) Operating tradeoff curve showing that stricter score-combining rules (Geometric mean and Min) backfire sharply at low false-alarm budgets.*
 
----
+### 5.2 How Smooth Motion Hides Fake Frames — and Why Stricter Combining Backfires
 
-## 7. Kết luận (Conclusion)
+Sorting all 787 missed Sora and VEO3 videos (≥ 0.090) into four mutually exclusive groups reveals a major generational shift (Figure 8):
 
-### 7.1. Năm giả thiết và phát hiện mới được chứng minh là đúng
+- **Type A — Smooth motion hides fake frames (frame score < 5%):** Accounts for **47.6% of all missed VEO3 clips** (166/349) and **31.7% of missed Sora clips** (139/438) — **38.8% combined**, up sharply from **23.9%** in VideoFeedback. Strikingly, **10.3% of missed VEO3 clips** score in the bottom 1% of real frames (almost guaranteed fake by single-frame inspection), yet escape because STALL takes a simple average, 0.5 × (Frame + Motion).
+- **Type B — Realistic frame hides odd motion (motion score < 5%):** Shrinks from **12.9%** in VideoFeedback to just **0.9% on VEO3** and **3.2% on Sora** (2.2% combined), reflecting how fluid modern AI video motion has become.
+- **Type C — Passes both signals:** Accounts for **59.1%** of missed frontier clips (65.1% Sora, 51.6% VEO3), including **19.9%** (157 clips) that pass strongly with both single-frame and motion scores at or above 15%.
 
-Nghiên cứu độc lập trên quy mô **34,004 video** (453 clip thật kiểm duyệt từng khung hình thuộc 5 miền + 5,098 ComGenVid + 28,453 VideoFeedback) đối chiếu với nền hiệu chuẩn **33,976 video VATEX** đã chứng minh dứt khoát **5 giả thiết và phát hiện khoa học mới** về giới hạn bản chất của STALL (CVPR 2026):
+It is tempting to block Type A misses by replacing STALL's simple average with a stricter "AND-style" rule such as the geometric mean $\sqrt{S \cdot T}$, harmonic mean, Fisher log-sum, or $\min(S, T)$. **Counterfactual testing proves this backfires at realistic false-alarm settings (Figure 7b):** switching to $\min(S, T)$ drives Sora's miss rate at 5% false alarms from **65.4% up to 85.2%** (geometric mean: 77.2%), lifts Pooled Sora+VEO3 misses at 5% false alarms from **62.4% to 81.2%**, lifts Sora's miss rate at 10% false alarms from **48.9% to 59.9%**, drops VideoFeedback separation from **0.847 to 0.817**, and worsens Branch 1 optical separation from **0.532 to 0.443**. The reason is simple: **22.5% of normal real MSVD videos** (and 82.8% of Underwater real videos) also dip below 5% on a single branch, so stricter AND-style rules penalize real videos faster than AI videos in the low-false-alarm region.
 
-1. **Chứng minh bản chất "Nghịch lý Thống trị Đuôi" (3.13% phương sai / 498.8× khuếch đại) là căn nguyên chung của cả hai chiều lỗi:**
-   - STALL không dựa trên 64 chiều ngữ nghĩa lớn nhất (PC 1–64 chiếm 41.51% phương sai gốc nhưng đảo ngược AUC = **0.266**), mà bị chi phối gần như tất định bởi **25% chiều trị riêng nhỏ nhất (PC 769–1024)** — vùng chỉ mang **3.13%** phương sai gốc VATEX nhưng bị khuếch đại trọng số **498.8×** (Spearman ρ = **−0.9744** cho Spatial và **−0.9443** cho Temporal). Phát hiện này thiết lập **tính đối ngẫu thất bại hai chiều** giữa Nhánh 1 và Nhánh 2.
-2. **Chứng minh giả thiết Nhánh 1 (Real → AI): Dịch chuyển quang học phi-VATEX làm sụp đổ STALL có hệ thống, độc lập với độ phân giải và độ sáng:**
-   - Cả 3 miền quang học tự nhiên hợp lệ đều bị gán nhầm thành AI ở mức nghiêm trọng theo 3 cơ chế tách biệt: **Nội soi lâm sàng EndoSCOP-V** (**100.0%** FPR, AUC = **0.3059** — đảo ngược kép), **Phản chiếu mặt nước pre-2022** (**84.4%** FPR, AUC = **0.5385** — đảo ngược Temporal 0.435 do sóng gợn phi-cứng), và **Dưới nước WebUOT-238** (**47.7%** FPR ở < 0.0903 / **75.8%** ở < 0.1638, đảo ngược đơn nhánh Spatial 0.436).
-   - Hiệu ứng này đứng vững sau khi cố định độ phân giải HD (≥ 720p) và độ sáng (luma ≥ 90, Nested OLS **F = 37.08, p < 10⁻¹⁶**), đồng thời không thể cứu trên ma trận VATEX cố định (mọi dải PCA đơn lẻ đều có AUC ≤ **0.504**). Điều kiện biên **`Mua_Roi`** (AUC = **0.9002**, p = 0.346 vs MSVD) xác lập rõ ranh giới: **chỉ dịch chuyển vật lý quang học làm bùng nổ đuôi PC 769–1024 mới đánh sập STALL, không phải sự lạ mặt ngữ nghĩa.**
-3. **Chứng minh giả thiết Nhánh 2 (AI → Real): STALL chịu tỷ lệ bỏ lọt rất cao tại ngưỡng triển khai thực tế trên cả 12 bộ sinh AI:**
-   - Khi cố định mức báo nhầm video thật ở ngưỡng thực tế **10% Real FPR**, có tới **45.2% Sora+VEO3** (48.9% Sora, 41.6% VEO3) và **47.8% VideoFeedback** (ZeroScope-576w lên tới **67.7%**, Pika **58.7%**) lọt lưới; ở ngưỡng **5% Real FPR**, tỷ lệ bỏ lọt vọt lên **62.4%** (ComGenVid) và **63.5%** (VideoFeedback). Ngay tại ngưỡng Youden (0.0903), **6.4%** Frontier AI (218 clip) còn đạt điểm cao hơn trung vị video thật MSVD (0.240).
-4. **Chứng minh cơ chế thoát "Temporal che Spatial" (Loại A) và tính bất khả giải bằng phép gộp AND (Bẫy Pareto):**
-   - Trên thế hệ AI mới, **47.6%** số ca VEO3 lọt lưới (31.7% Sora) là các video đã bị bắt rõ ở Spatial (`spat_pct < 5%`, gồm 10.3% dưới 1%) nhưng được nhánh Temporal kéo thoát qua trung bình cộng 0.5(S+T) — đồng thời chiếm chính xác cùng vùng pha với video thật Dưới nước (Vùng ②, Hình 1b).
-   - Kiểm định đối chứng chứng minh đây là **Bẫy Pareto nội tại**: đổi sang gộp chặt kiểu AND (`min`, √(S·T), trung bình điều hòa, Fisher) làm tăng mạnh FNR ở 5%–10% FPR (Sora FNR@5%FPR tăng từ 65.4% lên **85.2%**) vì bản thân video thật cũng hay tụt đơn nhánh.
-5. **Chứng minh tính mong manh đối kháng của đuôi phổ và điểm mù động học bị chuẩn hóa L2 xóa bỏ:**
-   - Làm dịu chỉ **50%** biên độ trên dải PC 769–1024 của 3,400 clip Sora+VEO3 (giữ **Cosine Similarity DINOv3 gốc = 0.9896**) đẩy **FNR@0.0903 từ 23.1% → 77.4%** và kéo **AUC về 0.5545** (đồng thời đánh sập cả Temporal AUC xuống 0.441); ngoài ra, hai nửa 1s của cùng clip 2s bất đồng nhãn **12.4%** (chọn nửa lợi nhất đẩy Frontier FNR lên **31.4%**).
-   - Bước chuẩn hóa L2 sai phân `diff_normalized_embeddings` và mô hình Markov 2 khung hình đã xóa bỏ các đặc trưng động học vốn vẫn tách được chính nhóm AI đã lọt STALL khỏi MSVD thật: `dir_coherence` (**AUC tồn dư 0.688**), `med_step_norm` (**0.674**) trên VEO3, và `step_norm_cv` (**0.599–0.615**) trên Sora.
+We also ruled out two suspected implementation bugs. First, STALL's rule assigning infinite likelihood to identical consecutive frames (`src/stall.py`, line 285) occurred in **0 of 3,400** natural Sora and VEO3 clips (though it remains an exploitable loophole if someone intentionally freezes frames). Second, testing 11 alternative frame-combining rules with exact VATEX recalibration confirmed that STALL's original best-frame / worst-motion rule (Frame = max, Motion = min; ROC AUC **0.8525**, 45.2% missed at 10% false alarms) still beats 75th-percentile (0.8457), average (0.8404), median (0.8399), and average + average (0.8212, 57.4% missed), because real MSVD videos show wider natural quality spread across 16 frames than VEO3 clips do (max minus median log-likelihood 70.8 vs. 48.6–53.7).
 
-### 7.2. Các giả thiết phụ đã được phản chứng và loại trừ dứt khoát
-Để tránh đi sai hướng ở giai đoạn cải tiến, thực nghiệm đã loại trừ dứt khoát 4 nguyên nhân gây nhiễu tiềm năng: (i) lỗi Nhánh 1 **không** do độ phân giải HD hay thiếu sáng; (ii) lỗi Temporal **không** do 1 cặp khung hình ngoại lai (`min → 2nd-min` cứu 0.0%); (iii) tỷ lệ lọt lưới tự nhiên trên ComGenVid **không** do kẽ hở `zero_diff` (0/3,400) hay hướng/tỷ lệ khung hình Sora (p = 0.524); và (iv) cặp toán tử `S=max, T=min` gốc **không** phải lỗi cài đặt đơn thuần vì vượt mọi biến thể `mean`/`median` sau tái hiệu chuẩn chính xác.
+![Figure 8: Anatomy of missed Sora and VEO3 videos and comparison with VideoFeedback](reports/figures/branch2_fig2_evasion_archetypes_and_fusion.png)
+*Figure 8: (a) How all 3,400 Sora and VEO3 clips distribute across the four pass/fail archetypes; (b) Shift toward Type A (motion masking fake frames) in VEO3 and Sora compared with older VideoFeedback models.*
 
-### 7.3. Kết luận tổng quát
-Mọi hướng cải tiến STALL nhằm khắc phục đồng thời cả **báo nhầm quang học (Nhánh 1)** lẫn **bỏ lọt AI thế hệ mới (Nhánh 2)** không thể chỉ tinh chỉnh ngưỡng hay đổi công thức gộp 0.5(S+T), mà bắt buộc phải giải quyết trực tiếp hai nguyên nhân gốc đã được chứng minh: **(i) kiểm soát hệ số khuếch đại cực đoan 498.8× của đuôi phổ VATEX đơn miền**, và **(ii) bổ sung các đặc trưng động học không chuẩn hóa biên độ mà kiến trúc STALL hiện tại đang đánh mất**.
+### 5.3 Full-Spectrum Mimicry, Discarded Motion Clues, and Window Instability
 
----
+Contrary to the intuition that AI clips only fool detectors when sitting still, top missed Sora and VEO3 clips (≥ 0.240, n = 218) feature *more* motion and broader scene variety than caught clips (motion speed rank correlation ρ = +0.454 for Sora and +0.396 for VEO3, p < 10⁻⁶⁴) and faithfully replicate normal MSVD real video across all six PCA bands (Figure 9a; VEO3's motion tail averages **1.19**, even smoother than real MSVD's 1.44, p = 4.31 × 10⁻¹¹). Metadata checks also confirm that Sora's miss rate is unrelated to orientation or aspect ratio (Kruskal–Wallis H = 1.29, p = 0.524; all 1,700 VEO3 clips share identical 1280×720, 8s, 24fps settings).
 
-## 8. Định hướng Thảo luận cho Giai đoạn Cải tiến Tiếp theo (Open Discussion)
+However, inspecting STALL's motion pipeline reveals a crucial blind spot. Because STALL scales every frame-to-frame change down to unit length (erasing motion speed) and examines only two adjacent frames at a time, it **throws away three simple motion clues** that still separate *already-missed* AI clips from real MSVD video (Figure 9b):
 
-Từ các kết luận hộp trắng trên, ba hướng cải tiến không cần huấn luyện lại (hoặc hiệu chuẩn nhẹ) nổi lên rõ ràng để cân nhắc thảo luận và thiết kế thí nghiệm ở bước kế tiếp:
+- **On missed VEO3 clips (n = 349):** Multi-frame **path smoothness** (how closely consecutive motion steps stay aligned) still achieves **ROC AUC = 0.688** (p = 1.74 × 10⁻²⁸, and **0.640** even on the hardest ≥ 0.240 clips); **motion speed** (average step size) achieves **0.674** (p = 1.26 × 10⁻²⁴); and **scene variety across all 16 frames** achieves **0.644** (p = 2.39 × 10⁻¹⁷).
+- **On missed Sora clips (n = 438):** **Pacing regularity** (AI clips move with unnaturally steady step sizes compared to real camera bursts) achieves **ROC AUC = 0.599** (p = 1.63 × 10⁻¹⁰), climbing to **0.615** on the top missed clips (≥ 0.240).
 
-1. **Điều tiết phổ trị riêng & Hiệu chuẩn đa miền (Spectral Shrinkage / Multi-Domain Mixture):** Giảm bớt mức khuếch đại cực đoan 498.8× ở PC 769–1024 (ví dụ Ledoit–Wolf / ridge regularization $W_{\text{reg}} = V (\Lambda + \gamma I)^{-1/2}$ hoặc mô hình hỗn hợp Gaussian nhiều miền) để đánh giá đường đánh đổi giữa giảm Real FPR trên Nội soi/Dưới nước/Phản chiếu và duy trì độ nhạy bắt Sora/VEO3.
-2. **Khôi phục tín hiệu động học đa khung hình bị chuẩn hóa L2 xóa bỏ:** Bổ sung nhánh thống kê không chuẩn hóa biên độ (`med_step_norm`, `frame_spread`, `dir_coherence`, `step_norm_cv`) — các đại lượng đã chứng minh đạt **AUC tồn dư 0.60–0.69** trên chính nhóm Sora/VEO3 lọt STALL mà không phụ thuộc đuôi khuếch đại 498.8× của `W_spat`.
-3. **Gia cố cửa sổ thời gian & Chốt an toàn `zero_diff`:** Đánh giá cơ chế gộp đa cửa sổ (multi-window sliding) để giảm bất đồng 12.4% giữa các đoạn 1s và vá quy tắc gán `+inf` cho cặp khung hình trùng lặp trong `src/stall.py:285`.
+Finally, STALL's 2-second sampling window is sensitive to where a video is sliced. Recalibrating exact 1-second windows on VATEX and scoring the first and second halves of each 2-second ComGenVid clip separately produces **12.4%** label disagreement on the exact same video; picking the higher-scoring 1-second half pushes the frontier AI miss rate at 0.090 from **23.1% to 31.4%** (33.6% Sora, 29.1% VEO3), flipping **11.4%** of clips that STALL had caught over 2 seconds.
 
----
+![Figure 9: Six-band mimicry of top missed AI clips and discarded motion clues that still catch them](reports/figures/branch2_fig3_spectral_and_kinematic_signatures.png)
+*Figure 9: (a) Top missed Sora and VEO3 clips (≥ 0.240) match standard real MSVD across all six feature bands; (b) Four motion clues discarded by STALL still achieve ROC AUC 0.60–0.69 on AI videos that STALL completely missed.*
 
-## 9. Tài nguyên & Dữ liệu Tái lập
+## 6. Summary of All Tested Hypotheses
 
-- **Báo cáo chi tiết từng nhánh:** [B1_Report.md](B1_Report.md) (Nhánh 1: Real → AI) · [B2_Report.md](B2_Report.md) (Nhánh 2: AI → Real)
-- **Dataset Nhánh 1 trên HuggingFace:** [Nqhieu517/stall-spatial-optical-embeddings](https://huggingface.co/datasets/Nqhieu517/stall-spatial-optical-embeddings) (453 clip, 5 thư mục, *contact sheets*, `excluded_clips.json`)
-- **Toàn bộ số liệu kiểm định trong repo:**
-  - [reports/data/branch1_full_statistics.json](reports/data/branch1_full_statistics.json) · [reports/data/branch1_all453_detailed.csv](reports/data/branch1_all453_detailed.csv)
-  - [reports/data/branch2_full_statistics.json](reports/data/branch2_full_statistics.json) · [reports/data/branch2_comgenvid_detailed.csv](reports/data/branch2_comgenvid_detailed.csv)
-- **Tài liệu gốc:** Ben-Hayun et al., *"Training-free Detection of Generated Videos via Spatial-Temporal Likelihoods"*, CVPR 2026 (arXiv:2603.15026).
+| ID | Question Tested | Verdict | Key Quantitative Evidence |
+| :-: | :--- | :--- | :--- |
+| H1 | Do non-everyday camera optics cause severe real-video false alarms? | **Strongly confirmed** | Endoscopy **100.0%**, Water Reflections **84.4%**, Underwater **47.7%** false alarms (pooled ROC AUC = **0.532**, p = 9.15 × 10⁻⁸²). |
+| H2 | Are Branch 1 false alarms just low resolution or poor lighting? | **Refuted** | Persists in HD ≥ 720p (16% → 100%) and bright clips ≥ 90 (4.7% → 83.9% → 100%); nested regression **F = 37.08, p < 10⁻¹⁶**. |
+| H3 | Is unusual visual content (Stage Puppetry) enough to break STALL? | **Refuted (Boundary)** | Puppetry matches MSVD (p = 0.346, ROC AUC = **0.900**); only 7/39 dim or water-stage clips failed via tail spikes. |
+| H4 | Are optical motion failures caused by one noisy frame transition? | **Refuted** | Switching worst pair to second-worst pair rescues **0.0%** of failing optical clips (vs. 2.55% on MSVD). |
+| H5 | Do many AI videos slip past STALL at realistic false-alarm budgets? | **Strongly confirmed** | At 10% false alarms: **48.9%** Sora, **41.6%** VEO3, **47.8%** VideoFeedback missed (**62.4%** frontier missed at 5%). |
+| H6 | Does averaging allow smooth motion to hide fake single frames? | **Confirmed + Backfire** | **47.6%** of missed VEO3 clips score < 5% on frames (10.3% < 1%), yet stricter AND combining worsens low-FPR miss rates. |
+| H7 | Are best-frame selection or identical-frame bugs causing AI misses? | **Refuted naturally** | **0/3,400** frontier clips trigger identical-frame bugs; max/min pooling still beats average/median after exact VATEX recalibration. |
+| H8 | Is the 498.8× tail fragile, and does STALL discard useful motion clues? | **Strongly confirmed** | Halving PC 769–1024 (99.0% match) lifts misses to **77.4%** (AUC **0.555**); path smoothness & speed still score **0.67–0.69** on missed VEO3. |
+
+## 7. Conclusion
+
+### 7.1 Five Newly Proven Findings
+
+Evaluating **34,004 videos** against STALL's frozen **33,976-video VATEX reference** proves five core scientific conclusions about the limits of STALL (CVPR 2026):
+
+1. **A single weight imbalance — 3.13% of visual variation amplified 498.8× — drives both failure modes.** STALL ignores broad scene content (PC 1–64 is inverted at ROC AUC 0.266) and relies almost deterministically on the quietest 25% of feature directions (PC 769–1024, rank correlation ρ = −0.974 for frames and −0.944 for motion). This creates a direct mirror duality: physical optics that add energy to those tiny details trigger mass false alarms (Branch 1), while AI models that smooth them out slip past detection (Branch 2).
+2. **Real camera optics outside VATEX systematically break STALL independently of sharpness or lighting.** Endoscopy (**100.0%** false alarms, ROC AUC **0.306**), Water Reflections (**84.4%**, ROC AUC **0.538**), and Underwater video (**47.7%** at < 0.090 / **75.8%** at < 0.164, frame AUC **0.436**) fail through three distinct physical signatures that survive HD and well-lit matching (F = 37.08, p < 10⁻¹⁶) and cannot be fixed by reweighting PCA bands on VATEX (every band ≤ 0.504). Stage Puppetry (ROC AUC **0.900**, p = 0.346 vs. MSVD) proves that unusual objects do not break STALL — only optical shifts reaching the finest feature tail do.
+3. **STALL misses nearly half to two-thirds of AI videos at realistic deployment cutoffs across all 12 generators.** Fixing false alarms on normal real video at **10%** allows **45.2%** of Sora and VEO3 (48.9% Sora, 41.6% VEO3) and **47.8%** of VideoFeedback AI clips (up to 67.7% on ZeroScope-576w) to slip through; at **5%** false alarms, **62.4%** of frontier AI and **63.5%** of VideoFeedback go undetected.
+4. **Motion-masked evasion (Type A) dominates VEO3 misses, yet stricter score combining cannot fix it.** Nearly half (**47.6%**) of missed VEO3 videos are already caught by STALL's single-frame check (< 5%, including 10.3% below 1%) before smooth motion rescues them through simple averaging. However, switching to stricter AND-style rules ($\min$, geometric mean, harmonic mean, Fisher) makes low-false-alarm miss rates much worse (pushing Sora misses at 5% false alarms from 65.4% to **85.2%**) because real videos themselves frequently dip on a single branch.
+5. **The 498.8× tail is highly fragile to tiny edits, while STALL's motion scaling throws away working detection signals.** Softening just 50% of the bottom 256 frame details across 3,400 Sora and VEO3 clips (preserving 99.0% raw feature similarity) drives misses from **23.1% to 77.4%** and drops ROC AUC to **0.555**, while slicing 2-second clips into 1-second halves causes **12.4%** label disagreement. Conversely, simple unnormalized motion features discarded by STALL — path smoothness (**0.688**), motion speed (**0.674**), scene variety (**0.644**) on missed VEO3, and pacing regularity (**0.599–0.615**) on missed Sora — still separate missed AI videos from real footage.
+
+### 7.2 Four Ruled-Out Explanations
+
+To keep follow-up improvement work focused on real causes, our experiments rule out four plausible distractors: (1) Branch 1 false alarms are **not** caused by low resolution or dim lighting; (2) optical motion failures are **not** caused by single noisy frame jumps; (3) natural AI misses on ComGenVid are **not** caused by the identical-frame code loophole (0/3,400 clips) or Sora video orientation (p = 0.524); and (4) STALL's best-frame / worst-motion (max/min) clip pooling is **not** a bug, as it beats average and median pooling under exact VATEX recalibration.
+
+### 7.3 Overall Takeaway
+
+No simple threshold tweak or score-averaging swap can simultaneously stop real-video false alarms and catch modern AI videos. Solving both failures requires addressing the two proven root causes directly: **(1) taming the extreme 498.8× weight amplification on single-domain VATEX tail features**, and **(2) restoring unnormalized multi-frame motion cues that STALL's current pipeline discards.**
+
+## 8. Candidate Directions for Next-Phase Improvement
+
+Based on these findings, three targeted, training-free (or light-calibration) directions stand out for follow-up experiments after team review:
+
+1. **Tame tail weights and broaden the reference library:** Apply regularized whitening (such as ridge or Ledoit–Wolf shrinkage $W_{\text{reg}} = V (\Lambda + \gamma I)^{-1/2}$) or a multi-domain real reference mixture to cap the 498.8× tail boost, then measure the exact tradeoff between reducing optical false alarms and retaining sensitivity to Sora and VEO3.
+2. **Restore discarded motion clues:** Add an auxiliary unnormalized motion branch tracking speed, multi-frame path smoothness, scene variety, and pacing regularity — signals already proven to hold **0.60–0.69 ROC AUC** on AI videos that fool STALL completely, without relying on the fragile 498.8× tail.
+3. **Stabilize window sampling and close the identical-frame loophole:** Aggregate scores across overlapping windows to cut the 12.4% half-clip disagreement, and patch the rule in `src/stall.py` (line 285) that awards infinite realness likelihood to frozen duplicate frames.
+
+## 9. Reproducible Resources & Data
+
+- **Detailed branch appendices:** [B1_Report.md](B1_Report.md) (Branch 1: Real → AI) · [B2_Report.md](B2_Report.md) (Branch 2: AI → Real)
+- **Audited Branch 1 dataset (HuggingFace):** [Nqhieu517/stall-spatial-optical-embeddings](https://huggingface.co/datasets/Nqhieu517/stall-spatial-optical-embeddings) (453 clips across 5 domains, frame contact sheets, exclusion logs)
+- **Statistical tables and portable scripts in this repository:**
+  - Data: [reports/data/branch1_full_statistics.json](reports/data/branch1_full_statistics.json), [reports/data/branch1_all453_detailed.csv](reports/data/branch1_all453_detailed.csv), [reports/data/branch2_full_statistics.json](reports/data/branch2_full_statistics.json), [reports/data/branch2_comgenvid_detailed.csv](reports/data/branch2_comgenvid_detailed.csv)
+  - Scripts & guide: [reports/README.md](reports/README.md), `reports/scripts/analyze_branch1_stats.py`, `reports/scripts/analyze_branch2_stats.py`, `reports/scripts/generate_all_figures.py`
+- **Original paper:** Ben-Hayun et al., *"Training-free Detection of Generated Videos via Spatial-Temporal Likelihoods"*, CVPR 2026 (arXiv:2603.15026).
