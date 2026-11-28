@@ -740,6 +740,163 @@ def make_b2_figures(b2: dict, df: pd.DataFrame, out_dir: Path) -> None:
     plt.close()
 
 
+def make_fig10_improvement(imp: dict, out_dir: Path) -> None:
+    """Figure 10 (file: improvement_fig10_stall_plus_k.png):
+    (a) Real-Camera Motion 'Goldilocks' Band vs. Modern Smooth AI & Earlier Flickery AI
+    (b) Official STALL vs. STALL+K (beta=0.15) across 34,004 videos and adversarial attacks
+    """
+    fig, (ax1, ax2) = plt.subplots(
+        1, 2, figsize=(13.2, 4.65), dpi=180, gridspec_kw={"width_ratios": [1.05, 1.08]}
+    )
+
+    gm = imp["goldilocks_medians"]
+    # Panel (a): Goldilocks zone in (med_step, dir_coh) space
+    ax1.add_patch(
+        Ellipse(
+            (3.62, -0.288),
+            width=1.32,
+            height=0.115,
+            facecolor="#1b9e77",
+            alpha=0.12,
+            edgecolor="#1b9e77",
+            lw=1.2,
+            ls="--",
+            zorder=1,
+        )
+    )
+    ax1.text(
+        4.65,
+        -0.175,
+        "Real-Camera 'Goldilocks' Zone\n(Normal & Optical Real Cameras)",
+        ha="center",
+        va="center",
+        fontsize=7.3,
+        fontweight="bold",
+        color="#0d6b4e",
+        bbox=dict(boxstyle="round,pad=0.22", fc="#eefaf4", ec="#1b9e77", lw=0.8),
+    )
+
+    pts = [
+        # (key, short label, color, marker, (tx, ty), ha)
+        ("MSVD (Real)", "MSVD (Real)", "#2b5c8f", "o", (4.55, -0.258), "left"),
+        ("VideoFeedback Real (DiDeMo+P70M)", "VF Real", "#377eb8", "o", (4.42, -0.283), "left"),
+        ("UCF101 (Real Control)", "UCF101", "#1b9e77", "o", (4.10, -0.320), "left"),
+        ("Stage Puppetry (Real)", "Puppetry", "#66a61e", "o", (2.68, -0.312), "right"),
+        ("Underwater (Real Optical)", "Underwater\n(Real)", "#ff7f00", "s", (4.88, -0.228), "left"),
+        ("Water Reflections (Real Optical)", "Water Refl.\n(Real)", "#e7298a", "s", (2.58, -0.360), "right"),
+        ("Clinical Endoscopy (Real Optical)", "Endoscopy\n(Real)", "#d92121", "s", (2.82, -0.262), "right"),
+        ("Sora (Modern AI)", "Sora (AI)", "#6a3d9a", "^", (2.40, -0.234), "right"),
+        ("VEO3 (Modern AI)", "VEO3 (AI)", "#984ea3", "^", (2.55, -0.197), "left"),
+        ("Pika (Smooth VF AI)", "Pika (AI)", "#8856a7", "^", (2.35, -0.172), "left"),
+        ("Text2Video-Zero (Flickery VF AI)", "Text2Video-0\n(AI)", "#b2182b", "v", (5.55, -0.432), "center"),
+        ("LVDM (Flickery VF AI)", "LVDM (AI)", "#cc4c02", "v", (5.52, -0.352), "left"),
+        ("ZeroScope-576w (Flickery VF AI)", "ZeroScope\n(AI)", "#d95f02", "v", (5.42, -0.304), "left"),
+        ("ModelScope (Flickery VF AI)", "ModelScope\n(AI)", "#e68a00", "v", (4.35, -0.388), "center"),
+    ]
+    for k, lbl, col, mk, (tx, ty), ha in pts:
+        x, y = gm[k]["med_step"], gm[k]["dir_coh"]
+        ax1.scatter([x], [y], s=78, color=col, marker=mk, edgecolors="white", linewidths=0.8, zorder=4)
+        ax1.annotate(
+            lbl,
+            xy=(x, y),
+            xytext=(tx, ty),
+            ha=ha,
+            va="center",
+            fontsize=7.0,
+            fontweight="bold",
+            color=col,
+            arrowprops=dict(arrowstyle="-", color=col, lw=0.75, alpha=0.75, shrinkA=1.5, shrinkB=4),
+            zorder=5,
+        )
+
+    ax1.text(
+        2.32,
+        -0.136,
+        "Over-Smoothed Modern AI",
+        ha="center",
+        va="top",
+        fontsize=7.4,
+        fontweight="bold",
+        color="#542788",
+        bbox=dict(boxstyle="round,pad=0.22", fc="#f5effa", ec="#807dba", lw=0.75),
+    )
+    ax1.text(
+        6.22,
+        -0.388,
+        "Over-Flickery\n2023 AI",
+        ha="right",
+        va="top",
+        fontsize=7.4,
+        fontweight="bold",
+        color="#993404",
+        bbox=dict(boxstyle="round,pad=0.22", fc="#fff4e6", ec="#d95f02", lw=0.75),
+    )
+
+    ax1.set_xlabel("Median Frame-to-Frame Motion Speed (Raw DINOv3 Distance)")
+    ax1.set_ylabel("Multi-Frame Path Smoothness (Consecutive Step Cosine)")
+    ax1.set_title("(a) Real Cameras Sit in a Middle Motion Band Missed by Both AI Eras")
+    ax1.set_xlim(1.42, 6.38)
+    ax1.set_ylim(-0.455, -0.125)
+
+    leg1 = [
+        Line2D([0], [0], marker="o", color="w", label="Normal Real", markerfacecolor="#2b5c8f", markersize=6.2),
+        Line2D([0], [0], marker="s", color="w", label="Optical Real (B1)", markerfacecolor="#d92121", markersize=6.2),
+        Line2D([0], [0], marker="^", color="w", label="Smooth Modern AI", markerfacecolor="#6a3d9a", markersize=6.2),
+        Line2D([0], [0], marker="v", color="w", label="Flickery Earlier AI", markerfacecolor="#cc4c02", markersize=6.2),
+    ]
+    ax1.legend(handles=leg1, loc="lower left", fontsize=7.0, frameon=True, framealpha=0.95)
+
+    # Panel (b): Official STALL vs STALL+K (beta=0.15) ROC AUC comparison across 6 regimes
+    c0 = imp["configs"]["Official_STALL"]
+    c15 = imp["configs"]["STALL_Plus_K_4D_beta015"]
+    ck = imp["configs"]["Kinematic_4D_Only"]
+
+    regimes = [
+        ("ComGenVid Frontier\n(5,098 clips)", c0["comgenvid"]["auc_pooled"], c15["comgenvid"]["auc_pooled"], ck["comgenvid"]["auc_pooled"]),
+        ("VideoFeedback Blind\n(28,453 clips)", c0["videofeedback_blind"]["auc_pooled"], c15["videofeedback_blind"]["auc_pooled"], ck["videofeedback_blind"]["auc_pooled"]),
+        ("Branch 1 Optical Real\n(295 clips)", c0["branch1_real"]["auc_pooled_optical"], c15["branch1_real"]["auc_pooled_optical"], ck["branch1_real"]["auc_pooled_optical"]),
+        ("Clinical Endoscopy\n(122 clips)", c0["branch1_real"]["auc_endoscopy"], c15["branch1_real"]["auc_endoscopy"], ck["branch1_real"]["auc_endoscopy"]),
+        ("50% Tail-Damp Attack\n(cos = 0.990)", c0["attacks"]["damp50_auc"], c15["attacks"]["damp50_auc"], ck["attacks"]["damp50_auc"]),
+        ("Frozen-Frame Attack\n(16× identical)", c0["attacks"]["frozen_auc"], c15["attacks"]["frozen_auc"], ck["attacks"]["frozen_auc"]),
+    ]
+
+    y = np.arange(len(regimes))
+    h = 0.34
+    v0 = [r[1] for r in regimes]
+    v15 = [r[2] for r in regimes]
+    vk = [r[3] for r in regimes]
+
+    ax2.barh(y - h / 2, v0, height=h, color="#7f8c9b", alpha=0.88, label="Official STALL (Baseline)")
+    ax2.barh(y + h / 2, v15, height=h, color="#1b9e77", alpha=0.92, label="STALL+K (β=0.15, 0 AI labels)")
+    ax2.scatter(vk, y + h / 2, marker="D", s=34, color="#d95f02", edgecolors="white", lw=0.6, zorder=5, label="4D Kinematic Branch Alone")
+    ax2.axvline(0.50, color="#d92121", linestyle="--", lw=1.0, alpha=0.7, label="Coin Flip (0.50)")
+
+    for i in range(len(regimes)):
+        delta = v15[i] - v0[i]
+        ax2.text(v0[i] + 0.012, y[i] - h / 2, f"{v0[i]:.3f}", va="center", fontsize=7.4, color="#444444")
+        ax2.text(
+            max(v15[i], vk[i]) + 0.016,
+            y[i] + h / 2,
+            f"{v15[i]:.3f} ({delta:+.3f})",
+            va="center",
+            fontsize=7.5,
+            fontweight="bold",
+            color="#0d6b4e",
+        )
+
+    ax2.set_yticks(y)
+    ax2.set_yticklabels([r[0] for r in regimes], fontsize=7.8)
+    ax2.invert_yaxis()
+    ax2.set_xlim(0.0, 1.28)
+    ax2.set_xlabel("Separation Score (ROC AUC — higher is better)")
+    ax2.set_title("(b) Proof of Effectiveness Across 34,004 Videos & Two Attacks")
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.48, -0.16), ncol=2, fontsize=7.1, frameon=True, framealpha=0.95)
+
+    plt.tight_layout()
+    plt.savefig(out_dir / "improvement_fig10_stall_plus_k.png", dpi=180, bbox_inches="tight")
+    plt.close()
+
+
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Generate all 9 plain-English diagnostic figures.")
     p.add_argument("--data-dir", type=Path, default=REPO / "reports" / "data")
@@ -761,6 +918,10 @@ def main() -> None:
     make_fig0_overview(df_b1, df_b2, args.out_dir)
     make_b1_figures(b1, df_b1, df_b2, args.out_dir)
     make_b2_figures(b2, df_b2, args.out_dir)
+    imp_path = args.data_dir / "improvement_validation_results.json"
+    if imp_path.exists():
+        imp = json.loads(imp_path.read_text(encoding="utf-8"))
+        make_fig10_improvement(imp, args.out_dir)
 
     pngs = sorted(args.out_dir.glob("*.png"))
     if args.copy_to is not None:
