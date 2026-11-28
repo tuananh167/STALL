@@ -123,6 +123,8 @@ def extract_detailed_metrics(
     temp_pct = get_percentile_score(temp_min, calib_t_sorted)
     temp_pct_2nd = get_percentile_score(temp_2nd, calib_t_sorted)
     temp_pct_med = get_percentile_score(temp_med, calib_t_sorted)
+    all_static = np.all(np.isinf(temp_ll), axis=1)
+    final_score = np.where(all_static, spat_pct, 0.5 * (spat_pct + temp_pct))
 
     y_t_worst2 = (y_t[np.arange(len(embs)), worst_p]) ** 2
     y_t_all2 = np.nanmean(np.where(zero_mask[..., None], np.nan, y_t**2), axis=1)
@@ -134,7 +136,7 @@ def extract_detailed_metrics(
         "temp_pct": temp_pct,
         "temp_pct_2nd": temp_pct_2nd,
         "temp_pct_med": temp_pct_med,
-        "final_score": 0.5 * (spat_pct + temp_pct),
+        "final_score": final_score,
         "spat_norm2_best": y_s_best2.sum(axis=1),
         "temp_norm2_worst": y_t_worst2.sum(axis=1),
         "frame_spread": frame_spread,
@@ -228,6 +230,32 @@ def main() -> None:
             det[col] = meta_csv[col].values
         det["pixels"] = det["width"] * det["height"]
         det["aspect"] = det["width"] / np.maximum(det["height"], 1)
+
+        # Load source-video cluster IDs and optional bitrate/border-mask metadata from manifest.json
+        manifest_path = cdir / "manifest.json"
+        if manifest_path.exists():
+            m_records = json.loads(manifest_path.read_text(encoding="utf-8"))
+            m_by_id = {str(r["id"]): r for r in m_records}
+            clusters, bpps, bmasks = [], [], []
+            for cid, dur, fps_v, pix in zip(det["id"], det["duration"], det["fps"], det["pixels"]):
+                rec = m_by_id.get(str(cid), {})
+                yt_id = rec.get("youtube_id")
+                clusters.append(f"{cat}:{yt_id}" if yt_id else f"{cat}:{cid}")
+                sz = rec.get("hf_size_bytes")
+                if sz is not None and dur > 0 and fps_v > 0 and pix > 0:
+                    bpps.append(float(8.0 * float(sz) / (float(dur) * float(fps_v) * float(pix))))
+                elif rec.get("bitrate_bpp") is not None:
+                    bpps.append(float(rec["bitrate_bpp"]))
+                else:
+                    bpps.append(np.nan)
+                bmasks.append(float(rec["border_mask_frac"]) if rec.get("border_mask_frac") is not None else np.nan)
+            det["source_cluster"] = clusters
+            det["bitrate_bpp"] = bpps
+            det["border_mask_frac"] = bmasks
+        else:
+            det["source_cluster"] = [f"{cat}:{cid}" for cid in det["id"]]
+            det["bitrate_bpp"] = np.nan
+            det["border_mask_frac"] = np.nan
         cat_dfs.append(det)
 
     bundle_df = pd.concat(cat_dfs, ignore_index=True)
@@ -396,43 +424,103 @@ def main() -> None:
                 "pc_769_1024": float(sub["s_pc_769_1024"].mean()),
             }
 
-    y_reg = bundle_df["final_score"].values
-    X_conf = np.column_stack(
-        [
-            np.ones(len(bundle_df)),
-            np.log10(np.maximum(bundle_df["pixels"].values, 1)),
-            bundle_df["mean_luma"].values / 255.0,
-            bundle_df["fps"].values,
-            bundle_df["frame_spread"].values,
-        ]
-    )
-    X_dom = np.column_stack(
-        [
-            X_conf,
-            (bundle_df["group"] == "Mua_Roi").astype(float).values,
-            (bundle_df["group"] == "Quang_Hoc_Duoi_Nuoc").astype(float).values,
-            (bundle_df["group"] == "Phan_Chieu_Mat_Nuoc").astype(float).values,
-            (bundle_df["group"] == "Quang_Hoc_Noi_Soi").astype(float).values,
-        ]
-    )
+    # True rank-transformed nested OLS with source-video cluster-robust inference
+    y_reg = stats.rankdata(bundle_df["final_score"].values).astype(np.float64)
+    conf_cols = [
+        ("rank_log10_pixels", stats.rankdata(np.log10(np.maximum(bundle_df["pixels"].values, 1)))),
+        ("rank_mean_luma", stats.rankdata(bundle_df["mean_luma"].values / 255.0)),
+        ("rank_fps", stats.rankdata(bundle_df["fps"].values)),
+        ("rank_frame_spread", stats.rankdata(bundle_df["frame_spread"].values)),
+        ("rank_aspect_ratio", stats.rankdata(bundle_df["aspect"].values)),
+    ]
+    bitrate_avail = int(bundle_df["bitrate_bpp"].notna().sum())
+    border_avail = int(bundle_df["border_mask_frac"].notna().sum())
+    if bitrate_avail == len(bundle_df):
+        conf_cols.append(("rank_bitrate_bpp", stats.rankdata(bundle_df["bitrate_bpp"].values)))
+    if border_avail == len(bundle_df):
+        conf_cols.append(("rank_border_mask_frac", stats.rankdata(bundle_df["border_mask_frac"].values)))
 
-    def r2_ols(X: np.ndarray, y: np.ndarray) -> float:
+    X_conf = np.column_stack([np.ones(len(bundle_df), dtype=np.float64)] + [c[1].astype(np.float64) for c in conf_cols])
+    dom_dummies = np.column_stack(
+        [
+            (bundle_df["group"] == "Mua_Roi").astype(np.float64).values,
+            (bundle_df["group"] == "Quang_Hoc_Duoi_Nuoc").astype(np.float64).values,
+            (bundle_df["group"] == "Phan_Chieu_Mat_Nuoc").astype(np.float64).values,
+            (bundle_df["group"] == "Quang_Hoc_Noi_Soi").astype(np.float64).values,
+        ]
+    )
+    X_dom = np.column_stack([X_conf, dom_dummies])
+
+    def fit_ols(X: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, float, np.ndarray]:
         beta, _, _, _ = lstsq(X, y, rcond=None)
-        ss_res = np.sum((y - X @ beta) ** 2)
-        ss_tot = np.sum((y - y.mean()) ** 2)
-        return float(1.0 - ss_res / ss_tot)
+        resid = y - X @ beta
+        ss_res = float(np.sum(resid ** 2))
+        ss_tot = float(np.sum((y - y.mean()) ** 2))
+        return beta, float(1.0 - ss_res / ss_tot), resid
 
-    r2_conf = r2_ols(X_conf, y_reg)
-    r2_full = r2_ols(X_dom, y_reg)
+    _, r2_conf, resid_conf = fit_ols(X_conf, y_reg)
+    beta_full, r2_full, resid_full = fit_ols(X_dom, y_reg)
     n_obs, p1, p2 = len(y_reg), X_conf.shape[1], X_dom.shape[1]
-    f_stat = ((r2_full - r2_conf) / (p2 - p1)) / ((1.0 - r2_full) / (n_obs - p2))
-    p_ftest = float(1.0 - stats.f.cdf(f_stat, p2 - p1, n_obs - p2))
+    q_dom = p2 - p1
+    f_stat = ((r2_full - r2_conf) / q_dom) / ((1.0 - r2_full) / (n_obs - p2))
+    p_ftest = float(1.0 - stats.f.cdf(f_stat, q_dom, n_obs - p2))
+
+    # Liang-Zeger CR1 cluster-robust Wald F-test over source-video clusters
+    clusters = bundle_df["source_cluster"].values
+    unique_clusters, inv_cl = np.unique(clusters, return_inverse=True)
+    n_clusters = len(unique_clusters)
+    XtX_inv = np.linalg.inv(X_dom.T @ X_dom)
+    meat = np.zeros((p2, p2), dtype=np.float64)
+    for g in range(n_clusters):
+        mg = inv_cl == g
+        score_g = X_dom[mg].T @ resid_full[mg]
+        meat += np.outer(score_g, score_g)
+    scale_cr1 = (n_clusters / max(n_clusters - 1, 1)) * ((n_obs - 1) / max(n_obs - p2, 1))
+    V_cr1 = scale_cr1 * (XtX_inv @ meat @ XtX_inv)
+    beta_dom = beta_full[p1:]
+    V_dom = V_cr1[p1:, p1:]
+    f_cluster_cr1 = float((beta_dom @ np.linalg.inv(V_dom) @ beta_dom) / q_dom)
+    p_cluster_cr1 = float(1.0 - stats.f.cdf(f_cluster_cr1, q_dom, max(n_clusters - 1, 1)))
+
+    # Cluster-level permutation test (B=2000, seed=42) permuting domain indicators across source clusters
+    rng_perm = np.random.RandomState(42)
+    B_perm = 2000
+    cl_dom = np.array([dom_dummies[inv_cl == g][0] for g in range(n_clusters)], dtype=np.float64)
+    f_perm_ge = 0
+    for _ in range(B_perm):
+        perm_idx = rng_perm.permutation(n_clusters)
+        X_perm = np.column_stack([X_conf, cl_dom[perm_idx][inv_cl]])
+        _, r2_p, _ = fit_ols(X_perm, y_reg)
+        f_p = ((r2_p - r2_conf) / q_dom) / max((1.0 - r2_p) / (n_obs - p2), 1e-15)
+        if f_p >= f_stat:
+            f_perm_ge += 1
+    p_cluster_perm = float((f_perm_ge + 1) / (B_perm + 1))
+
+    # Within-subset bitrate correlation check where hf_size_bytes is available (Underwater)
+    bpp_sub = bundle_df[bundle_df["bitrate_bpp"].notna()]
+    bpp_spearman = None
+    if len(bpp_sub) >= 5 and bpp_sub["bitrate_bpp"].nunique() > 1:
+        r_bpp, p_bpp = stats.spearmanr(bpp_sub["bitrate_bpp"].values, bpp_sub["final_score"].values)
+        bpp_spearman = {"n": int(len(bpp_sub)), "rho": float(r_bpp), "p": float(p_bpp)}
+
     sec3["ols_rank_model"] = {
+        "rank_transformed": True,
+        "confound_predictors": [c[0] for c in conf_cols],
         "r2_confounds_only": r2_conf,
         "r2_confounds_plus_domain": r2_full,
         "delta_r2_domain": r2_full - r2_conf,
         "nested_F_stat": float(f_stat),
         "nested_F_p": p_ftest,
+        "n_source_clusters": int(n_clusters),
+        "cluster_robust_cr1_F_stat": f_cluster_cr1,
+        "cluster_robust_cr1_p": p_cluster_cr1,
+        "cluster_permutation_B": B_perm,
+        "cluster_permutation_p": p_cluster_perm,
+        "covariate_availability": {
+            "bitrate_bpp_available_n": bitrate_avail,
+            "border_mask_frac_available_n": border_avail,
+            "bitrate_bpp_within_available_spearman": bpp_spearman,
+        },
     }
 
     # Section 4: Puppetry (Mua_Roi) Boundary Condition

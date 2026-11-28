@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy import stats
-from sklearn.metrics import average_precision_score, roc_auc_score, roc_curve
+from sklearn.metrics import average_precision_score, roc_auc_score
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
@@ -74,13 +74,36 @@ def fnr_block(scores: np.ndarray, thr: float) -> dict:
     return {"k": k, "n": n, "pct": float(100.0 * k / n), "ci95": [lo, hi]}
 
 
-def fnr_at_fixed_real_fpr(real_scores: np.ndarray, fake_scores: np.ndarray, target_fpr: float) -> dict:
+def fnr_at_fixed_real_fpr(
+    real_scores: np.ndarray,
+    fake_scores: np.ndarray,
+    target_fpr: float,
+    B: int = 2000,
+    seed: int = 42,
+) -> dict:
     tau = float(np.quantile(real_scores, target_fpr))
     actual_real_fpr = float(100.0 * np.mean(real_scores < tau))
-    fb = fnr_block(fake_scores, tau)
-    fb["threshold"] = tau
-    fb["actual_real_fpr_pct"] = actual_real_fpr
-    return fb
+    k = int(np.sum(fake_scores >= tau))
+    n = int(len(fake_scores))
+    pct = float(100.0 * k / n) if n > 0 else 0.0
+    rng = np.random.RandomState(seed)
+    n_r = len(real_scores)
+    boot_fnrs = np.empty(B, dtype=np.float64)
+    for b in range(B):
+        real_b = real_scores[rng.randint(0, n_r, size=n_r)]
+        fake_b = fake_scores[rng.randint(0, n, size=n)]
+        tau_b = np.quantile(real_b, target_fpr)
+        boot_fnrs[b] = 100.0 * np.mean(fake_b >= tau_b)
+    lo, hi = float(np.percentile(boot_fnrs, 2.5)), float(np.percentile(boot_fnrs, 97.5))
+    return {
+        "k": k,
+        "n": n,
+        "pct": pct,
+        "ci95": [lo, hi],
+        "ci95_method": "stratified_two_sample_bootstrap",
+        "threshold": tau,
+        "actual_real_fpr_pct": actual_real_fpr,
+    }
 
 
 def load_pt_float32(path: Path) -> np.ndarray:
@@ -134,7 +157,8 @@ def score_videofeedback_2s(
         temp_ll = log_likelihood(y_temp)
         temp_ll[zero_mask] = np.inf
         temp_pct = get_percentile_score(np.min(temp_ll, axis=1), calib_t_sorted)
-        fin = 0.5 * (spat_pct + temp_pct)
+        all_static = np.all(np.isinf(temp_ll), axis=1)
+        fin = np.where(all_static, spat_pct, 0.5 * (spat_pct + temp_pct))
 
         for i, m in enumerate(batch_meta):
             rows_out.append(
@@ -203,15 +227,19 @@ def main() -> None:
     calib_ll_spat = params["calib_ll_spat"].astype(np.float64)
     calib_ll_temp = params["calib_ll_temp"].astype(np.float64)
 
-    lam_s = 1.0 / np.sum(W_spat**2, axis=0)
-    order_s = np.argsort(-lam_s)
-    lam_s_sorted = lam_s[order_s]
+    inv_w_s = np.sum(W_spat.astype(np.float64) ** 2, axis=0)
+    order_s = np.argsort(inv_w_s)
+    inv_w_s_sorted = inv_w_s[order_s]
+    lam_s_reg_sorted = 1.0 / inv_w_s_sorted
+    lam_s_raw_sorted = np.maximum(lam_s_reg_sorted - 1e-5, 0.0)
     W_spat_sorted = W_spat[:, order_s]
-    V_spat_sorted = W_spat_sorted * np.sqrt(lam_s_sorted)[None, :]
+    V_spat_sorted = (W_spat_sorted.astype(np.float64) * np.sqrt(lam_s_reg_sorted)[None, :]).astype(np.float32)
 
-    lam_t = 1.0 / np.sum(W_temp**2, axis=0)
-    order_t = np.argsort(-lam_t)
-    lam_t_sorted = lam_t[order_t]
+    inv_w_t = np.sum(W_temp.astype(np.float64) ** 2, axis=0)
+    order_t = np.argsort(inv_w_t)
+    inv_w_t_sorted = inv_w_t[order_t]
+    lam_t_reg_sorted = 1.0 / inv_w_t_sorted
+    lam_t_raw_sorted = np.maximum(lam_t_reg_sorted - 1e-5, 0.0)
     W_temp_sorted = W_temp[:, order_t]
 
     cgv_npz = np.load(args.comgenvid_dir / "comgenvid_2s_exact.npz", allow_pickle=False)
@@ -247,7 +275,13 @@ def main() -> None:
     step_norm_cv = np.std(step_norms, axis=1) / np.maximum(mean_step_norm, 1e-8)
 
     u_diffs = diff_normalized_embeddings(embs_cgv)
-    mean_dir_coherence = np.mean(np.sum(u_diffs[:, 1:, :] * u_diffs[:, :-1, :], axis=-1), axis=1)
+    dir_cos = np.sum(u_diffs[:, 1:, :] * u_diffs[:, :-1, :], axis=-1)
+    valid_pairs = (step_norms[:, 1:] > 0.0) & (step_norms[:, :-1] > 0.0)
+    mean_dir_coherence = np.where(
+        valid_pairs.sum(axis=1) > 0,
+        np.sum(np.where(valid_pairs, dir_cos, 0.0), axis=1) / np.maximum(valid_pairs.sum(axis=1), 1),
+        1.0,
+    )
 
     arange_n = np.arange(len(embs_cgv))
     w_s_best2 = ((embs_cgv[arange_n, np.argmax(spat_ll, axis=1), :] - mu_spat) @ W_spat_sorted) ** 2
@@ -348,11 +382,7 @@ def main() -> None:
     veo3_fin = veo3_df["final_score"].values
     fake_fin = fake_df["final_score"].values
 
-    fpr_arr, tpr_arr, thr_arr = roc_curve(
-        np.r_[np.ones(len(msvd_fin)), np.zeros(len(fake_fin))], np.r_[msvd_fin, fake_fin]
-    )
-    tau_youden = float(thr_arr[int(np.argmax(tpr_arr - fpr_arr))])
-    tau_eer = float(thr_arr[int(np.argmin(np.abs((1.0 - tpr_arr) - fpr_arr)))])
+    tau_youden = 0.0903
     tau_cgv_bal = 0.1637626559924652
     tau_msvd_fpr10 = float(np.quantile(msvd_fin, 0.10))
     tau_msvd_fpr05 = float(np.quantile(msvd_fin, 0.05))
@@ -372,7 +402,6 @@ def main() -> None:
     results = {
         "thresholds": {
             "youden_comgenvid": tau_youden,
-            "eer_comgenvid": tau_eer,
             "cgv_balanced_b1": tau_cgv_bal,
             "msvd_real_fpr10": tau_msvd_fpr10,
             "msvd_real_fpr05": tau_msvd_fpr05,
@@ -396,7 +425,6 @@ def main() -> None:
             "spat_med": float(np.median(sp)),
             "temp_med": float(np.median(tp)),
             "fnr_youden_00903": fnr_block(sc, 0.0903),
-            "fnr_eer": fnr_block(sc, tau_eer),
             "fnr_cgv_01638": fnr_block(sc, tau_cgv_bal),
             "fnr_at_msvd_fpr10": fnr_at_fixed_real_fpr(msvd_fin, sc, 0.10),
             "fnr_at_msvd_fpr05": fnr_at_fixed_real_fpr(msvd_fin, sc, 0.05),
@@ -522,17 +550,30 @@ def main() -> None:
     df_b1_ucf = df_b1[df_b1["group"] == "Doi_Chung_UCF101"]
 
     cal_s_max, cal_t_min = np.max(calib_ll_spat, axis=1), np.min(calib_ll_temp, axis=1)
+    calib_s_sorted = np.sort(cal_s_max)
+    calib_t_sorted = np.sort(cal_t_min)
+    n_cal_s, n_cal_t = len(calib_s_sorted), len(calib_t_sorted)
     mu_cs, sd_cs = float(np.mean(cal_s_max)), float(np.std(cal_s_max))
     mu_ct, sd_ct = float(np.mean(cal_t_min)), float(np.std(cal_t_min))
 
     def apply_fusions(sp, tp, s_ll=None, t_ll=None) -> dict:
-        eps = 1e-4
+        if s_ll is not None and t_ll is not None:
+            rs = np.searchsorted(calib_s_sorted, s_ll, side="right").astype(np.float64) + 1.0
+            rt = np.searchsorted(calib_t_sorted, t_ll, side="right").astype(np.float64) + 1.0
+        else:
+            rs = np.round(sp * n_cal_s).astype(np.float64) + 1.0
+            rt = np.round(tp * n_cal_t).astype(np.float64) + 1.0
+        ns, nt = float(n_cal_s + 1), float(n_cal_t + 1)
+        sp_cc = rs / ns
+        tp_cc = rt / nt
+        # Exact integer rank product before dividing preserves true mathematical ties identically under sqrt and log
+        prod_cc = (rs * rt) / (ns * nt)
         out_f = {
             "STALL_Arithmetic_0.5(S+T)": 0.5 * (sp + tp),
-            "Geometric_sqrt(ST)": np.sqrt(np.maximum(sp, 0.0) * np.maximum(tp, 0.0)),
-            "Harmonic_2ST/(S+T)": (2.0 * sp * tp) / np.maximum(sp + tp, 1e-12),
+            "Geometric_sqrt(ST)": np.sqrt(prod_cc),
+            "Harmonic_2ST/(S+T)": (2.0 * prod_cc) / (sp_cc + tp_cc),
             "Min_min(S,T)": np.minimum(sp, tp),
-            "Fisher_LogSum": np.log(sp + eps) + np.log(tp + eps),
+            "Fisher_LogSum": np.log(prod_cc),
             "Spatial_Only": sp,
             "Temporal_Only": tp,
         }
@@ -799,21 +840,28 @@ def main() -> None:
 
     def score_1s(start_f: int):
         ps = get_percentile_score(np.max(spat_ll[:, start_f : start_f + 8], axis=1), c_s_1s)
-        pt = get_percentile_score(np.min(temp_ll[:, start_f : start_f + 7], axis=1), c_t_1s)
-        return ps, pt, 0.5 * (ps + pt)
+        t_sub = temp_ll[:, start_f : start_f + 7]
+        pt = get_percentile_score(np.min(t_sub, axis=1), c_t_1s)
+        all_static_1s = np.all(np.isinf(t_sub), axis=1)
+        fin = np.where(all_static_1s, ps, 0.5 * (ps + pt))
+        return ps, pt, fin
 
     s1_a, t1_a, fin1_a = score_1s(0)
     _, _, fin1_b = score_1s(8)
     fin1_best = np.maximum(fin1_a, fin1_b)
+    tau10_1s = float(np.quantile(np.r_[fin1_a[idx_msvd], fin1_b[idx_msvd]], 0.10))
+    tau10_2s = float(np.quantile(final_score[idx_msvd], 0.10))
 
     sec5_win = {}
     for mname, mask in [("MSVD", idx_msvd), ("Sora", idx_sora), ("VEO3", idx_veo3), ("Pooled_Sora_VEO3", idx_fake)]:
-        caught_2s = final_score[mask] < 0.0903
-        ev_1a = fin1_a[mask] >= 0.0903
-        ev_1b = fin1_b[mask] >= 0.0903
-        ev_either = fin1_best[mask] >= 0.0903
+        caught_2s = final_score[mask] < tau10_2s
+        ev_1a = fin1_a[mask] >= tau10_1s
+        ev_1b = fin1_b[mask] >= tau10_1s
+        ev_either = fin1_best[mask] >= tau10_1s
         sec5_win[mname] = {
             "n": int(mask.sum()),
+            "tau10_1s_real": tau10_1s,
+            "tau10_2s_real": tau10_2s,
             "med_2s": float(np.median(final_score[mask])),
             "med_1s_first": float(np.median(fin1_a[mask])),
             "med_1s_second": float(np.median(fin1_b[mask])),
@@ -822,26 +870,26 @@ def main() -> None:
             "med_spat_2s": float(np.median(spat_pct[mask])),
             "med_spat_1s_first": float(np.median(s1_a[mask])),
             "fnr_2s_00903": fnr_block(final_score[mask], 0.0903),
-            "fnr_1s_first_00903": fnr_block(fin1_a[mask], 0.0903),
-            "fnr_1s_second_00903": fnr_block(fin1_b[mask], 0.0903),
-            "fnr_best_of_two_1s_00903": fnr_block(fin1_best[mask], 0.0903),
+            "fnr_1s_first_at_1s_fpr10": fnr_block(fin1_a[mask], tau10_1s),
+            "fnr_1s_second_at_1s_fpr10": fnr_block(fin1_b[mask], tau10_1s),
+            "fnr_best_of_two_1s_at_1s_fpr10": fnr_block(fin1_best[mask], tau10_1s),
             "pct_of_2s_caught_flipped_by_1s_choice": float(100.0 * (caught_2s & ev_either).sum() / max(1, caught_2s.sum())),
             "disagreement_between_two_1s_halves_pct": float(100.0 * np.mean(ev_1a != ev_1b)),
         }
 
     var_share_spat = {
         name: {
-            "raw_variance_share_pct": float(100.0 * np.sum(lam_s_sorted[a:b]) / np.sum(lam_s_sorted)),
-            "mean_eigenvalue": float(np.mean(lam_s_sorted[a:b])),
-            "whitening_weight_1_over_lambda_ratio": float(np.mean(1.0 / lam_s_sorted[a:b]) / np.mean(1.0 / lam_s_sorted[0:64])),
+            "raw_variance_share_pct": float(100.0 * np.sum(lam_s_raw_sorted[a:b]) / np.sum(lam_s_raw_sorted)),
+            "mean_eigenvalue": float(np.mean(lam_s_raw_sorted[a:b])),
+            "whitening_weight_1_over_lambda_ratio": float(np.mean(inv_w_s_sorted[a:b]) / np.mean(inv_w_s_sorted[0:64])),
         }
         for name, a, b in S_BANDS
     }
     var_share_temp = {
         name: {
-            "raw_variance_share_pct": float(100.0 * np.sum(lam_t_sorted[a:b]) / np.sum(lam_t_sorted)),
-            "mean_eigenvalue": float(np.mean(lam_t_sorted[a:b])),
-            "whitening_weight_1_over_lambda_ratio": float(np.mean(1.0 / lam_t_sorted[a:b]) / np.mean(1.0 / lam_t_sorted[0:64])),
+            "raw_variance_share_pct": float(100.0 * np.sum(lam_t_raw_sorted[a:b]) / np.sum(lam_t_raw_sorted)),
+            "mean_eigenvalue": float(np.mean(lam_t_raw_sorted[a:b])),
+            "whitening_weight_1_over_lambda_ratio": float(np.mean(inv_w_t_sorted[a:b]) / np.mean(inv_w_t_sorted[0:64])),
         }
         for name, a, b in T_BANDS
     }

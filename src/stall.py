@@ -300,6 +300,8 @@ class STALL:
 
         spat_pct = get_percentile_score(spat_agg, self.calib_spat_sorted)
         temp_pct = get_percentile_score(temp_agg, self.calib_temp_sorted)
+        all_static = np.all(np.isinf(temp_ll), axis=1)
+        final_score = np.where(all_static, spat_pct, 0.5 * (spat_pct + temp_pct))
 
         return {
             "embs": embs,
@@ -309,7 +311,7 @@ class STALL:
             "temp_ll_agg": temp_agg,
             "spat_percentile": spat_pct,
             "temp_percentile": temp_pct,
-            "final_score": 0.5 * (spat_pct + temp_pct),
+            "final_score": final_score,
         }
 
     # ── Single-video inference ────────────────────────────────────────────────
@@ -405,4 +407,4 @@ class STALL:
         print(f"  [debug] temp_ll_agg ({self.temp_agg}):  {temp_agg}  |  calib range [{self.calib_temp_sorted[0]:.1f}, {self.calib_temp_sorted[-1]:.1f}]")
         print(f"  [debug] spat_percentile:     {spat_pct}")
         print(f"  [debug] temp_percentile:     {temp_pct}")
-        print(f"  [debug] final_score:         {0.5 * (spat_pct + temp_pct)}")
+        print(f"  [debug] final_score:         {result['final_score']}")

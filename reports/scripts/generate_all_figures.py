@@ -694,7 +694,7 @@ def make_b2_figures(b2: dict, df: pd.DataFrame, out_dir: Path) -> None:
     for i, a in enumerate(amp):
         ax1_r.text(bx[i] + 0.18, a * (1.34 if i < 5 else 1.28), f"{a:.1f}×", ha="center", fontsize=7.6, fontweight="bold", color="#a80000")
 
-    ax1.set_title("(a) Core Imbalance: 3.1% of Real Variation Gets 499× Weight")
+    ax1.set_title(f"(a) Core Imbalance: {raw_var[-1]:.1f}% of Real Variation Gets {amp[-1]:.0f}× Weight")
     l1, lb1 = ax1.get_legend_handles_labels()
     l2, lb2 = ax1_r.get_legend_handles_labels()
     ax1.legend(l1 + l2, lb1 + lb2, loc="upper center", fontsize=7.3, frameon=True, framealpha=0.95)
@@ -876,13 +876,13 @@ def make_fig10_improvement(imp: dict, out_dir: Path) -> None:
     for i in range(len(regimes)):
         d2 = v2s[i] - v0[i]
         ax2.text(v2s[i] + 0.015, y[i] + 1.5 * h, f"{v2s[i]:.3f} ({d2:+.3f})", va="center", fontsize=7.0, fontweight="bold", color="#0d6b4e")
-        # Call out key One-Sided / ShrinkLog collapses cleanly
+        # Call out key One-Sided / ShrinkLog differences dynamically
         if i == 1:
-            ax2.text(v1s[i] + 0.015, y[i] + 0.5 * h, f"{v1s[i]:.3f} (−0.093!)", va="center", fontsize=6.7, fontweight="bold", color="#6a3d9a")
+            ax2.text(v1s[i] + 0.015, y[i] + 0.5 * h, f"{v1s[i]:.3f} ({v1s[i] - v0[i]:+.3f})", va="center", fontsize=6.7, fontweight="bold", color="#6a3d9a")
         elif i == 2:
-            ax2.text(v1s[i] + 0.015, y[i] + 0.5 * h, f"{v1s[i]:.3f} (−0.022)", va="center", fontsize=6.7, color="#6a3d9a")
+            ax2.text(v1s[i] + 0.015, y[i] + 0.5 * h, f"{v1s[i]:.3f} ({v1s[i] - v0[i]:+.3f})", va="center", fontsize=6.7, color="#6a3d9a")
         elif i == 5:
-            ax2.text(0.018, y[i] - 0.5 * h, "0.000 (bypassed)", va="center", fontsize=6.5, fontweight="bold", color="#b84700")
+            ax2.text(vsh[i] + 0.015, y[i] - 0.5 * h, f"{vsh[i]:.3f}", va="center", fontsize=6.5, fontweight="bold", color="#b84700")
 
     ax2.set_yticks(y)
     ax2.set_yticklabels([r[0] for r in regimes], fontsize=7.7)

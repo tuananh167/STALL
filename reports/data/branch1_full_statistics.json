@@ -1263,11 +1263,33 @@
       }
     },
     "ols_rank_model": {
-      "r2_confounds_only": 0.42125309470635386,
-      "r2_confounds_plus_domain": 0.5661876431341608,
-      "delta_r2_domain": 0.14493454842780695,
-      "nested_F_stat": 37.08454731837402,
-      "nested_F_p": 0.0
+      "rank_transformed": true,
+      "confound_predictors": [
+        "rank_log10_pixels",
+        "rank_mean_luma",
+        "rank_fps",
+        "rank_frame_spread",
+        "rank_aspect_ratio"
+      ],
+      "r2_confounds_only": 0.5470170782992119,
+      "r2_confounds_plus_domain": 0.7463574383858425,
+      "delta_r2_domain": 0.19934036008663059,
+      "nested_F_stat": 87.03959122277715,
+      "nested_F_p": 0.0,
+      "n_source_clusters": 453,
+      "cluster_robust_cr1_F_stat": 72.85540002056916,
+      "cluster_robust_cr1_p": 0.0,
+      "cluster_permutation_B": 2000,
+      "cluster_permutation_p": 0.0004997501249375312,
+      "covariate_availability": {
+        "bitrate_bpp_available_n": 128,
+        "border_mask_frac_available_n": 0,
+        "bitrate_bpp_within_available_spearman": {
+          "n": 128,
+          "rho": -0.036735231086606326,
+          "p": 0.6805786480831499
+        }
+      }
     }
   },
   "section4_muaroi_boundary": {
@@ -1279,6 +1301,8 @@
     "pass_med_spread": 3.794795036315918,
     "fail_pc769": 2.064487934112549,
     "pass_pc769": 1.1597329378128052,
+    "p_luma": 0.08909977331029964,
+    "p_tail": 3.900932824763004e-06,
     "fail_clips": [
       {
         "id": "puppet_20060426_eYP0gd2uEaQ",
@@ -1336,9 +1360,7 @@
         "mean_luma": 48.25721835666233,
         "s_pc_769_1024": 1.9336166381835938
       }
-    ],
-    "p_luma": 0.08909977331029964,
-    "p_tail": 3.900932824763004e-06
+    ]
   },
   "section5_band_auc_vs_fakes": {
     "Doi_Chung_UCF101": {

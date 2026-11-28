@@ -32,10 +32,17 @@ class WhiteningTransform:
             raise TypeError("`X` must be a torch.Tensor")
 
         N, D = X.shape
-        self.mean_ = X.mean(dim=0)
-        X.sub_(self.mean_) # in-place to save memory (X can be large) [We will add back the mean later]
+        orig_dtype = X.dtype
+        X64 = X.to(torch.float64)
+        mean64 = X64.mean(dim=0)
+        X_c = X64 - mean64
 
-        cov = torch.cov(X.T)
+        if N > 1:
+            cov = (X_c.T @ X_c) / (N - 1)
+        else:
+            cov = torch.zeros((D, D), dtype=torch.float64, device=X.device)
+        cov = 0.5 * (cov + cov.T)
+
         eigenvalues_complex, eigenvectors_complex = torch.linalg.eigh(cov)
 
         eigenvalues = eigenvalues_complex.real
@@ -44,7 +51,7 @@ class WhiteningTransform:
         eigenvalues = eigenvalues[idx]
         eigenvectors = eigenvectors[:, idx]
 
-        max_rank = min(N - 1, D)
+        max_rank = max(min(N - 1, D), 0)
         self.truncated_ = max_rank < D
         eigenvalues = eigenvalues[:max_rank]
         eigenvectors = eigenvectors[:, :max_rank]
@@ -56,38 +63,26 @@ class WhiteningTransform:
         else:
             r = max_rank
 
-        self.used_components_ = r
+        # Filter out invalid / numerical-noise eigenvalues using relative tolerance
+        if eigenvalues.numel() == 0 or eigenvalues[0] <= 0:
+            raise ValueError("All eigenvalues are too small or non-positive.")
 
-        # Filter out invalid (non-positive) eigenvalues before whitening
-        # --------------------------------------------------------------
-        # In theory, covariance matrices are positive semi-definite, so all eigenvalues λ ≥ 0.
-        # However, in practice you can get small *negative* eigenvalues due to:
-        #   • floating-point rounding errors (especially in float32 / float16),
-        #   • tiny asymmetry in C = XᵀX / (N−1) if it isn’t perfectly symmetrized,
-        #   • accumulated precision loss when using mixed-precision or AMP (automatic mixed precision),
-        #   • or extremely small numerical noise in ill-conditioned data.
-        #
-        # If we try to take 1/√λ for λ ≤ 0, we’ll get NaN or Inf values in the whitening matrix.
-        # To prevent this, we mask out all eigenvalues that are zero or negative before inversion.
-        # Most of the time this won’t happen, but it’s a safeguard for rare edge cases.
-
-        valid_mask = eigenvalues > 0
+        valid_mask = eigenvalues > (1e-6 * eigenvalues[0])
         if not torch.any(valid_mask):
             raise ValueError("All eigenvalues are too small or non-positive.")
 
         # Keep only stable eigenvectors/values
         eigenvalues = eigenvalues[valid_mask]
         eigenvectors = eigenvectors[:, valid_mask]
+        self.used_components_ = int(eigenvalues.shape[0])
 
-
-        self.eigenvalues_ = eigenvalues
-        self.eigenvectors_ = eigenvectors
         diag_mat = torch.diag(1.0 / torch.sqrt(eigenvalues + 1e-5))
+        whitening_matrix = eigenvectors @ diag_mat
 
-        self.whitening_matrix_ = eigenvectors @ diag_mat
-
-        # Add again the mean to X
-        X.add_(self.mean_)  # in-place to save memory [Here, we added back the mean]
+        self.mean_ = mean64.to(orig_dtype)
+        self.eigenvalues_ = eigenvalues.to(orig_dtype)
+        self.eigenvectors_ = eigenvectors.to(orig_dtype)
+        self.whitening_matrix_ = whitening_matrix.to(orig_dtype)
 
     def transform_numpy(self, X):
         if not isinstance(X, torch.Tensor):

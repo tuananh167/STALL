@@ -6,7 +6,7 @@
 
 > **Headline Test Results (27,773 AI videos across 12 generators + 5,778 benchmark real clips):** Fixing normal real false alarms at **10%** allows **48.9%** of Sora clips (831/1,700), **41.6%** of VEO3 clips (707/1,700) — **45.2% pooled** — and **47.8%** of VideoFeedback AI clips (11,651/24,373, peaking at **67.7%** on ZeroScope-576w) to slip past undetected. At **5%** real false alarms, misses jump to **62.4%** on frontier AI (**65.4%** Sora, **59.5%** VEO3) and **63.5%** on VideoFeedback. Even at the aggressive 0.090 cutoff, **23.1%** of frontier clips escape, and **6.4% (218 clips)** outscore the median real video in MSVD (0.240).
 
-> **Key Deductions:** Nearly half of missed VEO3 clips (**47.6%**) already fail STALL's single-frame check (< 5%, including **10.3%** below 1%) before smooth motion rescues them, yet stricter AND-style score combining backfires at low FPR (**Pareto Trap**: Min drives Sora misses at 5% FPR from **65.4% → 85.2%**). Natural ComGenVid misses are *not* caused by max/min pooling or the identical-frame code bug (0/3,400 natural frozen clips). Instead, white-box analysis proves that halving only the bottom 256 frame details (**99.0%** raw feature match) lifts frontier AI misses from **23.1% → 77.4%** (ROC AUC **0.852 → 0.555**), while unnormalized motion clues discarded by STALL still achieve **ROC AUC 0.60–0.69** on AI clips STALL completely missed.
+> **Key Deductions:** Nearly half of missed VEO3 clips (**47.6%**) already fail STALL's single-frame check (< 5%, including **10.3%** below 1%) before smooth motion rescues them, yet stricter AND-style score combining backfires at low FPR (**Pareto Trap**: Min drives Sora misses at 5% FPR from **65.4% → 85.2%**; continuity-corrected Fisher and Geometric means are strictly monotonic with identical **0.8528** AUC). Natural ComGenVid misses are *not* caused by max/min pooling or the identical-frame code bug (0/3,400 natural frozen clips). In a theoretical white-box embedding-space upper bound (asymmetric fake-only projection onto `PC 769–1024`, unverified in uint8/H.264 pixel space), halving the bottom 256 fake coordinates (**99.0%** raw cosine match) lifts frontier AI misses from **23.1% → 77.4%** (ROC AUC **0.8525 → 0.5545**), whereas symmetric detector-side spectral damping (`ShrinkPct/ShrinkLog 2e−2, 1e−3`) reduces ComGenVid AUC more modestly (**0.8525 → 0.8337**, −0.0188). Meanwhile, unnormalized motion clues discarded by STALL still achieve **ROC AUC 0.60–0.69** on AI clips STALL completely missed.
 
 ## 2. Hypothesis Origin, Scale, and Evaluation Protocol
 
@@ -31,9 +31,9 @@ Moderate headline ROC AUC (~0.85) masks severe AI evasion across both frontier a
 
 | AI Video Generator (Source) | Clips (N) | Miss @ Standard ≥ 0.090 [95% CI] | Miss @ 10% Real FPR [95% CI] | Miss @ 5% Real FPR [95% CI] | ROC AUC (Total · S / T) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Sora** (ComGenVid) | 1,700 | **25.8%** [23.7–27.9%] | **48.9%** [46.5–51.3%] | **65.4%** [63.1–67.6%] | **0.840** (0.816 / 0.816) |
-| **VEO3** (ComGenVid) | 1,700 | **20.5%** [18.7–22.5%] | **41.6%** [39.3–43.9%] | **59.5%** [57.1–61.8%] | **0.865** (0.863 / 0.825) |
-| **Pooled Sora + VEO3** | **3,400** | **23.1%** [21.8–24.6%] | **45.2%** [43.6–46.9%] | **62.4%** [60.8–64.0%] | **0.852** (0.840 / 0.820) |
+| **Sora** (ComGenVid) | 1,700 | **25.8%** [23.7–27.9%] | **48.9%** [44.2–53.5%] | **65.4%** [60.5–68.3%] | **0.840** (0.816 / 0.816) |
+| **VEO3** (ComGenVid) | 1,700 | **20.5%** [18.7–22.5%] | **41.6%** [36.9–46.2%] | **59.5%** [53.9–63.6%] | **0.865** (0.863 / 0.825) |
+| **Pooled Sora + VEO3** | **3,400** | **23.1%** [21.8–24.6%] | **45.2%** [40.9–49.4%] | **62.4%** [57.7–65.6%] | **0.852** (0.840 / 0.820) |
 | ZeroScope-576w (VF) | 2,022 | 25.4% [23.5–27.3%] | **67.7%** [65.6–69.7%] | **81.8%** [80.1–83.5%] | 0.787 (0.679 / 0.839) |
 | Pika (VF) | 1,906 | **26.8%** [24.9–28.8%] | **58.7%** [56.5–60.9%] | **71.6%** [69.5–73.5%] | 0.798 (0.786 / 0.769) |
 | ModelScope (VF) | 3,772 | 20.8% [19.5–22.1%] | 56.0% [54.5–57.6%] | 72.0% [70.6–73.4%] | 0.822 (0.740 / 0.844) |
@@ -44,7 +44,9 @@ Moderate headline ROC AUC (~0.85) masks severe AI evasion across both frontier a
 | LVDM (VF) | 2,973 | 8.7% [7.7–9.7%] | 46.6% [44.8–48.4%] | 68.2% [66.5–69.8%] | 0.875 (0.822 / 0.867) |
 | Fast-SVD (VF) | 959 | 10.5% [8.7–12.6%] | 34.3% [31.4–37.4%] | 54.5% [51.4–57.7%] | 0.884 (0.858 / 0.865) |
 | VideoCrafter2 (VF) | 3,543 | 3.6% [3.1–4.3%] | 20.5% [19.2–21.9%] | 34.7% [33.2–36.3%] | 0.937 (0.882 / 0.934) |
-| **Pooled VideoFeedback (10)** | **24,373** | **16.7%** [16.2–17.2%] | **47.8%** [47.2–48.4%] | **63.5%** [62.9–64.1%] | **0.847** (0.786 / 0.853) |
+| **Pooled VideoFeedback (10)** | **24,373** | **16.7%** [16.2–17.2%] | **47.8%** [44.7–49.8%] | **63.5%** [60.8–66.4%] | **0.847** (0.786 / 0.853) |
+
+*(Fixed-FPR 95% CIs above use stratified two-sample bootstrap `B = 2,000, seed = 42` jointly resampling real quantile thresholds and fake scores; equal-weighted 10-generator VideoFeedback macro-AUC = **0.8440**, macro-FNR@10% = **48.4%**.)*
 
 Sora slips past detection significantly more often than VEO3 (Mann–Whitney U **p = 7.60 × 10⁻⁶**, Cliff's δ = +0.089), driven entirely by stronger single-frame realism (**p = 4.04 × 10⁻²⁵**, δ = +0.205) while both models perform identically on motion (**p = 0.513**, δ = +0.013). High-confidence evasion is substantial: **218 frontier clips (6.4%)** — 7.3% of Sora and 5.5% of VEO3 (plus 945 / 3.9% of VideoFeedback) — outscore the median real video in MSVD (0.240), and **21 frontier clips** (14 Sora, 7 VEO3) exceed 0.50.
 
@@ -72,9 +74,9 @@ Because Type A drives nearly half of VEO3 evasion, we tested whether replacing S
 | Score-Combining Rule (0 Retraining) | ComGenVid AUC (Sora / VEO3) | Miss @ 5% FPR (Sora / VEO3) | Miss @ 10% FPR (Sora / VEO3) | VideoFeedback AUC (28.4k) | Branch 1 Optical AUC (N = 295) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Official STALL: 0.5 × (S + T)** | 0.8525 (0.840 / 0.865) | **65.4% / 59.5%** | **48.9% / 41.6%** | **0.8470** | **0.5322** |
-| Fisher Log-Sum: log(S+ε)+log(T+ε) | **0.8531** (0.837 / **0.869**) | 76.9% / 68.4% | 52.9% / 42.3% | 0.8372 | 0.4898 |
-| Geometric Mean: √(S · T) | 0.8527 (0.837 / 0.868) | 77.2% / 68.6% | 52.9% / 42.3% | 0.8368 | 0.4888 |
-| Harmonic Mean: 2ST/(S + T) | 0.8484 (0.831 / 0.866) | 83.9% / 76.4% | 55.2% / 44.6% | 0.8250 | 0.4517 |
+| Fisher Log-Sum: log(S_cc · T_cc) | **0.8528** (0.837 / **0.868**) | 77.1% / 68.4% | 52.9% / 42.3% | 0.8369 | 0.4892 |
+| Geometric Mean: √(S_cc · T_cc) | **0.8528** (0.837 / **0.868**) | 77.1% / 68.4% | 52.9% / 42.3% | 0.8369 | 0.4892 |
+| Harmonic Mean: 2 S_cc T_cc/(S_cc + T_cc) | 0.8485 (0.831 / 0.866) | 83.9% / 76.3% | 55.2% / 44.6% | 0.8251 | 0.4518 |
 | Stricter Min: min(S, T) | 0.8448 (0.827 / 0.863) | 85.2% / 77.2% | 59.9% / 48.7% | 0.8166 | 0.4425 |
 | Single Branch Only (Frame / Motion) | 0.840 / 0.820 | 87.4% / 58.4% (Sora) | 66.1% / 48.4% (Sora) | 0.786 / 0.853 | 0.424 / 0.557 |
 
@@ -124,19 +126,13 @@ Contrary to intuition, top missed AI clips (≥ 0.240, n = 218) are *not* static
 
 ### 5.1 Sampling Window Instability (1-Second vs. 2-Second Halves)
 
-Recalibrating STALL on the first and second 1-second halves ([0:8] and [8:16]) of the exact same 3,400 frontier clips shows substantial sampling instability:
+Recalibrating STALL on the first and second 1-second halves ([0:8] and [8:16]) of the exact same 3,400 frontier clips and evaluating at the **1-second real-only 10% FPR threshold (`tau10_1s = 0.0331`, vs. 2s `tau10_2s = 0.0380`)** shows substantial sampling instability: on Pooled Frontier AI, 1s half-window miss rates are **50.7% / 50.6%**, picking the best of two 1s halves lifts FNR@10% to **58.6%** (flipping **24.8%** of 2s-caught clips), and the two 1s halves disagree on **15.9%** of clips.
 
-| Frontier AI Group | 2s Miss Rate (≥ 0.090) | First 1s Half Miss Rate | Second 1s Half Miss Rate | Best-of-2 Halves Miss Rate | 1s Half Disagreement (Flipped Caught) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Sora** (N = 1,700) | 25.8% | 26.2% | 28.1% | **33.6%** (+7.9 pp) | 12.9% (**11.6%** flipped) |
-| **VEO3** (N = 1,700) | 20.5% | 24.1% | 22.3% | **29.1%** (+8.6 pp) | 11.8% (**11.3%** flipped) |
-| **Pooled Frontier** (N = 3,400) | 23.1% | 25.2% | 25.2% | **31.4%** (+8.2 pp) | **12.4%** (**11.4%** flipped) |
+### 5.2 Spectral Duality (3.13% vs. 498.8×) and White-Box Fake-Only Embedding Bound vs. Symmetric Detector Damping
 
-### 5.2 Spectral Duality (3.13% vs. 498.8×) and Causal White-Box Stress Test
+Decomposing ridge-subtracted eigenvalues $\lambda_k^{\text{raw}} = \max(1 / \|W_{:,k}\|_2^2 - 10^{-5},\, 0)$ in `float64` directly from VATEX's whitening matrices (keeping $1/(\lambda_k^{\text{raw}} + 10^{-5})$ as the effective whitening weight, Figure 4a) proves extreme spectral skew: in $W_{\text{spat}}$, the 64 broadest directions (PC 1–64) hold **41.52%** of raw DINOv3 variance (1.0× weight), whereas the 256 quietest directions (PC 769–1024) hold just **3.13%** (`3.127%`) of variance yet receive **498.8×** relative weight amplification (in $W_{\text{temp}}$, PC 769–1023 holds **6.45%** after subtracting the $10^{-5}$ ridge at **17.5×** boost).
 
-Decomposing exact eigenvalues $\lambda_k = 1 / \|W_{:,k}\|_2^2$ directly from VATEX's whitening matrices (orthogonality error 3.58 × 10⁻⁶, Figure 4a) proves extreme spectral skew: in $W_{\text{spat}}$, the 64 broadest directions (PC 1–64) hold **41.51%** of raw DINOv3 variance (1.0× weight), whereas the 256 quietest directions (PC 769–1024) hold just **3.13%** of variance yet receive **498.8×** relative weight amplification (in $W_{\text{temp}}$, PC 769–1023 holds **6.63%** at **17.5×** boost).
-
-Directly damping only those tail directions toward the VATEX mean via $x' = x - (1 - \alpha)(x - \mu_{\text{spat}}) V_{\text{tail}} V_{\text{tail}}^\top$ across all **3,400 Sora and VEO3 clips** confirms causal fragility (Figure 4b):
+To quantify a **theoretical white-box embedding-space upper bound** (note: this asymmetric intervention projects *only* fake embeddings and is not verified for uint8 RGB + H.264 pixel-space realizability), damping tail directions toward the VATEX mean via $x' = x - (1 - \alpha)(x - \mu_{\text{spat}}) V_{\text{tail}} V_{\text{tail}}^\top$ across all **3,400 Sora and VEO3 clips** collapses separation sharply (Figure 4b); by contrast, **symmetric detector-side ridge damping** applied identically to real and fake clips (`ShrinkPct/ShrinkLog 2e−2, 1e−3` in the main report) reduces ComGenVid ROC AUC by only **−0.0188** (`0.8525 → 0.8337`):
 
 | Tail Subspace Softened | Scale α | Relative L2 Shift | Raw Cosine Match | AI Miss @ 0.090 / @ 0.164 | ROC AUC vs. MSVD (Total · S / T) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
