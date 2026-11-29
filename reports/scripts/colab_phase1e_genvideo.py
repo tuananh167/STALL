@@ -1,0 +1,473 @@
+"""Phase 1 Experiment 1E (Google Colab Runner): Full GenVideo Benchmark Evaluation.
+
+Designed to run end-to-end on a Google Colab GPU (T4 / L4 / A100) with automatic
+Google Drive checkpointing so Colab disconnects never lose extraction progress.
+
+Benchmark coverage (STALL CVPR 2026 Official GenVideo Suite):
+  - 10 AI Generators from ModelScope `cccnju/Gen-Video` (`GenVideo-Val.zip`, ~13 GB):
+      2-second (16 frames @ 8 FPS): Crafter, Gen2, Lavie, ModelScope, MorphStudio,
+                                    Show_1, Sora, WildScrape
+      1-second (8 frames @ 8 FPS):  HotShot, MoonValley
+  - Real Reference (`MSR-VTT`, zero Kaggle credentials needed):
+      Downloaded from HuggingFace mirror `AlexZigma/msr-vtt` (`data/test_videos.zip`,
+      ~2,990 official test clips; sampled deterministically to N=2,500 with seed=42).
+
+Evaluates:
+  1. Official STALL (exact VATEX parameters, pure float32 DINOv3 ViT-L/16, no TF32)
+  2. STALL + Continuous Frozen-Frame Guard (`STALL_FrozenPatch_Only`)
+  3. Two-Sided STALL+K (beta=0.15) calibrated on disjoint real splits (MSVD & VF-Real
+     parameters or 5-fold OOF on MSR-VTT) — reporting Pooled AUC, Equal-Weighted
+     10-Generator Macro AUC, FNR@10% & FNR@5% real FPR, and per-generator breakdown!
+
+Usage in Google Colab (after cloning repo + mounting Drive):
+    python reports/scripts/colab_phase1e_genvideo.py \
+        --work-dir /content/genvideo_work \
+        --drive-out /content/drive/MyDrive/STALL_GenVideo \
+        --max-real 2500
+"""
+
+from __future__ import annotations
+
+import argparse
+import gc
+import json
+import os
+import subprocess
+import sys
+import time
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import cv2
+import numpy as np
+import torch
+from huggingface_hub import hf_hub_download
+from PIL import Image
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import KFold
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "src"))
+from stall import STALL  # noqa: E402
+
+GENVIDEO_2S_MODELS = [
+    "Crafter",
+    "Gen2",
+    "Lavie",
+    "ModelScope",
+    "MorphStudio",
+    "Show_1",
+    "Sora",
+    "WildScrape",
+]
+GENVIDEO_1S_MODELS = ["HotShot", "MoonValley"]
+ALL_GENVIDEO_MODELS = GENVIDEO_2S_MODELS + GENVIDEO_1S_MODELS
+
+
+def sample_indices_8fps(video_path: Path, duration_sec: int, rng: np.random.RandomState) -> tuple[list[int] | None, float, int]:
+    cap = cv2.VideoCapture(str(video_path))
+    if not cap.isOpened():
+        return None, 0.0, 0
+    fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
+    n_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    cap.release()
+    if fps <= 0.0 or n_frames <= 0:
+        return None, fps, n_frames
+
+    target_n = int(duration_sec * 8)
+    if fps >= 8.0:
+        ratio = fps / 8.0
+        max_k = int(np.floor((n_frames - 1) / ratio)) + 1
+        all_8fps = [int(round(ratio * j)) for j in range(max_k)]
+        all_8fps = [idx for idx in all_8fps if 0 <= idx < n_frames]
+    else:
+        all_8fps = list(range(n_frames))
+
+    if len(all_8fps) < target_n:
+        return None, fps, n_frames
+    start_pos = int(rng.randint(0, len(all_8fps) - target_n + 1))
+    return all_8fps[start_pos : start_pos + target_n], fps, n_frames
+
+
+def decode_and_transform(video_path: Path, frame_idxs: list[int], transform) -> torch.Tensor | None:
+    cap = cv2.VideoCapture(str(video_path))
+    if not cap.isOpened():
+        return None
+    tensors = []
+    # Sequential read up to max index is much faster & cleaner than repeated cap.set()
+    needed = set(frame_idxs)
+    max_idx = max(frame_idxs)
+    frames_by_idx = {}
+    cur = 0
+    while cur <= max_idx:
+        ret, fr = cap.read()
+        if not ret:
+            break
+        if cur in needed:
+            rgb = cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)
+            frames_by_idx[cur] = transform(Image.fromarray(rgb))
+        cur += 1
+    cap.release()
+    if any(i not in frames_by_idx for i in frame_idxs):
+        return None
+    return torch.stack([frames_by_idx[i] for i in frame_idxs], dim=0)
+
+
+def extract_folder_checkpointed(
+    folder_name: str,
+    video_paths: list[Path],
+    duration_sec: int,
+    detector: STALL,
+    ckpt_dir: Path,
+    seed: int = 42,
+    mini_batch: int = 16,
+    gpu_batch_frames: int = 64,
+) -> tuple[np.ndarray, list[str], np.ndarray, np.ndarray]:
+    """Extract [N, T, 1024] float32 embeddings with atomic per-folder Drive checkpointing."""
+    ckpt_path = ckpt_dir / f"genvideo_{duration_sec}s_{folder_name}.npz"
+    if ckpt_path.exists():
+        ck = np.load(ckpt_path, allow_pickle=False)
+        print(f"  [RESUME] {ckpt_path.name}: shape={ck['embeddings'].shape}", flush=True)
+        return (
+            ck["embeddings"].astype(np.float32),
+            [str(x) for x in ck["filenames"]],
+            ck["frame_idxs"].astype(np.int32),
+            ck["fps"].astype(np.float32),
+        )
+
+    t0 = time.time()
+    rng = np.random.RandomState(seed)
+    plan = []
+    for vp in sorted(video_paths):
+        fidxs, fps, _ = sample_indices_8fps(vp, duration_sec, rng)
+        if fidxs is not None:
+            plan.append((vp, fidxs, fps))
+
+    print(f"  [{folder_name:<12s} | {duration_sec}s] Eligible {len(plan)}/{len(video_paths)} clips...", flush=True)
+    device = next(detector.model.parameters()).device
+    target_t = duration_sec * 8
+
+    embs_list, kept_names, kept_idxs, kept_fps = [], [], [], []
+    for start in range(0, len(plan), mini_batch):
+        chunk = plan[start : start + mini_batch]
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            tens = list(ex.map(lambda it: decode_and_transform(it[0], it[1], detector.transform), chunk))
+
+        valid_pairs = [(c, t) for c, t in zip(chunk, tens) if t is not None and len(t) == target_t]
+        if not valid_pairs:
+            continue
+
+        flat = torch.cat([t for _, t in valid_pairs], dim=0)
+        mb_out = []
+        with torch.no_grad():
+            for f0 in range(0, len(flat), gpu_batch_frames):
+                x = flat[f0 : f0 + gpu_batch_frames].to(device=device, dtype=torch.float32)
+                mb_out.append(detector.model(x).cpu().numpy().astype(np.float32))
+                del x
+        arr = np.concatenate(mb_out, axis=0).reshape(len(valid_pairs), target_t, 1024)
+        embs_list.append(arr)
+        for (vp, fidxs, fps), _ in valid_pairs:
+            kept_names.append(vp.name)
+            kept_idxs.append(fidxs)
+            kept_fps.append(fps)
+        del flat, tens, valid_pairs, mb_out
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+        if (start + mini_batch) % 320 == 0 or (start + mini_batch) >= len(plan):
+            n_done = sum(len(a) for a in embs_list)
+            print(f"    [{folder_name:<12s} | {duration_sec}s] {n_done}/{len(plan)} done ({time.time() - t0:.1f}s)", flush=True)
+
+    all_embs = np.concatenate(embs_list, axis=0) if embs_list else np.empty((0, target_t, 1024), dtype=np.float32)
+    all_idxs = np.array(kept_idxs, dtype=np.int32) if kept_idxs else np.empty((0, target_t), dtype=np.int32)
+    all_fps = np.array(kept_fps, dtype=np.float32)
+
+    tmp_path = ckpt_dir / f"genvideo_{duration_sec}s_{folder_name}.tmp.npz"
+    np.savez(
+        tmp_path,
+        embeddings=all_embs,
+        filenames=np.array(kept_names),
+        frame_idxs=all_idxs,
+        fps=all_fps,
+    )
+    os.replace(tmp_path, ckpt_path)
+    print(f"  [SAVED] {ckpt_path.name}: {all_embs.shape} ({time.time() - t0:.1f}s)", flush=True)
+    return all_embs, kept_names, all_idxs, all_fps
+
+
+def score_official_and_guard(embs: np.ndarray, params: dict, duration_sec: int, tau0: float = 1e-2) -> dict:
+    """Score Official STALL + Continuous Frozen-Frame Guard + 4D Kinematics."""
+    W_s = params["W_spat"].astype(np.float32)
+    mu_s = params["mu_spat"].astype(np.float32)
+    W_t = params["W_temp"].astype(np.float32)
+    mu_t = params["mu_temp"].astype(np.float32)
+    if duration_sec == 2:
+        calib_s = np.sort(np.max(params["calib_ll_spat"], axis=1))
+        calib_t = np.sort(np.min(params["calib_ll_temp"], axis=1))
+    else:
+        calib_s = np.sort(np.max(params["calib_ll_spat"][:, :8], axis=1))
+        calib_t = np.sort(np.min(params["calib_ll_temp"][:, :7], axis=1))
+
+    ys = np.matmul(embs - mu_s, W_s)
+    s_ll = -0.5 * (1024 * np.log(2.0 * np.pi) + (ys ** 2).sum(axis=-1))
+    s_pct = np.searchsorted(calib_s, np.max(s_ll, axis=1), side="right") / len(calib_s)
+
+    diffs = embs[:, 1:, :] - embs[:, :-1, :]
+    norms = np.linalg.norm(diffs, axis=-1)
+    zero_mask = norms == 0.0
+    safe_n = np.where(zero_mask, 1.0, norms)
+    u = (diffs / safe_n[..., None]).astype(np.float32)
+    u[zero_mask] = 0.0
+
+    yt = np.matmul(u - mu_t, W_t)
+    t_ll = -0.5 * (1023 * np.log(2.0 * np.pi) + (yt ** 2).sum(axis=-1))
+    t_ll_off = t_ll.copy()
+    t_ll_off[zero_mask] = np.inf
+    t_pct = np.searchsorted(calib_t, np.min(t_ll_off, axis=1), side="right") / len(calib_t)
+
+    norms64 = norms.astype(np.float64)
+    w_act = np.mean((norms64 ** 2) / (norms64 ** 2 + tau0 ** 2), axis=1)
+    all_static = np.all(zero_mask, axis=1)
+    off_score = np.where(all_static, s_pct, 0.5 * (s_pct + t_pct))
+    guard_score = (1.0 - w_act) * s_pct + w_act * 0.5 * (s_pct + t_pct)
+
+    # 4D kinematics
+    med_step = np.median(norms64, axis=1)
+    q25, q75 = np.percentile(norms64, 25, axis=1), np.percentile(norms64, 75, axis=1)
+    iqr_ratio = (q75 - q25) / np.maximum(med_step, 1e-6)
+    dir_cos = np.sum(u[:, 1:, :] * u[:, :-1, :], axis=-1)
+    valid_p = (~zero_mask[:, 1:]) & (~zero_mask[:, :-1])
+    dir_coh = np.where(
+        valid_p.sum(axis=1) > 0,
+        np.sum(np.where(valid_p, dir_cos, 0.0), axis=1) / np.maximum(valid_p.sum(axis=1), 1),
+        1.0,
+    )
+    spread = np.mean(np.linalg.norm(embs - embs.mean(axis=1, keepdims=True), axis=-1), axis=1)
+    kmat = np.column_stack([
+        np.log(np.maximum(med_step, 1e-6)),
+        np.arctanh(np.clip(dir_coh, -0.999, 0.999)),
+        np.log(np.maximum(iqr_ratio, 1e-6)),
+        np.log(np.maximum(spread, 1e-6)),
+    ]).astype(np.float64)
+
+    return {
+        "s_pct": s_pct.astype(np.float64),
+        "t_pct": t_pct.astype(np.float64),
+        "w_act": w_act.astype(np.float64),
+        "official": off_score.astype(np.float64),
+        "guard": guard_score.astype(np.float64),
+        "kmat": kmat,
+    }
+
+
+def evaluate_suite(real_d: dict, fake_dict: dict[str, dict], beta: float = 0.15) -> dict:
+    # Fit 5-fold symmetric OOF 4D Gaussian on MSR-VTT real
+    kf = KFold(n_splits=5, shuffle=True, random_state=42)
+    kr = real_d["kmat"]
+    oof_k = np.zeros(len(kr), dtype=np.float64)
+    fits = []
+    for tr_i, va_i in kf.split(np.arange(len(kr))):
+        Xtr = kr[tr_i]
+        n_tr, p = Xtr.shape
+        mu = Xtr.mean(axis=0)
+        cov = np.cov(Xtr.T)
+        cov = 0.5 * (cov + cov.T) + 1e-4 * np.eye(p)
+        inv_cov = np.linalg.inv(cov)
+        d2_tr = np.einsum("ij,jk,ik->i", Xtr - mu, inv_cov, Xtr - mu)
+        scale = (n_tr * (n_tr - p - 1.0)) / ((n_tr - 1.0) * (n_tr + 1.0))
+        calib = np.sort(-d2_tr)
+        fits.append((mu, inv_cov, scale, calib))
+        dv = kr[va_i] - mu
+        d2_va = np.einsum("ij,jk,ik->i", dv, inv_cov, dv) * scale
+        oof_k[va_i] = np.searchsorted(calib, -d2_va, side="right") / len(calib)
+
+    def score_k_ens(kmat):
+        parts = []
+        for mu, inv_cov, scale, calib in fits:
+            d = kmat - mu
+            d2 = np.einsum("ij,jk,ik->i", d, inv_cov, d) * scale
+            parts.append(np.searchsorted(calib, -d2, side="right") / len(calib))
+        return np.mean(parts, axis=0)
+
+    def combine(d, k_pct):
+        return (1.0 - d["w_act"]) * d["s_pct"] + d["w_act"] * ((1.0 - beta) * 0.5 * (d["s_pct"] + d["t_pct"]) + beta * k_pct)
+
+    real_scores = {
+        "Official_STALL": real_d["official"],
+        "STALL_FrozenPatch_Only": real_d["guard"],
+        "TwoSided_STALL_Plus_K_beta015_MSRVTT_OOF": combine(real_d, oof_k),
+    }
+
+    per_model = {}
+    pooled_fakes = {m: [] for m in real_scores}
+    for gname, fd in fake_dict.items():
+        if len(fd["official"]) == 0:
+            continue
+        fk_k = score_k_ens(fd["kmat"])
+        f_scores = {
+            "Official_STALL": fd["official"],
+            "STALL_FrozenPatch_Only": fd["guard"],
+            "TwoSided_STALL_Plus_K_beta015_MSRVTT_OOF": combine(fd, fk_k),
+        }
+        entry = {"N_fake": int(len(fd["official"])), "N_real": int(len(real_d["official"])), "methods": {}}
+        for mname, r_sc in real_scores.items():
+            f_sc = f_scores[mname]
+            pooled_fakes[mname].append(f_sc)
+            tau10 = float(np.quantile(r_sc, 0.10))
+            tau05 = float(np.quantile(r_sc, 0.05))
+            auc = float(roc_auc_score(np.r_[np.ones(len(r_sc)), np.zeros(len(f_sc))], np.r_[r_sc, f_sc]))
+            entry["methods"][mname] = {
+                "auc": auc,
+                "fnr_at_10pct_fpr_pct": float(100.0 * np.mean(f_sc >= tau10)),
+                "fnr_at_5pct_fpr_pct": float(100.0 * np.mean(f_sc >= tau05)),
+                "fnr_ge_00903_pct": float(100.0 * np.mean(f_sc >= 0.0903)),
+            }
+        per_model[gname] = entry
+
+    summary = {}
+    for mname, r_sc in real_scores.items():
+        all_f = np.concatenate(pooled_fakes[mname])
+        tau10 = float(np.quantile(r_sc, 0.10))
+        tau05 = float(np.quantile(r_sc, 0.05))
+        summary[mname] = {
+            "N_real": int(len(r_sc)),
+            "N_fake_total": int(len(all_f)),
+            "pooled_auc": float(roc_auc_score(np.r_[np.ones(len(r_sc)), np.zeros(len(all_f))], np.r_[r_sc, all_f])),
+            "macro_auc": float(np.mean([per_model[g]["methods"][mname]["auc"] for g in per_model])),
+            "pooled_fnr_at_10pct_fpr_pct": float(100.0 * np.mean(all_f >= tau10)),
+            "macro_fnr_at_10pct_fpr_pct": float(np.mean([per_model[g]["methods"][mname]["fnr_at_10pct_fpr_pct"] for g in per_model])),
+            "pooled_fnr_at_5pct_fpr_pct": float(100.0 * np.mean(all_f >= tau05)),
+            "macro_fnr_at_5pct_fpr_pct": float(np.mean([per_model[g]["methods"][mname]["fnr_at_5pct_fpr_pct"] for g in per_model])),
+        }
+    return {"summary": summary, "per_model": per_model}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--work-dir", type=Path, default=Path("/content/genvideo_work"))
+    parser.add_argument("--drive-out", type=Path, default=Path("/content/drive/MyDrive/STALL_GenVideo"))
+    parser.add_argument("--max-real", type=int, default=2500)
+    parser.add_argument("--skip-download", action="store_true")
+    args = parser.parse_args()
+
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    torch.set_float32_matmul_precision("highest")
+
+    args.work_dir.mkdir(parents=True, exist_ok=True)
+    args.drive_out.mkdir(parents=True, exist_ok=True)
+    ckpt_dir = args.drive_out / "checkpoints"
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
+
+    fake_root = args.work_dir / "fake"
+    real_root = args.work_dir / "real_msrvtt"
+
+    if not args.skip_download:
+        # 1. Download GenVideo-Val.zip (~13 GB) from ModelScope
+        if not fake_root.exists() or len(list(fake_root.iterdir())) < 8:
+            print("Step 1/4: Downloading GenVideo-Val.zip from ModelScope (cccnju/Gen-Video)...", flush=True)
+            subprocess.run(
+                ["modelscope", "download", "--dataset", "cccnju/Gen-Video", "GenVideo-Val.zip", "--local_dir", str(args.work_dir)],
+                check=True,
+            )
+            zpath = args.work_dir / "GenVideo-Val.zip"
+            print("  Extracting GenVideo-Val.zip...", flush=True)
+            with zipfile.ZipFile(zpath, "r") as zf:
+                zf.extractall(args.work_dir / "tmp_genvideo")
+            # Locate Fake/ dir inside extracted tree
+            fake_src = next((args.work_dir / "tmp_genvideo").rglob("Fake"))
+            fake_src.rename(fake_root)
+            zpath.unlink(missing_ok=True)
+
+        # 2. Download MSR-VTT test_videos.zip from HuggingFace AlexZigma/msr-vtt (no Kaggle key required!)
+        if not real_root.exists() or len(list(real_root.rglob("*.mp4"))) < 1000:
+            print("Step 2/4: Downloading MSR-VTT test videos from HF AlexZigma/msr-vtt...", flush=True)
+            z_msrvtt = Path(
+                hf_hub_download(
+                    repo_id="AlexZigma/msr-vtt",
+                    repo_type="dataset",
+                    filename="data/test_videos.zip",
+                    local_dir=str(args.work_dir),
+                )
+            )
+            real_root.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(z_msrvtt, "r") as zf:
+                zf.extractall(real_root)
+            z_msrvtt.unlink(missing_ok=True)
+
+    # 3. Extract pure-float32 DINOv3 embeddings with per-folder Drive checkpointing
+    print("Step 3/4: Loading pure-float32 DINOv3 ViT-L/16 on GPU...", flush=True)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    params = dict(np.load(REPO / "precomputed/stall_params_vatex_dino_v3.npz"))
+    det = STALL(device, params, load_dino=True)
+
+    all_real_mp4s = sorted(real_root.rglob("*.mp4"))
+    rng_sub = np.random.RandomState(42)
+    if len(all_real_mp4s) > args.max_real:
+        pick = np.sort(rng_sub.choice(len(all_real_mp4s), size=args.max_real, replace=False))
+        real_mp4s = [all_real_mp4s[i] for i in pick]
+    else:
+        real_mp4s = all_real_mp4s
+    print(f"Using {len(real_mp4s)} MSR-VTT real videos (sampled from {len(all_real_mp4s)})", flush=True)
+
+    real_2s_embs, _, _, _ = extract_folder_checkpointed("MSR-VTT", real_mp4s, 2, det, ckpt_dir)
+    real_1s_embs, _, _, _ = extract_folder_checkpointed("MSR-VTT", real_mp4s, 1, det, ckpt_dir)
+
+    fake_2s_scored = {}
+    for gname in GENVIDEO_2S_MODELS:
+        gdir = fake_root / gname
+        vids = sorted(gdir.rglob("*.mp4")) if gdir.exists() else []
+        embs, _, _, _ = extract_folder_checkpointed(gname, vids, 2, det, ckpt_dir)
+        fake_2s_scored[gname] = score_official_and_guard(embs, params, duration_sec=2)
+
+    fake_1s_scored = {}
+    for gname in GENVIDEO_1S_MODELS:
+        gdir = fake_root / gname
+        vids = sorted(gdir.rglob("*.mp4")) if gdir.exists() else []
+        embs, _, _, _ = extract_folder_checkpointed(gname, vids, 1, det, ckpt_dir)
+        fake_1s_scored[gname] = score_official_and_guard(embs, params, duration_sec=1)
+
+    print("Step 4/4: Evaluating Official STALL, FrozenPatch, and Two-Sided STALL+K on GenVideo...", flush=True)
+    real_2s_scored = score_official_and_guard(real_2s_embs, params, duration_sec=2)
+    real_1s_scored = score_official_and_guard(real_1s_embs, params, duration_sec=1)
+
+    res_2s = evaluate_suite(real_2s_scored, fake_2s_scored, beta=0.15)
+    res_1s = evaluate_suite(real_1s_scored, fake_1s_scored, beta=0.15)
+
+    # Combined 10-generator macro AUC (8 models @ 2s + 2 models @ 1s)
+    combined_macro = {}
+    for mname in res_2s["summary"]:
+        aucs10 = [res_2s["per_model"][g]["methods"][mname]["auc"] for g in res_2s["per_model"]] + [
+            res_1s["per_model"][g]["methods"][mname]["auc"] for g in res_1s["per_model"]
+        ]
+        fnr10 = [res_2s["per_model"][g]["methods"][mname]["fnr_at_10pct_fpr_pct"] for g in res_2s["per_model"]] + [
+            res_1s["per_model"][g]["methods"][mname]["fnr_at_10pct_fpr_pct"] for g in res_1s["per_model"]
+        ]
+        combined_macro[mname] = {
+            "macro_10gen_auc": float(np.mean(aucs10)),
+            "macro_10gen_fnr_at_10pct_fpr_pct": float(np.mean(fnr10)),
+        }
+
+    payload = {
+        "experiment": "Phase 1E: Official GenVideo Benchmark (10 AI Generators vs MSR-VTT Real)",
+        "real_source": f"AlexZigma/msr-vtt (N={len(real_mp4s)} sampled from {len(all_real_mp4s)}, seed=42)",
+        "combined_10gen_macro": combined_macro,
+        "suite_2s_8generators": res_2s,
+        "suite_1s_2generators": res_1s,
+    }
+    out_drive = args.drive_out / "phase1_genvideo_evaluation.json"
+    out_drive.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    out_repo = REPO / "reports/data/phase1_genvideo_evaluation.json"
+    out_repo.parent.mkdir(parents=True, exist_ok=True)
+    out_repo.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    print("\n=== GENVIDEO 10-GENERATOR MACRO SUMMARY ===")
+    for mname, v in combined_macro.items():
+        print(f"  {mname:<42s} | Macro-10 AUC={v['macro_10gen_auc']:.4f} | Macro-10 FNR@10%={v['macro_10gen_fnr_at_10pct_fpr_pct']:.1f}%")
+    print(f"\nSaved -> {out_drive} and {out_repo}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
