@@ -366,7 +366,7 @@ def paired_bootstrap_delta_auc(real_a, fake_a, real_b, fake_b, B: int = 1000, se
         ir = rng.randint(0, nr, size=nr)
         ifk = rng.randint(0, nf, size=nf)
         deltas[b] = roc_auc_score(y, np.r_[real_b[ir], fake_b[ifk]]) - roc_auc_score(y, np.r_[real_a[ir], fake_a[ifk]])
-    p_two = float(2.0 * min(np.mean(deltas <= 0), np.mean(deltas >= 0)))
+    p_two = float(min(1.0, 2.0 * min(np.mean(deltas <= 0), np.mean(deltas >= 0))))
     return {
         "auc_a": auc_a,
         "auc_b": auc_b,
@@ -678,6 +678,12 @@ def main() -> None:
 
     vf_fake_models_sorted = sorted(set(vf_models[vf_is_fake]))
 
+    # Official STALL Section 3 operating-point MSVD FPRs (matched-FPR parity for Branch 1)
+    raw_youden_cutoff = 0.0903
+    raw_balanced_cutoff = 0.1637626559924652
+    msvd_off_fpr_at_00903 = float(np.mean(D_cgv["stall_off"][idx_m] < raw_youden_cutoff))
+    msvd_off_fpr_at_01638 = float(np.mean(D_cgv["stall_off"][idx_m] < raw_balanced_cutoff))
+
     cached = {}
     for cname, mode, param in config_defs:
         if mode == "official":
@@ -722,6 +728,8 @@ def main() -> None:
         # Strictly real-only operating thresholds (zero fake/AI labels)
         tau10 = float(np.quantile(sc_m, 0.10))
         tau05 = float(np.quantile(sc_m, 0.05))
+        tau_m00903 = float(raw_youden_cutoff if mode == "official" else np.quantile(sc_m, msvd_off_fpr_at_00903))
+        tau_m01638 = float(raw_balanced_cutoff if mode == "official" else np.quantile(sc_m, msvd_off_fpr_at_01638))
         tau10_vf = float(np.quantile(sc_vf[vf_is_real], 0.10))
         tau05_vf = float(np.quantile(sc_vf[vf_is_real], 0.05))
         tau10_1s = float(np.quantile(np.r_[sc_1a[idx_m], sc_1b[idx_m]], 0.10))
@@ -733,9 +741,16 @@ def main() -> None:
             b1_rec[f"auc_{lbl}"] = float(roc_auc_score(np.r_[np.ones(len(sc_b1[c])), np.zeros(len(sc_fk))], np.r_[sc_b1[c], sc_fk]))
             b1_rec[f"fpr_at_10pct_cutoff_{lbl}_pct"] = float(100.0 * np.mean(sc_b1[c] < tau10))
             b1_rec[f"fpr_at_5pct_cutoff_{lbl}_pct"] = float(100.0 * np.mean(sc_b1[c] < tau05))
+            b1_rec[f"fpr_at_matched_00903_cutoff_{lbl}_pct"] = float(100.0 * np.mean(sc_b1[c] < tau_m00903))
+            b1_rec[f"fpr_at_matched_01638_cutoff_{lbl}_pct"] = float(100.0 * np.mean(sc_b1[c] < tau_m01638))
+            b1_rec[f"fpr_at_raw_00903_cutoff_{lbl}_pct"] = float(100.0 * np.mean(sc_b1[c] < raw_youden_cutoff))
         b1_rec["auc_pooled_optical"] = float(roc_auc_score(np.r_[np.ones(len(sc_opt)), np.zeros(len(sc_fk))], np.r_[sc_opt, sc_fk]))
         b1_rec["fpr_at_10pct_cutoff_pooled_optical_pct"] = float(100.0 * np.mean(sc_opt < tau10))
         b1_rec["fpr_at_5pct_cutoff_pooled_optical_pct"] = float(100.0 * np.mean(sc_opt < tau05))
+        b1_rec["fpr_at_matched_00903_cutoff_pooled_optical_pct"] = float(100.0 * np.mean(sc_opt < tau_m00903))
+        b1_rec["fpr_at_matched_01638_cutoff_pooled_optical_pct"] = float(100.0 * np.mean(sc_opt < tau_m01638))
+        b1_rec["fpr_at_raw_00903_cutoff_pooled_optical_pct"] = float(100.0 * np.mean(sc_opt < raw_youden_cutoff))
+        b1_rec["msvd_fpr_at_raw_00903_pct"] = float(100.0 * np.mean(sc_m < raw_youden_cutoff))
 
         # Equal-weighted 10-generator macro-mean VideoFeedback metrics
         vf_per_gen_aucs = []
@@ -748,7 +763,17 @@ def main() -> None:
             vf_per_gen_fnr05.append(float(100.0 * np.mean(sc_vf[mk] >= tau05_vf)))
 
         rec = {
-            "thresholds": {"msvd_fpr10": tau10, "msvd_fpr05": tau05, "msvd_1s_fpr10": tau10_1s, "vf_fpr10": tau10_vf, "vf_fpr05": tau05_vf},
+            "thresholds": {
+                "msvd_fpr10": tau10,
+                "msvd_fpr05": tau05,
+                "msvd_fpr_matched_00903": tau_m00903,
+                "msvd_fpr_matched_01638": tau_m01638,
+                "msvd_fpr_at_official_00903_pct": float(100.0 * msvd_off_fpr_at_00903),
+                "msvd_fpr_at_official_01638_pct": float(100.0 * msvd_off_fpr_at_01638),
+                "msvd_1s_fpr10": tau10_1s,
+                "vf_fpr10": tau10_vf,
+                "vf_fpr05": tau05_vf,
+            },
             "comgenvid": {
                 "auc_pooled": float(roc_auc_score(np.r_[np.ones(len(sc_m)), np.zeros(len(sc_fk))], np.r_[sc_m, sc_fk])),
                 "auc_sora": float(roc_auc_score(np.r_[np.ones(len(sc_m)), np.zeros(len(sc_s))], np.r_[sc_m, sc_s])),
@@ -856,6 +881,7 @@ def main() -> None:
     out_summary["paired_bootstrap"] = {
         "twosided015_vs_official": {
             "comgenvid_pooled": paired_bootstrap_delta_auc(base[0], base[3], two15[0], two15[3]),
+            "comgenvid_sora": paired_bootstrap_delta_auc(base[0], base[1], two15[0], two15[1]),
             "comgenvid_veo3": paired_bootstrap_delta_auc(base[0], base[2], two15[0], two15[2]),
             "branch1_pooled_optical": paired_bootstrap_delta_auc(base[5], base[3], two15[5], two15[3]),
             "branch1_endoscopy": paired_bootstrap_delta_auc(base[4]["Quang_Hoc_Noi_Soi"], base[3], two15[4]["Quang_Hoc_Noi_Soi"], two15[3]),
@@ -865,12 +891,16 @@ def main() -> None:
         },
         "onesided015_vs_official": {
             "comgenvid_pooled": paired_bootstrap_delta_auc(base[0], base[3], one15[0], one15[3]),
+            "comgenvid_sora": paired_bootstrap_delta_auc(base[0], base[1], one15[0], one15[1]),
+            "comgenvid_veo3": paired_bootstrap_delta_auc(base[0], base[2], one15[0], one15[2]),
             "branch1_pooled_optical": paired_bootstrap_delta_auc(base[5], base[3], one15[5], one15[3]),
             "branch1_puppetry": paired_bootstrap_delta_auc(base[4]["Mua_Roi"], base[3], one15[4]["Mua_Roi"], one15[3]),
             "videofeedback_pooled": paired_bootstrap_delta_auc(base[9][vf_is_real], base[9][vf_is_fake], one15[9][vf_is_real], one15[9][vf_is_fake], B=2000),
         },
         "twosided015_vs_onesided015": {
             "comgenvid_pooled": paired_bootstrap_delta_auc(one15[0], one15[3], two15[0], two15[3]),
+            "comgenvid_sora": paired_bootstrap_delta_auc(one15[0], one15[1], two15[0], two15[1]),
+            "comgenvid_veo3": paired_bootstrap_delta_auc(one15[0], one15[2], two15[0], two15[2]),
             "branch1_pooled_optical": paired_bootstrap_delta_auc(one15[5], one15[3], two15[5], two15[3]),
             "branch1_puppetry": paired_bootstrap_delta_auc(one15[4]["Mua_Roi"], one15[3], two15[4]["Mua_Roi"], two15[3]),
             "videofeedback_pooled": paired_bootstrap_delta_auc(one15[9][vf_is_real], one15[9][vf_is_fake], two15[9][vf_is_real], two15[9][vf_is_fake], B=2000),
@@ -906,9 +936,14 @@ def main() -> None:
         tau10_vf = float(np.quantile(svf[vf_is_real], 0.10))
         out_summary["reverse_blind_calib_vf_real"][f"beta_{beta:.2f}"] = {
             "comgenvid_blind_auc": float(roc_auc_score(np.r_[np.ones(len(sm)), np.zeros(len(sfk))], np.r_[sm, sfk])),
+            "comgenvid_blind_sora_auc": float(roc_auc_score(np.r_[np.ones(len(sm)), np.zeros(len(ss))], np.r_[sm, ss])),
             "comgenvid_blind_veo3_auc": float(roc_auc_score(np.r_[np.ones(len(sm)), np.zeros(len(sv))], np.r_[sm, sv])),
             "comgenvid_blind_fnr10_pct": float(100.0 * np.mean(sfk >= tau10)),
+            "comgenvid_blind_fnr10_sora_pct": float(100.0 * np.mean(ss >= tau10)),
+            "comgenvid_blind_fnr10_veo3_pct": float(100.0 * np.mean(sv >= tau10)),
             "comgenvid_blind_fnr05_pct": float(100.0 * np.mean(sfk >= tau05)),
+            "comgenvid_blind_fnr05_sora_pct": float(100.0 * np.mean(ss >= tau05)),
+            "comgenvid_blind_fnr05_veo3_pct": float(100.0 * np.mean(sv >= tau05)),
             "branch1_blind_optical_auc": float(roc_auc_score(np.r_[np.ones(len(sopt)), np.zeros(len(sfk))], np.r_[sopt, sfk])),
             "branch1_blind_endoscopy_auc": float(roc_auc_score(np.r_[np.ones(len(sb1["Quang_Hoc_Noi_Soi"])), np.zeros(len(sfk))], np.r_[sb1["Quang_Hoc_Noi_Soi"], sfk])),
             "branch1_blind_endoscopy_fpr10_pct": float(100.0 * np.mean(sb1["Quang_Hoc_Noi_Soi"] < tau10)),
