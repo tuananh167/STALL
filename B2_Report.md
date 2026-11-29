@@ -80,7 +80,7 @@ Because Type A drives nearly half of VEO3 evasion, we tested whether replacing S
 | Stricter Min: min(S, T) | 0.8448 (0.827 / 0.863) | 85.2% / 77.2% | 59.9% / 48.7% | 0.8166 | 0.4425 |
 | Single Branch Only (Frame / Motion) | 0.840 / 0.820 | 87.4% / 58.4% (Sora) | 66.1% / 48.4% (Sora) | 0.786 / 0.853 | 0.424 / 0.557 |
 
-Although AND-style rules trim misses slightly at an impractical 20% real FPR (25.6% → 22.2%), they penalize the **22.5% of normal MSVD real clips** (and 82.8% of Underwater clips) that naturally dip below 5% on one branch, forcing cutoffs downward and worsening AI evasion at 5%–10% FPR.
+Although AND-style rules trim misses slightly at an impractical 20% real FPR (25.6% → 22.2%), they penalize the **22.5% of normal MSVD real clips** (and 82.8% of Underwater clips) that naturally dip below 5% on the spatial branch, forcing cutoffs downward and worsening AI evasion at 5%–10% FPR.
 
 ### 4.2 Ruling Out Natural-Data Pooling, Identical-Frame Bugs, and Metadata Confounds
 
