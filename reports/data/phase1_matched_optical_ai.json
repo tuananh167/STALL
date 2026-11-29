@@ -1,0 +1,671 @@
+{
+  "experiment": "Phase 1C: Matched Optical AI Controls (VideoFeedback Prompt-Matched + ComGenVid Semantic Candidates)",
+  "elapsed_sec": 135.91013288497925,
+  "thresholds_msvd": {
+    "fpr10": 0.037998881563456564,
+    "fpr05": 0.019744819872851427,
+    "youden": 0.0903
+  },
+  "vf_comparisons": {
+    "underwater_vs_generic_cgv": {
+      "label": "Real UW vs Generic Sora+VEO3",
+      "n_real": 128,
+      "n_ai": 3400,
+      "real_median": 0.09800300211914292,
+      "ai_median": 0.031787143866258534,
+      "real_fpr_lt_00903_pct": 47.65625,
+      "real_fpr_at_10pct_msvd_pct": 14.84375,
+      "ai_fnr_ge_00903_pct": 23.147058823529413,
+      "ai_fnr_at_10pct_msvd_pct": 45.23529411764706,
+      "auc_total": 0.7456307444852941,
+      "auc_total_ci95": [
+        0.7132619772518384,
+        0.7778785903033087
+      ],
+      "auc_spatial": 0.4359202665441177,
+      "auc_spatial_ci95": [
+        0.385094180836397,
+        0.4889871897977941
+      ],
+      "auc_temporal": 0.7822483915441176,
+      "auc_temporal_ci95": [
+        0.7530480238970589,
+        0.8109775677849265
+      ]
+    },
+    "underwater_vs_vf_matched_uw": {
+      "label": "Real UW vs VF Matched AI UW (N=165)",
+      "n_real": 128,
+      "n_ai": 165,
+      "real_median": 0.09800300211914292,
+      "ai_median": 0.02203025665175418,
+      "real_fpr_lt_00903_pct": 47.65625,
+      "real_fpr_at_10pct_msvd_pct": 14.84375,
+      "ai_fnr_ge_00903_pct": 10.303030303030303,
+      "ai_fnr_at_10pct_msvd_pct": 32.72727272727273,
+      "auc_total": 0.8525804924242424,
+      "auc_total_ci95": [
+        0.8072395833333333,
+        0.8929953835227273
+      ],
+      "auc_spatial": 0.44464962121212126,
+      "auc_spatial_ci95": [
+        0.373063446969697,
+        0.5153675426136364
+      ],
+      "auc_temporal": 0.8950520833333334,
+      "auc_temporal_ci95": [
+        0.8555350378787879,
+        0.9279367897727273
+      ]
+    },
+    "water_refl_vs_generic_cgv": {
+      "label": "Real WR vs Generic Sora+VEO3",
+      "n_real": 45,
+      "n_ai": 3400,
+      "real_median": 0.039866376265599246,
+      "ai_median": 0.031787143866258534,
+      "real_fpr_lt_00903_pct": 84.44444444444444,
+      "real_fpr_at_10pct_msvd_pct": 46.666666666666664,
+      "ai_fnr_ge_00903_pct": 23.147058823529413,
+      "ai_fnr_at_10pct_msvd_pct": 45.23529411764706,
+      "auc_total": 0.5384901960784314,
+      "auc_total_ci95": [
+        0.4651337418300654,
+        0.605240114379085
+      ],
+      "auc_spatial": 0.6487614379084967,
+      "auc_spatial_ci95": [
+        0.5609964869281046,
+        0.7293787581699345
+      ],
+      "auc_temporal": 0.4354673202614379,
+      "auc_temporal_ci95": [
+        0.3658825980392157,
+        0.5017305555555555
+      ]
+    },
+    "water_refl_vs_vf_matched_wr": {
+      "label": "Real WR vs VF Matched AI WR (N=32)",
+      "n_real": 45,
+      "n_ai": 32,
+      "real_median": 0.039866376265599246,
+      "ai_median": 0.019182658347068518,
+      "real_fpr_lt_00903_pct": 84.44444444444444,
+      "real_fpr_at_10pct_msvd_pct": 46.666666666666664,
+      "ai_fnr_ge_00903_pct": 6.25,
+      "ai_fnr_at_10pct_msvd_pct": 28.125,
+      "auc_total": 0.6597222222222222,
+      "auc_total_ci95": [
+        0.5326041666666667,
+        0.7805555555555554
+      ],
+      "auc_spatial": 0.6972222222222222,
+      "auc_spatial_ci95": [
+        0.5742881944444446,
+        0.8076475694444445
+      ],
+      "auc_temporal": 0.578125,
+      "auc_temporal_ci95": [
+        0.44127604166666673,
+        0.7048784722222222
+      ]
+    }
+  },
+  "comgenvid_candidates_for_visual_audit": {
+    "underwater": [
+      {
+        "idx_in_fk": 2047,
+        "file_name": "videos/fake/VEO3/64f8b463-c0c0-5f91-8779-624329b608ff.mp4",
+        "model": "VEO3",
+        "sim": 0.8941518664360046,
+        "score": 0.026592300447374616,
+        "spat": 0.0007358135154226513,
+        "temp": 0.05244878737932658
+      },
+      {
+        "idx_in_fk": 1485,
+        "file_name": "videos/fake/Sora/zapps_276353021%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.7653293609619141,
+        "score": 0.012876736519896397,
+        "spat": 0.0005886508123381211,
+        "temp": 0.025164822227454673
+      },
+      {
+        "idx_in_fk": 2149,
+        "file_name": "videos/fake/VEO3/75bce02e-61eb-5d54-939e-18ba156b5ab2.mp4",
+        "model": "VEO3",
+        "sim": 0.7636879086494446,
+        "score": 0.011684718624911702,
+        "spat": 0.001030138921591712,
+        "temp": 0.022339298328231692
+      },
+      {
+        "idx_in_fk": 1816,
+        "file_name": "videos/fake/VEO3/785d6b79-40bf-5e19-b7a3-b4c8bc141149.mp4",
+        "model": "VEO3",
+        "sim": 0.7437400817871094,
+        "score": 0.009712738403578997,
+        "spat": 2.943254061690605e-05,
+        "temp": 0.01939604426654109
+      },
+      {
+        "idx_in_fk": 1206,
+        "file_name": "videos/fake/Sora/lucaicecreamwalker_584585814%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.7341518402099609,
+        "score": 0.015878855662820816,
+        "spat": 0.019484341888391807,
+        "temp": 0.012273369437249824
+      },
+      {
+        "idx_in_fk": 3088,
+        "file_name": "videos/fake/VEO3/fbc23ca0-c1d7-580e-9c56-2e9859946e23.mp4",
+        "model": "VEO3",
+        "sim": 0.7251629829406738,
+        "score": 0.14984106428066873,
+        "spat": 0.009624440781728279,
+        "temp": 0.29005768777960916
+      },
+      {
+        "idx_in_fk": 2699,
+        "file_name": "videos/fake/VEO3/82945089-ab56-5ed1-b2ac-7b08e71b642d.mp4",
+        "model": "VEO3",
+        "sim": 0.7017375230789185,
+        "score": 0.02182422886743584,
+        "spat": 2.943254061690605e-05,
+        "temp": 0.04361902519425477
+      },
+      {
+        "idx_in_fk": 2843,
+        "file_name": "videos/fake/VEO3/485037e7-b7c8-5293-8279-911175068cfe.mp4",
+        "model": "VEO3",
+        "sim": 0.6859272718429565,
+        "score": 0.00856486931951966,
+        "spat": 0.001147869084059336,
+        "temp": 0.015981869554979985
+      },
+      {
+        "idx_in_fk": 3072,
+        "file_name": "videos/fake/VEO3/4939f019-3235-5188-883a-b5e33c0c8802.mp4",
+        "model": "VEO3",
+        "sim": 0.6857869625091553,
+        "score": 0.06585530963032729,
+        "spat": 0.0032670120084765716,
+        "temp": 0.12844360725217802
+      },
+      {
+        "idx_in_fk": 1539,
+        "file_name": "videos/fake/Sora/darkbloond_370767910%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.6820633411407471,
+        "score": 0.027651871909583233,
+        "spat": 0.05274311278549564,
+        "temp": 0.0025606310336708264
+      },
+      {
+        "idx_in_fk": 3221,
+        "file_name": "videos/fake/VEO3/278dbb47-3ce5-5214-b95e-2d2425611129.mp4",
+        "model": "VEO3",
+        "sim": 0.6631860733032227,
+        "score": 0.04971156110195432,
+        "spat": 0.0072992700729927005,
+        "temp": 0.09212385213091594
+      },
+      {
+        "idx_in_fk": 3077,
+        "file_name": "videos/fake/VEO3/f01c274a-050d-576b-8c9d-5a98a65d2d02.mp4",
+        "model": "VEO3",
+        "sim": 0.6609423160552979,
+        "score": 0.11733282316929597,
+        "spat": 0.006239698610784083,
+        "temp": 0.22842594772780786
+      },
+      {
+        "idx_in_fk": 2932,
+        "file_name": "videos/fake/VEO3/b3b1e730-202f-59d8-a3ef-89f328bd736f.mp4",
+        "model": "VEO3",
+        "sim": 0.6591532826423645,
+        "score": 0.11734753943960442,
+        "spat": 0.027519425476807156,
+        "temp": 0.20717565340240168
+      },
+      {
+        "idx_in_fk": 1781,
+        "file_name": "videos/fake/VEO3/d1a7cf09-faf3-5b77-a097-87f2d6b2962c.mp4",
+        "model": "VEO3",
+        "sim": 0.6543952822685242,
+        "score": 0.017791970802919707,
+        "spat": 0.004915234283023311,
+        "temp": 0.030668707322816107
+      },
+      {
+        "idx_in_fk": 871,
+        "file_name": "videos/fake/Sora/juneyjay_925085337%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.6535516977310181,
+        "score": 0.042618318813279966,
+        "spat": 0.013774429008712032,
+        "temp": 0.0714622086178479
+      },
+      {
+        "idx_in_fk": 1897,
+        "file_name": "videos/fake/VEO3/3e897f1e-3142-5c2c-a956-275a9a3e0908.mp4",
+        "model": "VEO3",
+        "sim": 0.6505205035209656,
+        "score": 0.04952024958794443,
+        "spat": 0.003885095361431599,
+        "temp": 0.09515540381445727
+      },
+      {
+        "idx_in_fk": 3340,
+        "file_name": "videos/fake/VEO3/18911823-de11-5592-bb8b-333ebbe0f156.mp4",
+        "model": "VEO3",
+        "sim": 0.6428677439689636,
+        "score": 0.09446373910995996,
+        "spat": 0.007358135154226513,
+        "temp": 0.18156934306569342
+      },
+      {
+        "idx_in_fk": 2437,
+        "file_name": "videos/fake/VEO3/71b519ca-6596-5a0d-aa93-3857c91bfacf.mp4",
+        "model": "VEO3",
+        "sim": 0.637953519821167,
+        "score": 0.011684718624911702,
+        "spat": 0.0014127619496114904,
+        "temp": 0.021956675300211913
+      },
+      {
+        "idx_in_fk": 2314,
+        "file_name": "videos/fake/VEO3/71c1f033-fb87-52e0-8dc7-57774ee6bdcb.mp4",
+        "model": "VEO3",
+        "sim": 0.629496157169342,
+        "score": 0.1523428302331057,
+        "spat": 0.04323640216623499,
+        "temp": 0.26144925829997645
+      },
+      {
+        "idx_in_fk": 3397,
+        "file_name": "videos/fake/VEO3/c050cd49-eb51-5871-84e4-279e10c7d051.mp4",
+        "model": "VEO3",
+        "sim": 0.624424159526825,
+        "score": 0.14773663762655992,
+        "spat": 0.009771603484812808,
+        "temp": 0.285701671768307
+      },
+      {
+        "idx_in_fk": 2768,
+        "file_name": "videos/fake/VEO3/ae4c98e0-2316-5885-8bbf-9f6bdad39175.mp4",
+        "model": "VEO3",
+        "sim": 0.6209918856620789,
+        "score": 0.054862255709912884,
+        "spat": 0.0007946785966564634,
+        "temp": 0.1089298328231693
+      },
+      {
+        "idx_in_fk": 857,
+        "file_name": "videos/fake/Sora/lars670_439938794%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.6187117695808411,
+        "score": 0.12661878973392982,
+        "spat": 0.004885801742406404,
+        "temp": 0.24835177772545325
+      },
+      {
+        "idx_in_fk": 2160,
+        "file_name": "videos/fake/VEO3/c8e0316d-4dd6-50ae-97f1-ba91e41ba5db.mp4",
+        "model": "VEO3",
+        "sim": 0.6017524003982544,
+        "score": 0.028946903696727103,
+        "spat": 0.014127619496114905,
+        "temp": 0.0437661878973393
+      },
+      {
+        "idx_in_fk": 2823,
+        "file_name": "videos/fake/VEO3/2e82b74e-858c-583c-8dd6-a3be0a442f07.mp4",
+        "model": "VEO3",
+        "sim": 0.6008556485176086,
+        "score": 0.010168942783141042,
+        "spat": 0.000618083352955027,
+        "temp": 0.019719802213327055
+      },
+      {
+        "idx_in_fk": 3038,
+        "file_name": "videos/fake/VEO3/85e58840-83b2-5422-bfe7-c3c9efbbb0be.mp4",
+        "model": "VEO3",
+        "sim": 0.5822650194168091,
+        "score": 0.034730397927949144,
+        "spat": 0.02587120320226042,
+        "temp": 0.04358959265363786
+      },
+      {
+        "idx_in_fk": 66,
+        "file_name": "videos/fake/Sora/christianebechler_619850547%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.5780715346336365,
+        "score": 0.031095479161761242,
+        "spat": 0.002472333411820108,
+        "temp": 0.05971862491170238
+      },
+      {
+        "idx_in_fk": 2092,
+        "file_name": "videos/fake/VEO3/c9629026-546a-5fd2-ae39-c635de512422.mp4",
+        "model": "VEO3",
+        "sim": 0.5711262226104736,
+        "score": 0.048401813044502,
+        "spat": 0.011920178949846951,
+        "temp": 0.08488344713915705
+      },
+      {
+        "idx_in_fk": 849,
+        "file_name": "videos/fake/Sora/kitfatcat_193688388%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.5620096921920776,
+        "score": 0.06735636920178949,
+        "spat": 0.1303861549328938,
+        "temp": 0.00432658347068519
+      },
+      {
+        "idx_in_fk": 1964,
+        "file_name": "videos/fake/VEO3/045d2a9c-0684-562a-a26d-d8b9352b5046.mp4",
+        "model": "VEO3",
+        "sim": 0.5593034625053406,
+        "score": 0.11285907699552625,
+        "spat": 0.04432540616906051,
+        "temp": 0.181392747821992
+      },
+      {
+        "idx_in_fk": 2028,
+        "file_name": "videos/fake/VEO3/29282f90-f8ff-5b30-898c-65e3cab837dc.mp4",
+        "model": "VEO3",
+        "sim": 0.5515611171722412,
+        "score": 0.05840887685425006,
+        "spat": 0.06542853779138215,
+        "temp": 0.05138921591711797
+      }
+    ],
+    "water_refl": [
+      {
+        "idx_in_fk": 1014,
+        "file_name": "videos/fake/Sora/neliepop_789120052%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.6807519793510437,
+        "score": 0.03458323522486461,
+        "spat": 0.06578172827878502,
+        "temp": 0.003384742170944196
+      },
+      {
+        "idx_in_fk": 1472,
+        "file_name": "videos/fake/Sora/fdsf4444_250289996%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.6266894340515137,
+        "score": 0.0018836825994819873,
+        "spat": 0.0009418412997409936,
+        "temp": 0.0028255238992229807
+      },
+      {
+        "idx_in_fk": 1871,
+        "file_name": "videos/fake/VEO3/96d8455b-0a5c-585e-9418-ef9f8b29b01b.mp4",
+        "model": "VEO3",
+        "sim": 0.6059300303459167,
+        "score": 0.006931363315281375,
+        "spat": 0.0076524605603955735,
+        "temp": 0.006210266070167177
+      },
+      {
+        "idx_in_fk": 53,
+        "file_name": "videos/fake/Sora/alpha_bit_911455093%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.5966415405273438,
+        "score": 0.016158464798681424,
+        "spat": 0.009065222510007064,
+        "temp": 0.023251707087355782
+      },
+      {
+        "idx_in_fk": 1289,
+        "file_name": "videos/fake/Sora/sagaofidun_748498981%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.5906327962875366,
+        "score": 0.002163291735342595,
+        "spat": 0.0007652460560395574,
+        "temp": 0.0035613374146456324
+      },
+      {
+        "idx_in_fk": 3376,
+        "file_name": "videos/fake/VEO3/87a43cf3-2c4e-5972-8cd2-cd0006fe16e5.mp4",
+        "model": "VEO3",
+        "sim": 0.5875621438026428,
+        "score": 0.2790793501295032,
+        "spat": 0.03564280668707323,
+        "temp": 0.5225158935719332
+      },
+      {
+        "idx_in_fk": 1409,
+        "file_name": "videos/fake/Sora/stanpaulaco_540330199%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.5650949478149414,
+        "score": 0.0041647044972922065,
+        "spat": 0.0035613374146456324,
+        "temp": 0.004768071579938781
+      },
+      {
+        "idx_in_fk": 871,
+        "file_name": "videos/fake/Sora/juneyjay_925085337%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.5180057287216187,
+        "score": 0.042618318813279966,
+        "spat": 0.013774429008712032,
+        "temp": 0.0714622086178479
+      },
+      {
+        "idx_in_fk": 2415,
+        "file_name": "videos/fake/VEO3/fbfd4af1-589c-55b9-805f-392d4681819d.mp4",
+        "model": "VEO3",
+        "sim": 0.5169469118118286,
+        "score": 0.005651047798445962,
+        "spat": 0.001677654815163645,
+        "temp": 0.009624440781728279
+      },
+      {
+        "idx_in_fk": 333,
+        "file_name": "videos/fake/Sora/mema1892_599666759%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.5156447291374207,
+        "score": 0.0037526489286555213,
+        "spat": 0.0013538968683776784,
+        "temp": 0.0061514009889333645
+      },
+      {
+        "idx_in_fk": 968,
+        "file_name": "videos/fake/Sora/yo012345_407820205%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.5004593133926392,
+        "score": 0.004547327525311985,
+        "spat": 0.0032670120084765716,
+        "temp": 0.005827643042147398
+      },
+      {
+        "idx_in_fk": 64,
+        "file_name": "videos/fake/Sora/crashhstudio_329054510%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.49925094842910767,
+        "score": 0.0020455615728749705,
+        "spat": 0.0012655992465269602,
+        "temp": 0.0028255238992229807
+      },
+      {
+        "idx_in_fk": 1574,
+        "file_name": "videos/fake/Sora/julia66_865292154%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.4965254068374634,
+        "score": 0.004488462444078172,
+        "spat": 0.0021191429244172355,
+        "temp": 0.00685778196373911
+      },
+      {
+        "idx_in_fk": 1854,
+        "file_name": "videos/fake/VEO3/a166fa32-5de8-5fed-a7ed-da307115d4d0.mp4",
+        "model": "VEO3",
+        "sim": 0.47610026597976685,
+        "score": 0.04485519190016483,
+        "spat": 0.003943960442665411,
+        "temp": 0.08576642335766424
+      },
+      {
+        "idx_in_fk": 2310,
+        "file_name": "videos/fake/VEO3/f08986dc-24bd-5d74-9702-226dad4b7697.mp4",
+        "model": "VEO3",
+        "sim": 0.4620061218738556,
+        "score": 0.01861608194019308,
+        "spat": 0.0004120555686366847,
+        "temp": 0.03682010831174947
+      },
+      {
+        "idx_in_fk": 2600,
+        "file_name": "videos/fake/VEO3/e8c172c6-af33-5ce2-ab70-b0d7232ae30c.mp4",
+        "model": "VEO3",
+        "sim": 0.4580918848514557,
+        "score": 0.0012803155168354132,
+        "spat": 0.0,
+        "temp": 0.0025606310336708264
+      },
+      {
+        "idx_in_fk": 1246,
+        "file_name": "videos/fake/Sora/madi7777_253431818%2Fmd.mp4",
+        "model": "Sora",
+        "sim": 0.4512484669685364,
+        "score": 0.020632210972451142,
+        "spat": 0.02757829055804097,
+        "temp": 0.013686131386861315
+      },
+      {
+        "idx_in_fk": 2000,
+        "file_name": "videos/fake/VEO3/2acd8dc2-66e9-5fe5-ad9c-1145a6cf6fdc.mp4",
+        "model": "VEO3",
+        "sim": 0.44474631547927856,
+        "score": 0.02542971509300683,
+        "spat": 0.015599246526960207,
+        "temp": 0.03526018365905345
+      },
+      {
+        "idx_in_fk": 2748,
+        "file_name": "videos/fake/VEO3/881a7b82-cad8-5226-888b-e8a68aad6cac.mp4",
+        "model": "VEO3",
+        "sim": 0.4373002052307129,
+        "score": 0.002133859194725689,
+        "spat": 0.0021191429244172355,
+        "temp": 0.0021485754650341416
+      },
+      {
+        "idx_in_fk": 2219,
+        "file_name": "videos/fake/VEO3/da735388-71a5-5a54-bfcc-6787070ecf42.mp4",
+        "model": "VEO3",
+        "sim": 0.4342503845691681,
+        "score": 0.008638450671061925,
+        "spat": 0.0048563692017894984,
+        "temp": 0.012420532140334353
+      }
+    ]
+  },
+  "endoscopy_ai_availability_note": "0 clips in ComGenVid (max DINOv3 cosine sim = 0.465) and 0 genuine clinical endoscopy clips in VideoFeedback (24,373 prompts); public HF EndoGen repos contain real HyperKvasir training frames rather than generated clinical videos.",
+  "comgenvid_audited_matched_ai": {
+    "underwater_vs_cgv_audited_uw": {
+      "kept_candidate_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        11,
+        12,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        23,
+        24,
+        26,
+        28,
+        29
+      ],
+      "n_real": 128,
+      "n_ai_audited": 22,
+      "ai_models": {
+        "VEO3": 19,
+        "Sora": 3
+      },
+      "real_median": 0.09800300211914292,
+      "ai_median": 0.05163203437720744,
+      "real_fpr_lt_00903_pct": 47.65625,
+      "real_fpr_at_10pct_msvd_pct": 14.84375,
+      "ai_fnr_ge_00903_pct": 36.36363636363637,
+      "ai_fnr_at_10pct_msvd_pct": 54.54545454545454,
+      "auc_total": 0.7144886363636364,
+      "auc_total_ci95": [
+        0.5891246448863636,
+        0.8267134232954546
+      ],
+      "auc_spatial": 0.6084872159090908,
+      "auc_spatial_ci95": [
+        0.4774458451704545,
+        0.7322487571022727
+      ],
+      "auc_temporal": 0.7024147727272727,
+      "auc_temporal_ci95": [
+        0.5724254261363636,
+        0.8256569602272726
+      ]
+    },
+    "water_refl_vs_cgv_audited_wr": {
+      "kept_candidate_indices": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        16,
+        17,
+        19
+      ],
+      "n_real": 45,
+      "n_ai_audited": 13,
+      "ai_models": {
+        "Sora": 9,
+        "VEO3": 4
+      },
+      "real_median": 0.039866376265599246,
+      "ai_median": 0.005651047798445962,
+      "real_fpr_lt_00903_pct": 84.44444444444444,
+      "real_fpr_at_10pct_msvd_pct": 46.666666666666664,
+      "ai_fnr_ge_00903_pct": 7.6923076923076925,
+      "ai_fnr_at_10pct_msvd_pct": 15.384615384615385,
+      "auc_total": 0.7982905982905982,
+      "auc_total_ci95": [
+        0.6306837606837606,
+        0.9367521367521366
+      ],
+      "auc_spatial": 0.8102564102564103,
+      "auc_spatial_ci95": [
+        0.6905555555555556,
+        0.9162393162393162
+      ],
+      "auc_temporal": 0.7085470085470086,
+      "auc_temporal_ci95": [
+        0.5179273504273505,
+        0.8769230769230769
+      ]
+    }
+  }
+}
