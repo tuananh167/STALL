@@ -33,7 +33,27 @@
       "symmetric_auc_temporal": 0.8185999999999999,
       "asymmetric_ai_only_auc_total": 0.8658,
       "asymmetric_ai_only_auc_spatial": 0.8646999999999999,
-      "asymmetric_ai_only_auc_temporal": 0.8185999999999999
+      "asymmetric_ai_only_auc_temporal": 0.8185999999999999,
+      "symmetric_auc_ci95": [
+        0.80657,
+        0.914405
+      ],
+      "symmetric_delta_vs_clean": 0.0,
+      "symmetric_delta_ci95": [
+        0.0,
+        0.0
+      ],
+      "symmetric_p_bootstrap": 1.0,
+      "asymmetric_ai_only_auc_ci95": [
+        0.80657,
+        0.914405
+      ],
+      "asymmetric_delta_vs_clean": 0.0,
+      "asymmetric_delta_ci95": [
+        0.0,
+        0.0
+      ],
+      "asymmetric_p_bootstrap": 1.0
     },
     "h264_crf18": {
       "cosine_sim_real_vs_clean": 0.9944440607239622,
@@ -54,7 +74,27 @@
       "symmetric_auc_temporal": 0.8257,
       "asymmetric_ai_only_auc_total": 0.8654000000000001,
       "asymmetric_ai_only_auc_spatial": 0.8648,
-      "asymmetric_ai_only_auc_temporal": 0.8196
+      "asymmetric_ai_only_auc_temporal": 0.8196,
+      "symmetric_auc_ci95": [
+        0.811795,
+        0.9198149999999999
+      ],
+      "symmetric_delta_vs_clean": 0.005800000000000027,
+      "symmetric_delta_ci95": [
+        -0.006000000000000116,
+        0.019405000000000158
+      ],
+      "symmetric_p_bootstrap": 0.363,
+      "asymmetric_ai_only_auc_ci95": [
+        0.8052,
+        0.9144049999999999
+      ],
+      "asymmetric_delta_vs_clean": -0.00039999999999995595,
+      "asymmetric_delta_ci95": [
+        -0.009000000000000008,
+        0.008200000000000096
+      ],
+      "asymmetric_p_bootstrap": 0.921
     },
     "h264_crf23": {
       "cosine_sim_real_vs_clean": 0.9876903494768376,
@@ -75,7 +115,27 @@
       "symmetric_auc_temporal": 0.842,
       "asymmetric_ai_only_auc_total": 0.8707999999999999,
       "asymmetric_ai_only_auc_spatial": 0.8648,
-      "asymmetric_ai_only_auc_temporal": 0.8184
+      "asymmetric_ai_only_auc_temporal": 0.8184,
+      "symmetric_auc_ci95": [
+        0.824395,
+        0.927005
+      ],
+      "symmetric_delta_vs_clean": 0.015800000000000036,
+      "symmetric_delta_ci95": [
+        0.0009949999999998935,
+        0.03299999999999992
+      ],
+      "symmetric_p_bootstrap": 0.041,
+      "asymmetric_ai_only_auc_ci95": [
+        0.8119799999999999,
+        0.91881
+      ],
+      "asymmetric_delta_vs_clean": 0.004999999999999893,
+      "asymmetric_delta_ci95": [
+        -0.004000000000000006,
+        0.01420500000000007
+      ],
+      "asymmetric_p_bootstrap": 0.278
     },
     "h264_crf28": {
       "cosine_sim_real_vs_clean": 0.9758972173649993,
@@ -96,7 +156,27 @@
       "symmetric_auc_temporal": 0.8286000000000001,
       "asymmetric_ai_only_auc_total": 0.8586,
       "asymmetric_ai_only_auc_spatial": 0.8632000000000001,
-      "asymmetric_ai_only_auc_temporal": 0.8004
+      "asymmetric_ai_only_auc_temporal": 0.8004,
+      "symmetric_auc_ci95": [
+        0.8216,
+        0.9276049999999999
+      ],
+      "symmetric_delta_vs_clean": 0.014399999999999968,
+      "symmetric_delta_ci95": [
+        -0.00339999999999985,
+        0.03359999999999996
+      ],
+      "symmetric_p_bootstrap": 0.124,
+      "asymmetric_ai_only_auc_ci95": [
+        0.7959999999999999,
+        0.9106
+      ],
+      "asymmetric_delta_vs_clean": -0.007199999999999984,
+      "asymmetric_delta_ci95": [
+        -0.021599999999999845,
+        0.006805000000000106
+      ],
+      "asymmetric_p_bootstrap": 0.336
     },
     "h264_crf35": {
       "cosine_sim_real_vs_clean": 0.9333548699297305,
@@ -117,7 +197,27 @@
       "symmetric_auc_temporal": 0.8436000000000001,
       "asymmetric_ai_only_auc_total": 0.8502000000000001,
       "asymmetric_ai_only_auc_spatial": 0.8485000000000001,
-      "asymmetric_ai_only_auc_temporal": 0.7997000000000001
+      "asymmetric_ai_only_auc_temporal": 0.7997000000000001,
+      "symmetric_auc_ci95": [
+        0.8328,
+        0.93421
+      ],
+      "symmetric_delta_vs_clean": 0.021599999999999953,
+      "symmetric_delta_ci95": [
+        -0.0024099999999999586,
+        0.05000999999999999
+      ],
+      "symmetric_p_bootstrap": 0.089,
+      "asymmetric_ai_only_auc_ci95": [
+        0.7837900000000001,
+        0.9042
+      ],
+      "asymmetric_delta_vs_clean": -0.015599999999999947,
+      "asymmetric_delta_ci95": [
+        -0.035599999999999965,
+        0.004000000000000006
+      ],
+      "asymmetric_p_bootstrap": 0.116
     },
     "blur_sigma08": {
       "cosine_sim_real_vs_clean": 0.9954633101837342,
@@ -138,7 +238,27 @@
       "symmetric_auc_temporal": 0.8208000000000001,
       "asymmetric_ai_only_auc_total": 0.8684,
       "asymmetric_ai_only_auc_spatial": 0.8633,
-      "asymmetric_ai_only_auc_temporal": 0.8246
+      "asymmetric_ai_only_auc_temporal": 0.8246,
+      "symmetric_auc_ci95": [
+        0.803575,
+        0.9136000000000001
+      ],
+      "symmetric_delta_vs_clean": -0.0020000000000000018,
+      "symmetric_delta_ci95": [
+        -0.01119999999999988,
+        0.007000000000000006
+      ],
+      "symmetric_p_bootstrap": 0.663,
+      "asymmetric_ai_only_auc_ci95": [
+        0.81057,
+        0.917005
+      ],
+      "asymmetric_delta_vs_clean": 0.0025999999999999357,
+      "asymmetric_delta_ci95": [
+        -0.0029999999999998916,
+        0.008405000000000152
+      ],
+      "asymmetric_p_bootstrap": 0.359
     },
     "blur_sigma15": {
       "cosine_sim_real_vs_clean": 0.982595652733352,
@@ -159,7 +279,27 @@
       "symmetric_auc_temporal": 0.8269000000000001,
       "asymmetric_ai_only_auc_total": 0.8712,
       "asymmetric_ai_only_auc_spatial": 0.8605999999999999,
-      "asymmetric_ai_only_auc_temporal": 0.831
+      "asymmetric_ai_only_auc_temporal": 0.831,
+      "symmetric_auc_ci95": [
+        0.8011900000000001,
+        0.9150149999999999
+      ],
+      "symmetric_delta_vs_clean": -0.0031999999999999806,
+      "symmetric_delta_ci95": [
+        -0.02200500000000013,
+        0.01579999999999993
+      ],
+      "symmetric_p_bootstrap": 0.671,
+      "asymmetric_ai_only_auc_ci95": [
+        0.812585,
+        0.9194049999999999
+      ],
+      "asymmetric_delta_vs_clean": 0.00539999999999996,
+      "asymmetric_delta_ci95": [
+        -0.006599999999999942,
+        0.018000000000000016
+      ],
+      "asymmetric_p_bootstrap": 0.387
     },
     "downscale_05x": {
       "cosine_sim_real_vs_clean": 0.9833985735196279,
@@ -180,7 +320,27 @@
       "symmetric_auc_temporal": 0.8087000000000001,
       "asymmetric_ai_only_auc_total": 0.8636,
       "asymmetric_ai_only_auc_spatial": 0.8629,
-      "asymmetric_ai_only_auc_temporal": 0.8177000000000001
+      "asymmetric_ai_only_auc_temporal": 0.8177000000000001,
+      "symmetric_auc_ci95": [
+        0.7815949999999999,
+        0.90001
+      ],
+      "symmetric_delta_vs_clean": -0.020200000000000107,
+      "symmetric_delta_ci95": [
+        -0.040999999999999925,
+        -0.002600000000000044
+      ],
+      "symmetric_p_bootstrap": 0.025,
+      "asymmetric_ai_only_auc_ci95": [
+        0.804,
+        0.9134
+      ],
+      "asymmetric_delta_vs_clean": -0.0021999999999999797,
+      "asymmetric_delta_ci95": [
+        -0.009799999999999923,
+        0.00520500000000006
+      ],
+      "asymmetric_p_bootstrap": 0.529
     },
     "fps_reencode30": {
       "cosine_sim_real_vs_clean": 0.9868133851182125,
@@ -201,7 +361,54 @@
       "symmetric_auc_temporal": 0.8394,
       "asymmetric_ai_only_auc_total": 0.8644000000000001,
       "asymmetric_ai_only_auc_spatial": 0.8644999999999999,
-      "asymmetric_ai_only_auc_temporal": 0.8188
+      "asymmetric_ai_only_auc_temporal": 0.8188,
+      "symmetric_auc_ci95": [
+        0.8182974999999999,
+        0.92421
+      ],
+      "symmetric_delta_vs_clean": 0.010299999999999976,
+      "symmetric_delta_ci95": [
+        -0.004399999999999962,
+        0.026802500000000028
+      ],
+      "symmetric_p_bootstrap": 0.182,
+      "asymmetric_ai_only_auc_ci95": [
+        0.8038000000000001,
+        0.9139999999999999
+      ],
+      "asymmetric_delta_vs_clean": -0.0013999999999999568,
+      "asymmetric_delta_ci95": [
+        -0.009799999999999923,
+        0.007599999999999943
+      ],
+      "asymmetric_p_bootstrap": 0.763
     }
+  },
+  "clean_parity_by_subset": {
+    "MSVD": {
+      "n": 50,
+      "median_cosine": 0.9999996721744537,
+      "min_cosine": 0.9995547533035278,
+      "max_abs_diff": 0.10204863548278809
+    },
+    "Sora": {
+      "n": 50,
+      "median_cosine": 0.9999997019767761,
+      "min_cosine": 0.9999951124191284,
+      "max_abs_diff": 0.012296676635742188
+    },
+    "VEO3": {
+      "n": 50,
+      "median_cosine": 0.9999995231628418,
+      "min_cosine": 0.999984860420227,
+      "max_abs_diff": 0.027986347675323486
+    }
+  },
+  "clean_parity_worst_clip": {
+    "file_name": "videos/real/MSVD/q3I3R_gqy8M_73_79.mp4",
+    "source_model": "MSVD",
+    "max_abs_diff": 0.10204863548278809,
+    "mean_cosine": 0.9995547533035278,
+    "cause_note": "Windows vs Linux H.264 decoder rounding difference on legacy MSVD clip; all 8 perturbations are compared against our clean_orig."
   }
 }

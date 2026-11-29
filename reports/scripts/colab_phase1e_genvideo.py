@@ -197,8 +197,26 @@ def extract_folder_checkpointed(
     return all_embs, kept_names, all_idxs, all_fps
 
 
-def score_official_and_guard(embs: np.ndarray, params: dict, duration_sec: int, tau0: float = 1e-2) -> dict:
-    """Score Official STALL + Continuous Frozen-Frame Guard + 4D Kinematics."""
+def score_official_and_guard(
+    embs: np.ndarray,
+    params: dict,
+    duration_sec: int,
+    frame_idxs: np.ndarray | None = None,
+    fps: np.ndarray | None = None,
+    tau0: float = 1e-2,
+) -> dict:
+    """Score Official STALL + Continuous Frozen-Frame Guard + delta-t Cadence-Normalized 4D Kinematics."""
+    if len(embs) == 0:
+        empty1 = np.empty((0,), dtype=np.float64)
+        return {
+            "s_pct": empty1,
+            "t_pct": empty1,
+            "w_act": empty1,
+            "official": empty1,
+            "guard": empty1,
+            "kmat": np.empty((0, 4), dtype=np.float64),
+        }
+
     W_s = params["W_spat"].astype(np.float32)
     mu_s = params["mu_spat"].astype(np.float32)
     W_t = params["W_temp"].astype(np.float32)
@@ -233,9 +251,19 @@ def score_official_and_guard(embs: np.ndarray, params: dict, duration_sec: int, 
     off_score = np.where(all_static, s_pct, 0.5 * (s_pct + t_pct))
     guard_score = (1.0 - w_act) * s_pct + w_act * 0.5 * (s_pct + t_pct)
 
-    # 4D kinematics
-    med_step = np.median(norms64, axis=1)
-    q25, q75 = np.percentile(norms64, 25, axis=1), np.percentile(norms64, 75, axis=1)
+    # Exact timestamp-delta (dt_scale) cadence normalization matching evaluate_stall_plus_k.py
+    if frame_idxs is not None and fps is not None and len(frame_idxs) == len(embs):
+        df_idxs = np.diff(np.asarray(frame_idxs, dtype=np.float64), axis=1)
+        fps_arr = np.asarray(fps, dtype=np.float64)[:, None]
+        dt_scale = (df_idxs * 8.0) / np.where(fps_arr > 0.0, fps_arr, np.nan)
+        dt_scale = np.where(np.isfinite(dt_scale) & (dt_scale > 0.0), dt_scale, 1.0)
+        norms_kin = norms64 / dt_scale
+    else:
+        norms_kin = norms64
+
+    # Unconstrained, cut-tolerant, cadence-normalized 4D kinematics
+    med_step = np.median(norms_kin, axis=1)
+    q25, q75 = np.percentile(norms_kin, 25, axis=1), np.percentile(norms_kin, 75, axis=1)
     iqr_ratio = (q75 - q25) / np.maximum(med_step, 1e-6)
     dir_cos = np.sum(u[:, 1:, :] * u[:, :-1, :], axis=-1)
     valid_p = (~zero_mask[:, 1:]) & (~zero_mask[:, :-1])
@@ -262,8 +290,51 @@ def score_official_and_guard(embs: np.ndarray, params: dict, duration_sec: int, 
     }
 
 
-def evaluate_suite(real_d: dict, fake_dict: dict[str, dict], beta: float = 0.15) -> dict:
-    # Fit 5-fold symmetric OOF 4D Gaussian on MSR-VTT real
+def score_pretrained_fits(fits_json: list[dict], kmat: np.ndarray) -> np.ndarray:
+    """Score kmat through an ensemble of pre-fitted 5-fold 4D Gaussian models (100% blind)."""
+    if len(kmat) == 0:
+        return np.empty((0,), dtype=np.float64)
+    parts = []
+    for f in fits_json:
+        mu = np.asarray(f["mu"], dtype=np.float64)
+        inv_cov = np.asarray(f["inv_cov"], dtype=np.float64)
+        scale = float(f["oof_scale"])
+        calib = np.asarray(f["calib_sorted"], dtype=np.float64)
+        d = kmat - mu
+        d2 = np.einsum("ij,jk,ik->i", d, inv_cov, d) * scale
+        parts.append(np.searchsorted(calib, -d2, side="right") / len(calib))
+    return np.mean(parts, axis=0)
+
+
+def paired_bootstrap_delta_auc(real_a, fake_a, real_b, fake_b, B: int = 2000, seed: int = 42) -> dict:
+    y = np.r_[np.ones(len(real_a)), np.zeros(len(fake_a))]
+    auc_a = float(roc_auc_score(y, np.r_[real_a, fake_a]))
+    auc_b = float(roc_auc_score(y, np.r_[real_b, fake_b]))
+    rng = np.random.RandomState(seed)
+    nr, nf = len(real_a), len(fake_a)
+    deltas = np.empty(B, dtype=np.float64)
+    for b in range(B):
+        ir = rng.randint(0, nr, size=nr)
+        ifk = rng.randint(0, nf, size=nf)
+        deltas[b] = roc_auc_score(y, np.r_[real_b[ir], fake_b[ifk]]) - roc_auc_score(y, np.r_[real_a[ir], fake_a[ifk]])
+    p_two = float(min(1.0, 2.0 * min(np.mean(deltas <= 0), np.mean(deltas >= 0))))
+    return {
+        "auc_a": auc_a,
+        "auc_b": auc_b,
+        "delta": auc_b - auc_a,
+        "delta_ci95": [float(np.percentile(deltas, 2.5)), float(np.percentile(deltas, 97.5))],
+        "p_bootstrap": p_two,
+    }
+
+
+def evaluate_suite(
+    real_d: dict,
+    fake_dict: dict[str, dict],
+    blind_msvd_fits: list[dict] | None = None,
+    blind_vf_fits: list[dict] | None = None,
+    beta: float = 0.15,
+) -> dict:
+    # Fit 5-fold symmetric OOF 4D Gaussian on MSR-VTT real (in-corpus reference)
     kf = KFold(n_splits=5, shuffle=True, random_state=42)
     kr = real_d["kmat"]
     oof_k = np.zeros(len(kr), dtype=np.float64)
@@ -297,20 +368,28 @@ def evaluate_suite(real_d: dict, fake_dict: dict[str, dict], beta: float = 0.15)
     real_scores = {
         "Official_STALL": real_d["official"],
         "STALL_FrozenPatch_Only": real_d["guard"],
-        "TwoSided_STALL_Plus_K_beta015_MSRVTT_OOF": combine(real_d, oof_k),
     }
+    if blind_msvd_fits is not None:
+        real_scores["TwoSided_STALL_Plus_K_beta015_Blind_MSVD"] = combine(real_d, score_pretrained_fits(blind_msvd_fits, kr))
+    if blind_vf_fits is not None:
+        real_scores["TwoSided_STALL_Plus_K_beta015_Blind_VFReal"] = combine(real_d, score_pretrained_fits(blind_vf_fits, kr))
+    real_scores["TwoSided_STALL_Plus_K_beta015_MSRVTT_OOF"] = combine(real_d, oof_k)
 
     per_model = {}
     pooled_fakes = {m: [] for m in real_scores}
     for gname, fd in fake_dict.items():
         if len(fd["official"]) == 0:
             continue
-        fk_k = score_k_ens(fd["kmat"])
         f_scores = {
             "Official_STALL": fd["official"],
             "STALL_FrozenPatch_Only": fd["guard"],
-            "TwoSided_STALL_Plus_K_beta015_MSRVTT_OOF": combine(fd, fk_k),
         }
+        if blind_msvd_fits is not None:
+            f_scores["TwoSided_STALL_Plus_K_beta015_Blind_MSVD"] = combine(fd, score_pretrained_fits(blind_msvd_fits, fd["kmat"]))
+        if blind_vf_fits is not None:
+            f_scores["TwoSided_STALL_Plus_K_beta015_Blind_VFReal"] = combine(fd, score_pretrained_fits(blind_vf_fits, fd["kmat"]))
+        f_scores["TwoSided_STALL_Plus_K_beta015_MSRVTT_OOF"] = combine(fd, score_k_ens(fd["kmat"]))
+
         entry = {"N_fake": int(len(fd["official"])), "N_real": int(len(real_d["official"])), "methods": {}}
         for mname, r_sc in real_scores.items():
             f_sc = f_scores[mname]
@@ -327,8 +406,13 @@ def evaluate_suite(real_d: dict, fake_dict: dict[str, dict], beta: float = 0.15)
         per_model[gname] = entry
 
     summary = {}
+    paired_vs_official = {}
+    off_r = real_scores["Official_STALL"]
+    off_f = np.concatenate(pooled_fakes["Official_STALL"]) if pooled_fakes["Official_STALL"] else np.empty((0,))
     for mname, r_sc in real_scores.items():
-        all_f = np.concatenate(pooled_fakes[mname])
+        all_f = np.concatenate(pooled_fakes[mname]) if pooled_fakes[mname] else np.empty((0,))
+        if len(all_f) == 0:
+            continue
         tau10 = float(np.quantile(r_sc, 0.10))
         tau05 = float(np.quantile(r_sc, 0.05))
         summary[mname] = {
@@ -341,7 +425,9 @@ def evaluate_suite(real_d: dict, fake_dict: dict[str, dict], beta: float = 0.15)
             "pooled_fnr_at_5pct_fpr_pct": float(100.0 * np.mean(all_f >= tau05)),
             "macro_fnr_at_5pct_fpr_pct": float(np.mean([per_model[g]["methods"][mname]["fnr_at_5pct_fpr_pct"] for g in per_model])),
         }
-    return {"summary": summary, "per_model": per_model}
+        if mname != "Official_STALL":
+            paired_vs_official[mname] = paired_bootstrap_delta_auc(off_r, off_f, r_sc, all_f, B=2000, seed=42)
+    return {"summary": summary, "paired_bootstrap_vs_official": paired_vs_official, "per_model": per_model}
 
 
 def main() -> None:
@@ -412,29 +498,43 @@ def main() -> None:
         real_mp4s = all_real_mp4s
     print(f"Using {len(real_mp4s)} MSR-VTT real videos (sampled from {len(all_real_mp4s)})", flush=True)
 
-    real_2s_embs, _, _, _ = extract_folder_checkpointed("MSR-VTT", real_mp4s, 2, det, ckpt_dir)
-    real_1s_embs, _, _, _ = extract_folder_checkpointed("MSR-VTT", real_mp4s, 1, det, ckpt_dir)
+    real_2s_embs, _, real_2s_idxs, real_2s_fps = extract_folder_checkpointed("MSR-VTT", real_mp4s, 2, det, ckpt_dir)
+    real_1s_embs, _, real_1s_idxs, real_1s_fps = extract_folder_checkpointed("MSR-VTT", real_mp4s, 1, det, ckpt_dir)
 
     fake_2s_scored = {}
     for gname in GENVIDEO_2S_MODELS:
         gdir = fake_root / gname
         vids = sorted(gdir.rglob("*.mp4")) if gdir.exists() else []
-        embs, _, _, _ = extract_folder_checkpointed(gname, vids, 2, det, ckpt_dir)
-        fake_2s_scored[gname] = score_official_and_guard(embs, params, duration_sec=2)
+        embs, _, fidxs, fps = extract_folder_checkpointed(gname, vids, 2, det, ckpt_dir)
+        fake_2s_scored[gname] = score_official_and_guard(embs, params, duration_sec=2, frame_idxs=fidxs, fps=fps)
 
     fake_1s_scored = {}
     for gname in GENVIDEO_1S_MODELS:
         gdir = fake_root / gname
         vids = sorted(gdir.rglob("*.mp4")) if gdir.exists() else []
-        embs, _, _, _ = extract_folder_checkpointed(gname, vids, 1, det, ckpt_dir)
-        fake_1s_scored[gname] = score_official_and_guard(embs, params, duration_sec=1)
+        embs, _, fidxs, fps = extract_folder_checkpointed(gname, vids, 1, det, ckpt_dir)
+        fake_1s_scored[gname] = score_official_and_guard(embs, params, duration_sec=1, frame_idxs=fidxs, fps=fps)
 
-    print("Step 4/4: Evaluating Official STALL, FrozenPatch, and Two-Sided STALL+K on GenVideo...", flush=True)
-    real_2s_scored = score_official_and_guard(real_2s_embs, params, duration_sec=2)
-    real_1s_scored = score_official_and_guard(real_1s_embs, params, duration_sec=1)
+    print("Step 4/4: Evaluating Official STALL, FrozenPatch, Blind MSVD/VFReal STALL+K, and MSR-VTT OOF...", flush=True)
+    real_2s_scored = score_official_and_guard(real_2s_embs, params, duration_sec=2, frame_idxs=real_2s_idxs, fps=real_2s_fps)
+    real_1s_scored = score_official_and_guard(real_1s_embs, params, duration_sec=1, frame_idxs=real_1s_idxs, fps=real_1s_fps)
 
-    res_2s = evaluate_suite(real_2s_scored, fake_2s_scored, beta=0.15)
-    res_1s = evaluate_suite(real_1s_scored, fake_1s_scored, beta=0.15)
+    pretrained_path = REPO / "reports/data/kin4d_pretrained_fits.json"
+    pretrained = json.loads(pretrained_path.read_text(encoding="utf-8")) if pretrained_path.exists() else {}
+    res_2s = evaluate_suite(
+        real_2s_scored,
+        fake_2s_scored,
+        blind_msvd_fits=pretrained.get("msvd_2s"),
+        blind_vf_fits=pretrained.get("vf_real_2s"),
+        beta=0.15,
+    )
+    res_1s = evaluate_suite(
+        real_1s_scored,
+        fake_1s_scored,
+        blind_msvd_fits=pretrained.get("msvd_1s"),
+        blind_vf_fits=pretrained.get("vf_real_1s"),
+        beta=0.15,
+    )
 
     # Combined 10-generator macro AUC (8 models @ 2s + 2 models @ 1s)
     combined_macro = {}

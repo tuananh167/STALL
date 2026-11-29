@@ -333,12 +333,12 @@ def make_verification_figure(
     if n_rows == 1:
         axes = axes[None, :]
     col_titles = [
-        "Original Full Frame (Green=Inscribed, Cyan=50%)",
-        "Inscribed Tissue Crop (0% Black Border)",
-        "Fixed 50% Center Crop",
+        "Original Full Frame\n(Green=Inscribed, Cyan=50%)",
+        "Inscribed Tissue Crop\n(0% Lens Border)",
+        "Fixed 50% Center Crop\n(Strict Interior Square)",
     ]
     for j, title in enumerate(col_titles):
-        axes[0, j].set_title(title, fontsize=10, fontweight="bold", pad=6)
+        axes[0, j].set_title(title, fontsize=9.5, fontweight="bold", pad=8)
 
     for i, rec in enumerate(sample_records):
         fr = rec["mid_frame_bgr"].copy()
