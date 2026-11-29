@@ -34,16 +34,16 @@ Moderate headline ROC AUC (~0.85) masks severe AI evasion across both frontier a
 | **Sora** (ComGenVid) | 1,700 | **25.8%** [23.7–27.9%] | **48.9%** [44.2–53.5%] | **65.4%** [60.5–68.3%] | **0.840** (0.816 / 0.816) |
 | **VEO3** (ComGenVid) | 1,700 | **20.5%** [18.7–22.5%] | **41.6%** [36.9–46.2%] | **59.5%** [53.9–63.6%] | **0.865** (0.863 / 0.825) |
 | **Pooled Sora + VEO3** | **3,400** | **23.1%** [21.8–24.6%] | **45.2%** [40.9–49.4%] | **62.4%** [57.7–65.6%] | **0.852** (0.840 / 0.820) |
-| ZeroScope-576w (VF) | 2,022 | 25.4% [23.5–27.3%] | **67.7%** [65.6–69.7%] | **81.8%** [80.1–83.5%] | 0.787 (0.679 / 0.839) |
-| Pika (VF) | 1,906 | **26.8%** [24.9–28.8%] | **58.7%** [56.5–60.9%] | **71.6%** [69.5–73.5%] | 0.798 (0.786 / 0.769) |
-| ModelScope (VF) | 3,772 | 20.8% [19.5–22.1%] | 56.0% [54.5–57.6%] | 72.0% [70.6–73.4%] | 0.822 (0.740 / 0.844) |
-| LaVie-base (VF) | 2,789 | 20.4% [18.9–21.9%] | 54.6% [52.7–56.4%] | 69.6% [67.9–71.3%] | 0.823 (0.773 / 0.822) |
-| AnimateDiff (VF) | 992 | 16.8% [14.6–19.3%] | 48.6% [45.5–51.7%] | 65.1% [62.1–68.0%] | 0.846 (0.828 / 0.818) |
-| SoRA-Clip (VF) | 898 | 20.6% [18.1–23.4%] | 48.6% [45.3–51.8%] | 60.6% [57.3–63.7%] | 0.831 (0.805 / 0.818) |
-| Text2Video-Zero (VF) | 4,519 | 18.9% [17.8–20.0%] | 48.0% [46.5–49.4%] | 62.6% [61.2–64.0%] | 0.836 (0.755 / 0.860) |
-| LVDM (VF) | 2,973 | 8.7% [7.7–9.7%] | 46.6% [44.8–48.4%] | 68.2% [66.5–69.8%] | 0.875 (0.822 / 0.867) |
-| Fast-SVD (VF) | 959 | 10.5% [8.7–12.6%] | 34.3% [31.4–37.4%] | 54.5% [51.4–57.7%] | 0.884 (0.858 / 0.865) |
-| VideoCrafter2 (VF) | 3,543 | 3.6% [3.1–4.3%] | 20.5% [19.2–21.9%] | 34.7% [33.2–36.3%] | 0.937 (0.882 / 0.934) |
+| ZeroScope-576w (VF) | 2,022 | 25.4% [23.5–27.3%] | **67.7%** [63.3–70.6%] | **81.8%** [79.2–85.4%] | 0.787 (0.679 / 0.839) |
+| Pika (VF) | 1,906 | **26.8%** [24.9–28.8%] | **58.7%** [55.0–61.3%] | **71.6%** [68.4–75.2%] | 0.798 (0.786 / 0.769) |
+| ModelScope (VF) | 3,772 | 20.8% [19.5–22.1%] | 56.0% [52.5–58.6%] | 72.0% [69.0–75.0%] | 0.822 (0.740 / 0.844) |
+| LaVie-base (VF) | 2,789 | 20.4% [18.9–21.9%] | 54.6% [51.0–57.0%] | 69.6% [66.5–72.9%] | 0.823 (0.773 / 0.822) |
+| AnimateDiff (VF) | 992 | 16.8% [14.6–19.3%] | 48.6% [44.3–52.3%] | 65.1% [60.9–69.5%] | 0.846 (0.828 / 0.818) |
+| SoRA-Clip (VF) | 898 | 20.6% [18.1–23.4%] | 48.6% [44.3–52.7%] | 60.6% [56.3–64.5%] | 0.831 (0.805 / 0.818) |
+| Text2Video-Zero (VF) | 4,519 | 18.9% [17.8–20.0%] | 48.0% [44.7–50.3%] | 62.6% [59.6–65.7%] | 0.836 (0.755 / 0.860) |
+| LVDM (VF) | 2,973 | 8.7% [7.7–9.7%] | 46.6% [42.3–49.5%] | 68.2% [64.1–72.4%] | 0.875 (0.822 / 0.867) |
+| Fast-SVD (VF) | 959 | 10.5% [8.7–12.6%] | 34.3% [30.2–38.6%] | 54.5% [49.7–59.1%] | 0.884 (0.858 / 0.865) |
+| VideoCrafter2 (VF) | 3,543 | 3.6% [3.1–4.3%] | 20.5% [18.0–22.6%] | 34.7% [31.4–38.0%] | 0.937 (0.882 / 0.934) |
 | **Pooled VideoFeedback (10)** | **24,373** | **16.7%** [16.2–17.2%] | **47.8%** [44.7–49.8%] | **63.5%** [60.8–66.4%] | **0.847** (0.786 / 0.853) |
 
 *(Fixed-FPR 95% CIs above use stratified two-sample bootstrap `B = 2,000, seed = 42` jointly resampling real quantile thresholds and fake scores; equal-weighted 10-generator VideoFeedback macro-AUC = **0.8440**, macro-FNR@10% = **48.4%**.)*
@@ -116,7 +116,7 @@ Contrary to intuition, top missed AI clips (≥ 0.240, n = 218) are *not* static
 | **Type C1: Strong Dual Pass** | 157 | **0.930 / 1.083** | 0.740 / **1.322** | 3.73 | −0.245 |
 
 **Crucial residual clues discarded by STALL (Figure 3b):** Because STALL L2-normalizes consecutive frame differences and examines only 2-frame jumps, it throws away four simple kinematic features that still separate already-missed AI clips from MSVD real video:
-- On **missed VEO3 (≥ 0.090, n = 349):** **path smoothness** reaches **ROC AUC = 0.688** (p = 1.74 × 10⁻²⁸; **0.640** even on ≥ 0.240), **motion speed** reaches **0.674** (p = 1.26 × 10⁻²⁴; 0.587 on ≥ 0.240), and **scene variety** reaches **0.644** (p = 2.39 × 10⁻¹⁷).
+- On **missed VEO3 (≥ 0.090, n = 349):** **path smoothness** reaches **ROC AUC = 0.688** (p = 1.62 × 10⁻²⁸; **0.640** even on ≥ 0.240), **motion speed** reaches **0.674** (p = 1.26 × 10⁻²⁴; 0.587 on ≥ 0.240), and **scene variety** reaches **0.644** (p = 2.39 × 10⁻¹⁷).
 - On **missed Sora (≥ 0.090, n = 438):** **pacing regularity** (step variation CV = 0.216 vs. MSVD 0.252) reaches **ROC AUC = 0.599** (p = 1.63 × 10⁻¹⁰), rising to **0.615** (p = 1.89 × 10⁻⁵) on top missed Sora clips (≥ 0.240).
 
 ![Figure 3: Six-band mimicry of top missed AI clips and discarded motion clues that still catch them](reports/figures/branch2_fig3_spectral_and_kinematic_signatures.png)
@@ -130,7 +130,7 @@ Recalibrating STALL on the first and second 1-second halves ([0:8] and [8:16]) o
 
 ### 5.2 Spectral Duality (3.13% vs. 498.8×) and White-Box Fake-Only Embedding Bound vs. Symmetric Detector Damping
 
-Decomposing ridge-subtracted eigenvalues $\lambda_k^{\text{raw}} = \max(1 / \|W_{:,k}\|_2^2 - 10^{-5},\, 0)$ in `float64` directly from VATEX's whitening matrices (keeping $1/(\lambda_k^{\text{raw}} + 10^{-5})$ as the effective whitening weight, Figure 4a) proves extreme spectral skew: in $W_{\text{spat}}$, the 64 broadest directions (PC 1–64) hold **41.52%** of raw DINOv3 variance (1.0× weight), whereas the 256 quietest directions (PC 769–1024) hold just **3.13%** (`3.127%`) of variance yet receive **498.8×** relative weight amplification (in $W_{\text{temp}}$, PC 769–1023 holds **6.45%** after subtracting the $10^{-5}$ ridge at **17.5×** boost).
+Decomposing ridge-subtracted eigenvalues $\lambda_k^{\text{raw}} = \max(1 / \|W_{:,k}\|_2^2 - 10^{-5},\, 0)$ in `float64` directly from VATEX's whitening matrices (keeping $1/(\lambda_k^{\text{raw}} + 10^{-5})$ as the effective whitening weight, Figure 4a) proves extreme spectral skew: in $W_{\text{spat}}$, the 64 broadest directions (PC 1–64) hold **41.51%** of raw DINOv3 variance (1.0× weight), whereas the 256 quietest directions (PC 769–1024) hold just **3.13%** (`3.127%`) of variance yet receive **498.8×** relative weight amplification (in $W_{\text{temp}}$, PC 769–1023 holds **6.45%** after subtracting the $10^{-5}$ ridge at **17.5×** boost).
 
 To quantify a **theoretical white-box embedding-space upper bound** (note: this asymmetric intervention projects *only* fake embeddings and is not verified for uint8 RGB + H.264 pixel-space realizability), damping tail directions toward the VATEX mean via $x' = x - (1 - \alpha)(x - \mu_{\text{spat}}) V_{\text{tail}} V_{\text{tail}}^\top$ across all **3,400 Sora and VEO3 clips** collapses separation sharply (Figure 4b); by contrast, **symmetric detector-side ridge damping** applied identically to real and fake clips (`ShrinkPct/ShrinkLog 2e−2, 1e−3` in the main report) reduces ComGenVid ROC AUC by only **−0.0188** (`0.8525 → 0.8337`):
 
@@ -154,8 +154,8 @@ Branch 2 establishes that STALL misses **45%–64%** of AI videos at realistic 5
 
 | Failure Branch | Core Quantitative Outcome | Shared White-Box Mechanism | Design Lesson Verified in Main Report |
 | :--- | :--- | :--- | :--- |
-| **Branch 1 (Real → AI)** (453 audited real clips) | Endoscopy **100.0%**, Water Reflections **84.4%**, Underwater **47.7%** false alarms (pooled AUC **0.532**, F = 37.08, p < 10⁻¹⁶) | Non-VATEX optics spike the 3.13% tail (PC 769–1024 = 2.39–2.92, ρ = −0.974); every single PCA band stays ≤ 0.504 AUC | Pure eigenvalue shrinkage (ShrinkLog) fails because optical shift spans all bands; requires orthogonal non-tail signals and multi-domain calibration |
-| **Branch 2 (AI → Real)** (27,773 AI clips, 12 models) | At 10% FPR: **48.9%** Sora, **41.6%** VEO3, **47.8%** VideoFeedback missed (**62.4%** frontier missed at 5%); **47.6%** missed VEO3 is Type A | 0.5(S+T) enables motion masking (AND hits Pareto Trap); halving PC 769–1024 (99.0% match) lifts misses to **77.4%**; L2 scaling erases motion clues (0.60–0.69 AUC) | Adding a **two-sided 4D real-only kinematic density + frozen-frame guard (STALL+K)** captures both smooth modern AI and flickery 2023 AI while aiding optical real domains |
+| **Branch 1 (Real → AI)** (453 audited real clips) | Endoscopy **100.0%**, Water Reflections **84.4%**, Underwater **47.7%** false alarms (pooled AUC **0.532**, CR1 F = 72.86, p < 10⁻¹⁶) | Non-VATEX optics invert mid-spectrum bands (PC 129–512 AUC 0.256–0.382) alongside tail-magnitude inflation (PC 769–1024 = 2.39–2.92, ρ = −0.974, AUC 0.504); every single PCA band stays ≤ 0.504 AUC | Pure eigenvalue shrinkage (ShrinkLog) fails because optical shift spans all bands; requires orthogonal non-tail signals and multi-domain calibration |
+| **Branch 2 (AI → Real)** (27,773 AI clips, 12 models) | At 10% FPR: **48.9%** Sora, **41.6%** VEO3, **47.8%** VideoFeedback missed (**62.4%** frontier missed at 5%); **47.6%** missed VEO3 is Type A | 0.5(S+T) enables motion masking (AND hits Pareto Trap); halving PC 769–1024 (99.0% match) lifts misses to **77.4%**; L2 scaling erases motion clues (0.60–0.69 AUC) | A **continuous frozen-frame guard (`STALL_FrozenPatch_Only`)** closes frozen/δ-drift exploits with zero clean loss; adding a **two-sided 4D real-only kinematic density (STALL+K, β = 0.15)** aids optical real domains, VEO3, and extreme smooth/flickery models (Pika, Text2Video-Zero) while regressing on 8 of 10 blind VideoFeedback generators (pooled 0.8470 → 0.8268) |
 
 ## 7. References and Companion Reports
 
