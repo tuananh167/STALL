@@ -570,7 +570,8 @@
         "mwu_p": 7.77830357271732e-65,
         "cliffs_delta": -0.9204029813280813,
         "fisher_youden_p": 1.7328382402800497e-76,
-        "odds_ratio": Infinity
+        "odds_ratio": null,
+        "odds_ratio_is_infinite": true
       }
     },
     "Pooled_3_Optical": {
