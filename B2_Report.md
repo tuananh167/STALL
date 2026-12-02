@@ -26,7 +26,9 @@ Branch 2 evaluates **34,790 AI videos across 22 generator subsets** against **8,
 - **Official CVPR 2026 Benchmark (GenVideo — Phase 1E):** **7,017 AI clips across all 10 official GenVideo generators** (8 2-second generators: `5,691` clips; 2 1-second generators: `1,326` clips) tested against **2,500 MSR-VTT real clips** (`AlexZigma/msr-vtt`, sampled from `2,990`, `seed = 42`), extracted with frozen DINOv3 ViT-L/16 in pure `float32` and scored with $\Delta t$ cadence normalization and `B = 2,000` paired bootstrap.
 - **Exact VATEX Recalibration:** Every counterfactual test (alternative pooling rules and 1-second vs. 2-second window slicing) was recalibrated directly on all **33,976 VATEX reference clips** stored in `precomputed/stall_params_vatex_dino_v3.npz`.
 
-## 3. Core Test Results Across 12 AI Generators (27,773 AI Clips)
+## 3. Core Test Results Across 22 AI Generator Subsets (34,790 AI Clips)
+
+### 3.1 ComGenVid & VideoFeedback (12 Generators, 27,773 AI Clips)
 
 Moderate headline ROC AUC (~0.85) masks severe AI evasion across both frontier and earlier video generators once real false alarms are held to realistic 5%–10% levels (Figure 1):
 
@@ -51,10 +53,10 @@ Moderate headline ROC AUC (~0.85) masks severe AI evasion across both frontier a
 
 Sora slips past detection significantly more often than VEO3 (Mann–Whitney U **p = 7.60 × 10⁻⁶**, Cliff's δ = +0.089), driven entirely by stronger single-frame realism (**p = 4.04 × 10⁻²⁵**, δ = +0.205) while both models perform identically on motion (**p = 0.513**, δ = +0.013). High-confidence evasion is substantial: **218 frontier clips (6.4%)** — 7.3% of Sora and 5.5% of VEO3 (plus 945 / 3.9% of VideoFeedback) — outscore the median real video in MSVD (0.240), and **21 frontier clips** (14 Sora, 7 VEO3) exceed 0.50.
 
-![Figure 1: AI miss rates across 12 generators and the false-alarm vs. miss-rate tradeoff](reports/figures/branch2_fig1_fnr_and_12generators.png)
+![Figure 1: AI miss rates across 12 ComGenVid and VideoFeedback generators and the false-alarm vs. miss-rate tradeoff](reports/figures/branch2_fig1_fnr_and_12generators.png)
 *Figure 1: (a) AI miss rates across all 12 ComGenVid/VideoFeedback generators at the 10% real false-alarm cutoff and standard 0.090 cutoff; (b) Tradeoff curve showing high low-FPR misses and why stricter AND-style score combining backfires.*
 
-### 3.1 Phase 1E: Official GenVideo Benchmark (10 Generators vs. 2,500 MSR-VTT Real)
+### 3.2 Phase 1E: Official GenVideo Benchmark (10 Generators vs. 2,500 MSR-VTT Real)
 
 Extending Branch 2 to STALL's official CVPR 2026 **GenVideo** evaluation suite (**7,017 AI clips across 10 generators vs. 2,500 MSR-VTT real clips** = **9,517 videos**) confirms that high low-FPR evasion is not an artifact of ComGenVid or VideoFeedback:
 

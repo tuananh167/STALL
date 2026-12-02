@@ -104,8 +104,8 @@ All three optical domains fall sharply below MSVD (Mann–Whitney U: Underwater 
 
 Even at the aggressive 0.090 cutoff, **218 frontier AI clips (6.4%)** — 7.3% of Sora and 5.5% of VEO3 — score higher than the median real video in MSVD (0.240), and 21 AI clips exceed 0.50. Sora slips past detection significantly more often than VEO3 (p = 7.60 × 10⁻⁶, δ = +0.089), driven entirely by more realistic single frames (p = 4.04 × 10⁻²⁵) while both models match on motion (p = 0.513) (Figure 2).
 
-![Figure 2: AI miss rates across 12 generators and the false-alarm vs. miss-rate tradeoff](reports/figures/branch2_fig1_fnr_and_12generators.png)
-*Figure 2: (a) AI miss rates across all 12 generators at the 10% real false-alarm cutoff and standard 0.090 cutoff; (b) Tradeoff curve showing severe low-FPR misses and how stricter score-combining rules (Geometric mean, Min) backfire.*
+![Figure 2: AI miss rates across 12 ComGenVid and VideoFeedback generators and the false-alarm vs. miss-rate tradeoff](reports/figures/branch2_fig1_fnr_and_12generators.png)
+*Figure 2: (a) AI miss rates across all 12 ComGenVid and VideoFeedback generators at the 10% real false-alarm cutoff and standard 0.090 cutoff; (b) Tradeoff curve showing severe low-FPR misses and how stricter score-combining rules (Geometric mean, Min) backfire.*
 
 ## 4. Deep Analysis of Test Results
 
@@ -183,7 +183,7 @@ Synthesizing our test results with STALL's exact mathematics (`src/stall.py`, `s
 
 ### 6.1 Two Valuable Negative Findings: Why Spectral Shrinkage and One-Sided Motion Rules Fail
 
-Guided by our proof in Section 5, we first evaluated two tempting fixes across all 34,004 videos — and both produced instructive negative results that directly shaped our final design:
+Guided by our proof in Section 5, we first evaluated two tempting fixes across all 34,004 ComGenVid, VideoFeedback, and Branch 1 videos (prior to our Phase 1E Official GenVideo holdout) — and both produced instructive negative results that directly shaped our final design:
 
 - **Negative Finding A — Controlled `ShrinkLog` / `ShrinkPct` failure (why smoothing eigenvalues cannot cure STALL):** Isolating pure spectral ridge shrinkage $w_k \propto \lambda_k^{\text{raw}}/(\lambda_k^{\text{raw}} + \gamma)$ on standard unit transitions $u_t$ with linear Mahalanobis energies mapped through 5-fold real percentiles and our smooth motion guard $w_{\text{act}}$ proves that spectral damping still harms **every clean benchmark**:
   1. Unshrunk top-1021 recalibration (`ShrinkLog 0, 0`) stays close to Official STALL (**0.8502** CGV, **0.8399** VF, **0.514** Optical, 1s disagreement **15.4%** at 1s-calibrated `tau10_1s`).
@@ -200,7 +200,7 @@ To eliminate hand-picked AI-era signs, $\delta$-drift step cliffs, `log1p` lower
 2. **Unconstrained, cut-tolerant, cadence-normalized 4D real-only kinematic Gaussian ($K_{\text{pct}} \in [0, 1]$):** Normalizes consecutive embedding step norms by exact frame-index timestamp deltas $\Delta t_t / 0.125$ (removing 3-vs-4 frame rounding oscillation on 29.97/30 FPS videos), replaces cut-fragile `std/mean` with robust `step_iqr_ratio = (Q75 − Q25) / max(med_step, 1e-6)`, and maps features to unconstrained marginals $k = [\log(\max(\text{med\_step}, 10^{-6})),\; \operatorname{arctanh}(\operatorname{clip}(\text{dir\_coh}, -0.999, 0.999)),\; \log(\max(\text{step\_iqr\_ratio}, 10^{-6})),\; \log(\max(\text{spread}, 10^{-6}))]$. Fits a 4×4 `float64` Gaussian via symmetric 5-fold OOF with Hotelling OOF scaling $\frac{N_{\text{tr}}(N_{\text{tr}}-p-1)}{(N_{\text{tr}}-1)(N_{\text{tr}}+1)}$ (condition number **80.0** on MSVD real, **67.4** on VF real) and scores all external/fake clips via the ensemble average of the exact same 5 fold models.
 3. **Continuous arithmetic fusion:** $S_{\text{STALL+K}}(V) = (1 - w_{\text{act}})\, S_{\text{pct}} + w_{\text{act}}\!\left[(1 - \beta)\,\tfrac{1}{2}(S_{\text{pct}} + T_{\text{pct}}) + \beta\, K_{\text{pct}}\right] \in [0, 1]$ (default $\beta = 0.15$).
 
-### 6.3 Comparative Proof Across All 34,004 Videos & All 10 Blind VideoFeedback Generators
+### 6.3 Comparative Proof Across ComGenVid, VideoFeedback, Branch 1 (34,004 Videos) & Official GenVideo (9,517 Videos)
 
 All methods were benchmarked identically with symmetric 5-fold real-only calibration and strictly real-only thresholds (`tau10`, `tau05`, `tau10_1s`; zero fake labels in calibration or thresholding) (Figure 10b):
 
@@ -233,8 +233,8 @@ Because Section 3 evaluates Branch 1 at `< 0.090` (**21.3%** MSVD FPR) and `< 0.
 
 At matched Section 3 operating points, Endoscopy false alarms remain severe (**89.3%** at matched `< 0.090` and **100.0%** at matched `< 0.164`), UCF101 doubles (**4.2% → 8.4%** at matched `< 0.090`), and at strict `10%`/`5%` MSVD FPR budgets **2 of 3 optical domains fail to improve** (Underwater and Water Reflections both regress in AUC and FPR@5%).
 
-![Figure 10: Real-camera Goldilocks motion band and four-way method comparison across 34,004 videos](reports/figures/improvement_fig10_stall_plus_k.png)
-*Figure 10: (a) Median cadence-normalized speed versus path smoothness showing all seven real domains inside one middle "Goldilocks" band missed from opposite sides by modern smooth AI and flickery 2023 AI; (b) Four-way ROC AUC comparison of Official STALL, controlled ShrinkLog, One-Sided STALL+K, and Two-Sided STALL+K across 34,004 videos and two attacks.*
+![Figure 10: Real-camera Goldilocks motion band and four-way method comparison across 34,004 ComGenVid, VideoFeedback, and Branch 1 videos](reports/figures/improvement_fig10_stall_plus_k.png)
+*Figure 10: (a) Median cadence-normalized speed versus path smoothness showing all seven real domains inside one middle "Goldilocks" band missed from opposite sides by modern smooth AI and flickery 2023 AI; (b) Four-way ROC AUC comparison of Official STALL, controlled ShrinkLog, One-Sided STALL+K, and Two-Sided STALL+K across 34,004 ComGenVid, VideoFeedback, and Branch 1 videos and two attacks.*
 
 #### Does STALL+K Help or Hurt Older Flickering Generators on Blind VideoFeedback? (All 10 Models)
 
@@ -252,6 +252,9 @@ Disaggregating all **24,373 AI clips across 10 unseen VideoFeedback generators**
 | VideoCrafter2 (3,543 — Smooth) | 1.74 / −0.22 (0.36) | 0.937 · 20.5% | **0.944 (+0.006)** | 0.902 (**−0.035**) · 35.8% | 0.684 |
 | AnimateDiff (992 — Middle) | 2.68 / −0.25 (0.27) | 0.846 · 48.6% | 0.836 (−0.010) | 0.809 (**−0.037**) · 64.0% | 0.563 |
 | LVDM (2,973 — Flickery) | 5.20 / −0.36 (0.27) | 0.875 · 46.6% | 0.700 (**−0.175**) | 0.818 (**−0.057**) · 73.3% | 0.511 |
+
+![Figure 11: Per-generator blind VideoFeedback audit and quantified static-real false-alarm risk](reports/figures/improvement_fig11_vf_and_static_risk.png)
+*Figure 11: (a) Blind VideoFeedback AUC change across all 10 generators (24,373 AI clips), showing One-Sided's severe crashes on flickery 2023 models versus True Two-Sided's gains on Pika and Text2Video-Zero alongside honest dips on the other eight models; (b) Quantified false-alarm risk on slow, tripod-simulated, and exact-freeze genuine real videos (detailed in Section 6.4).*
 
 #### Phase 1E: Official GenVideo Benchmark (10 Unseen Generators vs. 2,500 MSR-VTT Real, N = 9,517)
 
@@ -289,9 +292,6 @@ To prevent overclaiming, we disclose five concrete methodological tradeoffs and 
    - On **synthetic exact-freeze genuine real frames** (16× identical real frame), relative to the **Official STALL baseline** (`0.0%` FPR due to +∞ clamping), `RealFreeze` FPR@10% rises from **0.0% → 29.9%** (`STALL_FrozenPatch_Only`) and **50.9%** (`TwoSided β = 0.15`) — well below the analytical **100.0%** FPR of hard zero-clamping — while `Frz` (AI) vs. `RealFreeze` (Real) ROC AUC remains **0.814 → 0.814** (matching spatial-only AUC, versus an analytical **0.500** under hard zero-clamping).
    - On **slowest 10% / 5% of natural real clips**, false alarms at the 10% overall real cutoff still rise under `TwoSided β = 0.15` from **14.7% / 18.8% → 27.6% / 34.1%** in MSVD and **17.9% → 40.2%** in VideoFeedback Real (slowest 5%: **49.5%**), and on **synthetic tripod real clips** (30% / 15% speed) from **10.7% / 11.0% → 23.9% / 29.3%**.
 5. **Short-window variance (at 1s real-only `tau10_1s`):** 1-second half-window disagreement rises from **15.9%** (Official STALL) to **24.0%** at β = 0.15 (**24.5%** at β = 0.20) because estimating 4D kinematic covariance over 7 transitions increases variance (whereas `STALL_FrozenPatch_Only` holds **15.8%** and `ShrinkLog 2e−2, 1e−3` holds **13.7%**).
-
-![Figure 11: Per-generator blind VideoFeedback audit and quantified static-real false-alarm risk](reports/figures/improvement_fig11_vf_and_static_risk.png)
-*Figure 11: (a) Blind VideoFeedback AUC change across all 10 generators (24,373 AI clips), showing One-Sided's severe crashes on flickery 2023 models versus True Two-Sided's gains on Pika and Text2Video-Zero alongside honest dips on the other eight models; (b) Quantified false-alarm risk on slow, tripod-simulated, and exact-freeze genuine real videos.*
 
 ## 7. Conclusion
 

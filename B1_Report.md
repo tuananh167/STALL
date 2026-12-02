@@ -67,7 +67,7 @@ Splitting STALL's combined score 0.5 × (Frame + Motion) into its two branches r
 
 ### 4.2 Confound Controls: Ruling Out Resolution and Lighting Differences
 
-To verify that optical false alarms are not artifacts of higher resolution (relative to 320×240 UCF101) or dim scenes, we ran strict stratified controls and nested regression across all 453 clips (Figure 4a):
+To verify that optical false alarms are not artifacts of higher resolution (relative to 320×240 UCF101) or dim scenes, we ran strict stratified controls and nested regression across all 453 clips (Figure 5a):
 
 | Real Video Domain | Fixed HD Resolution (≥ 720p): n · FPR (< 0.090) · Tail PC | Fixed Bright Scenes (Luma ≥ 90): n · Median Luma · FPR (< 0.090) · Tail PC |
 | :--- | :---: | :---: |
@@ -119,10 +119,10 @@ Because EndoSCOP-V frames include a black circular endoscopic bezel and corner g
 | UCF101 Control (119) — Square Center Crop | 0.3568 | 9.2% | 0.0% | 0.929 (0.932 / 0.897) | 1.075 | 0.0638 |
 | **UCF101 Control (119) — Fixed 50% Center Crop** | 0.2585 | **15.1%** | **2.5%** | **0.892** (0.908 / 0.850) | 1.311 | **4.25 × 10⁻¹³** |
 
-Three clean conclusions follow (Figure 5): (1) **Framing contributes materially to the spatial penalty, but does not explain Endoscopy failure:** stripping 100% of the black circular border and corner timestamps lowers `PC 769–1024` (`2.925 → 2.460 / 2.383`) and lifts Spatial AUC from severe inversion (`0.328`) up to chance (`0.482 / 0.541`), yet **94.3% / 92.6%** of pure-tissue clips still fail `< 0.090` (**77.0% / 69.7%** at 10% MSVD FPR; Total AUC **0.402 / 0.448**); (2) **Temporal collapse is 100% invariant to border removal:** Temporal AUC stays deeply inverted at **0.365 → 0.362 / 0.378** (`Temporal PC 769–1023` actually edges up from `2.349 → 2.412 / 2.410`), proving that specular coaxial illumination moving across wet mucosa drives the temporal collapse; and (3) **Field-of-view cropping alone cannot mimic Endoscopy:** applying the exact same `fixed_50pct_center_crop` to everyday UCF101 trims AUC modestly (`0.939 → 0.892`) while keeping FPR@10% at just **2.5%** (versus **69.7%–77.0%** on cropped Endoscopy). Visual inspection of Figure 5 confirms **0%** black circular bezel or green corner timestamp in the cropped panels; any non-zero residual `post-mask` (`mean 1.9%`, e.g., `10.4%` on `c1567` and `11.2%` on `e1949`) comes exclusively from dark anatomical stomach lumen touching the crop edge.
+Three clean conclusions follow (Figure 3): (1) **Framing contributes materially to the spatial penalty, but does not explain Endoscopy failure:** stripping 100% of the black circular border and corner timestamps lowers `PC 769–1024` (`2.925 → 2.460 / 2.383`) and lifts Spatial AUC from severe inversion (`0.328`) up to chance (`0.482 / 0.541`), yet **94.3% / 92.6%** of pure-tissue clips still fail `< 0.090` (**77.0% / 69.7%** at 10% MSVD FPR; Total AUC **0.402 / 0.448**); (2) **Temporal collapse is 100% invariant to border removal:** Temporal AUC stays deeply inverted at **0.365 → 0.362 / 0.378** (`Temporal PC 769–1023` actually edges up from `2.349 → 2.412 / 2.410`), proving that specular coaxial illumination moving across wet mucosa drives the temporal collapse; and (3) **Field-of-view cropping alone cannot mimic Endoscopy:** applying the exact same `fixed_50pct_center_crop` to everyday UCF101 trims AUC modestly (`0.939 → 0.892`) while keeping FPR@10% at just **2.5%** (versus **69.7%–77.0%** on cropped Endoscopy). Visual inspection of Figure 3 confirms **0%** black circular bezel or green corner timestamp in the cropped panels; any non-zero residual `post-mask` (`mean 1.9%`, e.g., `10.4%` on `c1567` and `11.2%` on `e1949`) comes exclusively from dark anatomical stomach lumen touching the crop edge.
 
-![Figure 5: Visual verification of Endoscopy interior center-crop and border-mask ablation](reports/figures/phase1_endoscopy_crop_verification.png)
-*Figure 5: Visual verification across six EndoSCOP-V clips comparing uncropped frames (with circular black bezel and corner timestamps), Euclidean distance-transform inscribed tissue crops, and fixed 50% center crops. Cropped views contain 0% lens border; residual `post-mask` readings (e.g., `10.4%` on `c1567`, `11.2%` on `e1949`) reflect dark anatomical lumen touching the crop boundary.*
+![Figure 3: Visual verification of Endoscopy interior center-crop and border-mask ablation](reports/figures/phase1_endoscopy_crop_verification.png)
+*Figure 3: Visual verification across six EndoSCOP-V clips comparing uncropped frames (with circular black bezel and corner timestamps), Euclidean distance-transform inscribed tissue crops, and fixed 50% center crops. Cropped views contain 0% lens border; residual `post-mask` readings (e.g., `10.4%` on `c1567`, `11.2%` on `e1949`) reflect dark anatomical lumen touching the crop boundary.*
 
 ### 4.5 Phase 1C: Matched Optical AI Controls (Global-Threshold Calibration Collapse vs. Within-Domain Ranking)
 
@@ -145,7 +145,7 @@ STALL projects each frame vector $x_t \in \mathbb{R}^{1024}$ and unit-scaled dif
 
 $$-\log p(y) \propto \sum_{k=1}^{D} y_k^2, \quad \mathbb{E}_{\text{VATEX}}[y_k^2] = 1.0,$$
 
-decomposing average squared energy across six ordered principal-component bands (broad layout PC 1–64 down to tiniest micro-details PC 769–1024) explains every Branch 1 result quantitatively (Figure 3):
+decomposing average squared energy across six ordered principal-component bands (broad layout PC 1–64 down to tiniest micro-details PC 769–1024) explains every Branch 1 result quantitatively (Figure 4):
 
 | Video Domain | Spatial PC 1–64 | Spatial PC 513–768 | **Spatial PC 769–1024** | Temporal PC 1–64 | **Temporal PC 769–1023** |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -158,12 +158,12 @@ decomposing average squared energy across six ordered principal-component bands 
 | Sora AI (ComGenVid) | 0.575 | 2.191 | **2.645** | 0.479 | **2.215** |
 | VEO3 AI (ComGenVid) | 0.568 | 2.430 | **3.092** | 0.466 | **2.209** |
 
-![Figure 3: Deviation profiles across six feature bands for real domains versus Sora and VEO3](reports/figures/branch1_fig3_6band_pca_profiles.png)
-*Figure 3: Average squared whitened energy (1.0 = typical VATEX real video) across six PCA feature bands for single frames (left) and frame-to-frame motion (right).*
+![Figure 4: Deviation profiles across six feature bands for real domains versus Sora and VEO3](reports/figures/branch1_fig3_6band_pca_profiles.png)
+*Figure 4: Average squared whitened energy (1.0 = typical VATEX real video) across six PCA feature bands for single frames (left) and frame-to-frame motion (right).*
 
 Three mathematical proofs follow directly from this decomposition:
 
-1. **Within-real magnitude dominance vs. mid-spectrum Real<AI inversion (Figure 4b):** Across all 453 audited real clips, energy in the finest 256 frame directions (PC 769–1024) dominates within-real Mahalanobis magnitude (**Spearman ρ = −0.9744, p = 2.66 × 10⁻²⁹⁴** spatially; **ρ = −0.9443, p = 9.60 × 10⁻²²⁰** temporally). However, because PC 769–1024 rises similarly in both optical real clips and AI clips, `PC 769–1024` alone yields **ROC AUC = 0.504** on Pooled Optical vs. AI (zero Real<AI inversion); the actual Real<AI spatial inversion (**Full Spatial AUC = 0.424**) is driven by mid-spectrum bands **PC 129–512** (`PC 129–256` AUC = **0.256**, `PC 257–512` AUC = **0.382**).
+1. **Within-real magnitude dominance vs. mid-spectrum Real<AI inversion (Figure 5b):** Across all 453 audited real clips, energy in the finest 256 frame directions (PC 769–1024) dominates within-real Mahalanobis magnitude (**Spearman ρ = −0.9744, p = 2.66 × 10⁻²⁹⁴** spatially; **ρ = −0.9443, p = 9.60 × 10⁻²²⁰** temporally). However, because PC 769–1024 rises similarly in both optical real clips and AI clips, `PC 769–1024` alone yields **ROC AUC = 0.504** on Pooled Optical vs. AI (zero Real<AI inversion); the actual Real<AI spatial inversion (**Full Spatial AUC = 0.424**) is driven by mid-spectrum bands **PC 129–512** (`PC 129–256` AUC = **0.256**, `PC 257–512` AUC = **0.382**).
 2. **Exact physical match to branch inversions:** Underwater spikes in Spatial PC 769–1024 (**2.571**, near Sora's 2.645) and mid-spectrum bands while Temporal PC 769–1023 (**1.430**) matches MSVD (**1.440**); Endoscopy surpasses Sora spatially (**2.925 > 2.645**) and surpasses *both* Sora and VEO3 temporally (**2.349 > 2.215 / 2.209**).
 3. **Why reweighting VATEX PCA bands cannot fix optical false alarms:** Evaluating single-band ROC AUC against the 3,400 Sora and VEO3 clips shows Real<AI inversion concentrated in mid-spectrum bands `PC 129–512` and no single band exceeding chance (`0.504`) on pooled optical video:
 
@@ -176,8 +176,8 @@ Three mathematical proofs follow directly from this decomposition:
 
 Because no individual PCA band exceeds **0.504** on Pooled Optical, STALL is fundamentally acting as an **out-of-distribution detector relative to YouTube action clips (VATEX)** rather than an intrinsic detector of generative synthesis artifacts.
 
-![Figure 4: Confound checks for brightness and HD resolution plus tail-score correlation](reports/figures/branch1_fig4_confound_controls.png)
-*Figure 4: (a) Real false-alarm rates persist cleanly within bright (luma ≥ 90) and HD (≥ 720p) subsets; (b) Near-deterministic rank correlation (ρ = −0.974) between the finest 256 frame details and STALL's single-frame score across all 453 audited real clips.*
+![Figure 5: Confound checks for brightness and HD resolution plus tail-score correlation](reports/figures/branch1_fig4_confound_controls.png)
+*Figure 5: (a) Real false-alarm rates persist cleanly within bright (luma ≥ 90) and HD (≥ 720p) subsets; (b) Near-deterministic rank correlation (ρ = −0.974) between the finest 256 frame details and STALL's single-frame score across all 453 audited real clips.*
 
 ## 6. Conclusion
 
