@@ -203,7 +203,10 @@ Data/drone_preview_5s.mp4
 /delta-highest-*
 .opencode
 
+*.pdf
+/cache/raw_phase1/
 /Sample RP/
 /reports/
+/Summary/
 /blind_dossier.md
 /audit_report.md/
