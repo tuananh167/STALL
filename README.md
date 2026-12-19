@@ -1,3 +1,41 @@
+## Balanced DFD
+
+Nhánh thử nghiệm này bổ sung Balanced DFD, không thay đổi baseline STALL.
+Với NumPy và SciPy, có thể chấm một cửa sổ DINOv3 ViT-L/16 mà không cần GPU:
+
+```bash
+python src/frozen_readout.py precomputed/Balanced.npz --embeddings window.npy
+```
+
+Đầu vào là CLS embeddings **chưa whitening**, kích thước `[8,1024]` hoặc
+`[16,1024]` ở 8 FPS. Với batch `[N,T,1024]`, chọn một cửa sổ bằng `--row`.
+Điểm `realness` dưới `threshold` được phân loại là AI. Ngưỡng theo độ dài
+nhắm đến 5% FPR trên tập calibration, không bảo đảm 5% trên miền mới.
+
+### Tái lập
+
+Dùng môi trường STALL và ba cặp cache `fullproto_<dataset>.pkl/.npy` từ
+[full_protocol_eval.py](experiments/full_protocol_eval.py) cho VideoFeedback,
+ComGenVid và GenVideo. Chỉ dùng pickle từ nguồn tin cậy.
+
+```bash
+python experiments/balanced_dfd.py --cache cache/embeddings --out rebuilt.npz
+```
+
+Ở seed 42, sau khi loại trùng và tách calibration, chuẩn hóa chung 45.617
+cửa sổ 16 frame. Trong từng benchmark, lấy trung bình nhóm 20% điểm STALL
+cao nhất trừ trung bình nhóm 20% thấp nhất. Lấy trung bình ba hướng với
+trọng số bằng nhau, không self-training. Calibration dùng 3.138 cửa sổ
+16 frame và 2.799 cửa sổ 8 frame từ video thật.
+
+**Observation:** Trên Tier 1 (1.100 KoNViD và 148 AIGVDBench), Balanced đạt
+AUROC 0.9052 so với Direct 0.8957, nhưng độ phân giải gần như tách được
+hai lớp. Trên DeepAction (post-hoc, 100 Pexels và 897 video AI, 5 generator),
+macro AUROC là 0.6658 so với Direct 0.6982. Balanced là ứng viên thử nghiệm;
+Direct vẫn là phương pháp chính theo protocol đã khóa.
+
+---
+
 <div align="center">
 
 # Training-free Detection of Generated Videos<br>via Spatial-Temporal Likelihoods
