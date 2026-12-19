@@ -1,9 +1,10 @@
 {
-  "experiment": "Phase 1B: Full Branch 1 Compression / Bitrate / Sharpness / Border-Mask OLS Controls",
-  "elapsed_sec": 502.0490508079529,
+  "experiment": "Phase 1B: Full Branch 1 Compression / Bitrate / Sharpness / Border-Mask OLS Controls (CR2 Bell-McCaffrey + WCR)",
+  "elapsed_sec": 65.35133361816406,
   "coverage": {
     "total_clips": 453,
-    "raw_16frame_probed": 377,
+    "raw_16frame_ffprobe_verified": 377,
+    "yt_dlp_imputed_clips": 74,
     "bitrate_and_codec_resolved": 451,
     "webuot_sha256_matches": "128/128",
     "youtube_ytdlp_resolved": "74/76"
@@ -11,14 +12,15 @@
   "per_category_covariates": {
     "Doi_Chung_UCF101": {
       "n_total": 119,
-      "n_raw_probed": 119,
+      "n_raw_probed_ffprobe": 119,
+      "n_ytdlp_imputed": 0,
       "n_bitrate": 119,
       "codecs": {
         "mpeg4": 119
       },
       "median_bitrate_kbps": 524.528,
       "median_bitrate_bpp": 0.27849133895131084,
-      "median_laplacian_sharpness": 503.3773046875,
+      "median_laplacian_sharpness_full": 503.3773046875,
       "median_border_mask_frac": 0.07831949869791667,
       "spearman_bitrate_bpp_vs_final": {
         "rho": -0.16204956558894745,
@@ -31,14 +33,15 @@
     },
     "Mua_Roi": {
       "n_total": 39,
-      "n_raw_probed": 5,
+      "n_raw_probed_ffprobe": 5,
+      "n_ytdlp_imputed": 34,
       "n_bitrate": 39,
       "codecs": {
         "h264": 39
       },
       "median_bitrate_kbps": 2336.93,
       "median_bitrate_bpp": 0.10528859402356575,
-      "median_laplacian_sharpness": 40.49849534439007,
+      "median_laplacian_sharpness_full": 40.49849534439007,
       "median_border_mask_frac": 0.27344051408179015,
       "spearman_bitrate_bpp_vs_final": {
         "rho": -0.18238866396761136,
@@ -51,7 +54,8 @@
     },
     "Phan_Chieu_Mat_Nuoc": {
       "n_total": 45,
-      "n_raw_probed": 3,
+      "n_raw_probed_ffprobe": 3,
+      "n_ytdlp_imputed": 40,
       "n_bitrate": 43,
       "codecs": {
         "h264": 43,
@@ -59,7 +63,7 @@
       },
       "median_bitrate_kbps": 2416.427,
       "median_bitrate_bpp": 0.09619856919126157,
-      "median_laplacian_sharpness": 426.14970413644573,
+      "median_laplacian_sharpness_full": 426.14970413644573,
       "median_border_mask_frac": 0.3935827486014661,
       "spearman_bitrate_bpp_vs_final": {
         "rho": 0.023406825732407127,
@@ -69,14 +73,15 @@
     },
     "Quang_Hoc_Duoi_Nuoc": {
       "n_total": 128,
-      "n_raw_probed": 128,
+      "n_raw_probed_ffprobe": 128,
+      "n_ytdlp_imputed": 0,
       "n_bitrate": 128,
       "codecs": {
         "h264": 128
       },
       "median_bitrate_kbps": 1898.2755,
       "median_bitrate_bpp": 0.07711852409829144,
-      "median_laplacian_sharpness": 28.80030184838506,
+      "median_laplacian_sharpness_full": 28.80030184838506,
       "median_border_mask_frac": 0.0,
       "spearman_bitrate_bpp_vs_final": {
         "rho": -0.036735231086606326,
@@ -89,28 +94,36 @@
     },
     "Quang_Hoc_Noi_Soi": {
       "n_total": 122,
-      "n_raw_probed": 122,
+      "n_raw_probed_ffprobe": 122,
+      "n_ytdlp_imputed": 0,
       "n_bitrate": 122,
       "codecs": {
         "mpeg4": 122
       },
       "median_bitrate_kbps": 8147.9835,
       "median_bitrate_bpp": 0.2326890309225374,
-      "median_laplacian_sharpness": 10.26238817660362,
+      "median_laplacian_sharpness_full": 91.66916909678532,
       "median_border_mask_frac": 0.07048988340192044,
       "spearman_bitrate_bpp_vs_final": {
         "rho": 0.19953803297651085,
         "p": 0.02756026126868519
       },
       "spearman_sharpness_vs_final": {
-        "rho": -0.25506660190432767,
-        "p": 0.004577469442922755
+        "rho": -0.10994352635071365,
+        "p": 0.22800147912438284
       }
     }
   },
   "nested_ols_models": {
     "model_0_original_5cov_all453": {
       "n": 453,
+      "n_clusters_total": 453,
+      "domain_cluster_counts": {
+        "Mua_Roi": 39,
+        "Phan_Chieu_Mat_Nuoc": 45,
+        "Quang_Hoc_Duoi_Nuoc": 128,
+        "Quang_Hoc_Noi_Soi": 122
+      },
       "domains_tested": [
         "Mua_Roi",
         "Phan_Chieu_Mat_Nuoc",
@@ -129,11 +142,23 @@
       "delta_r2_domain": 0.19934036008663059,
       "nested_F_stat": 87.03959122277719,
       "nested_F_p": 1.608410282301197e-54,
-      "cr1_F_stat": 72.85540002055717,
-      "cr1_F_p": 1.3013866890731803e-47
+      "cr2_wald_over_q": 72.15624415872182,
+      "cr2_F_stat": 69.70766124647503,
+      "cr2_df_satterthwaite": 85.4057188316879,
+      "cr2_min_coord_df": 51.72507706099361,
+      "cr2_F_p": 4.2572094398476384e-26,
+      "wcr_B": 4999,
+      "wcr_p": 0.0002
     },
     "model_A_raw377_base5cov": {
       "n": 377,
+      "n_clusters_total": 377,
+      "domain_cluster_counts": {
+        "Mua_Roi": 5,
+        "Phan_Chieu_Mat_Nuoc": 3,
+        "Quang_Hoc_Duoi_Nuoc": 128,
+        "Quang_Hoc_Noi_Soi": 122
+      },
       "domains_tested": [
         "Mua_Roi",
         "Phan_Chieu_Mat_Nuoc",
@@ -152,11 +177,23 @@
       "delta_r2_domain": 0.15801141197244473,
       "nested_F_stat": 64.86231014826457,
       "nested_F_p": 1.879932983986368e-41,
-      "cr1_F_stat": 73.55594215624626,
-      "cr1_F_p": 5.3436010351465505e-46
+      "cr2_wald_over_q": 65.01006388191807,
+      "cr2_F_stat": 48.307755420256555,
+      "cr2_df_satterthwaite": 8.676840485459035,
+      "cr2_min_coord_df": 2.6935298139074337,
+      "cr2_F_p": 6.057002285113857e-06,
+      "wcr_B": 4999,
+      "wcr_p": 0.004
     },
     "model_A_raw377_plus_bitrate_codec_sharpness": {
       "n": 377,
+      "n_clusters_total": 377,
+      "domain_cluster_counts": {
+        "Mua_Roi": 5,
+        "Phan_Chieu_Mat_Nuoc": 3,
+        "Quang_Hoc_Duoi_Nuoc": 128,
+        "Quang_Hoc_Noi_Soi": 122
+      },
       "domains_tested": [
         "Mua_Roi",
         "Phan_Chieu_Mat_Nuoc",
@@ -173,16 +210,28 @@
         "codec_is_h264",
         "laplacian_sharpness"
       ],
-      "r2_confounds_only": 0.6689006235090909,
-      "r2_confounds_plus_domain": 0.7805994971047544,
-      "delta_r2_domain": 0.11169887359566355,
-      "nested_F_stat": 46.328961707341904,
-      "nested_F_p": 1.8535431286563992e-31,
-      "cr1_F_stat": 73.86704652533138,
-      "cr1_F_p": 3.779143792912406e-46
+      "r2_confounds_only": 0.6536563574577023,
+      "r2_confounds_plus_domain": 0.7796289353038202,
+      "delta_r2_domain": 0.12597257784611782,
+      "nested_F_stat": 52.0191006010756,
+      "nested_F_p": 1.2335858684328143e-34,
+      "cr2_wald_over_q": 68.57372226919742,
+      "cr2_F_stat": 53.42619819568955,
+      "cr2_df_satterthwaite": 10.581174442058593,
+      "cr2_min_coord_df": 3.0758163874316464,
+      "cr2_F_p": 5.81260147475131e-07,
+      "wcr_B": 4999,
+      "wcr_p": 0.0174
     },
     "model_A_raw377_plus_all_incl_bordermask": {
       "n": 377,
+      "n_clusters_total": 377,
+      "domain_cluster_counts": {
+        "Mua_Roi": 5,
+        "Phan_Chieu_Mat_Nuoc": 3,
+        "Quang_Hoc_Duoi_Nuoc": 128,
+        "Quang_Hoc_Noi_Soi": 122
+      },
       "domains_tested": [
         "Mua_Roi",
         "Phan_Chieu_Mat_Nuoc",
@@ -200,16 +249,28 @@
         "laplacian_sharpness",
         "border_mask_frac_full"
       ],
-      "r2_confounds_only": 0.6700104699968328,
-      "r2_confounds_plus_domain": 0.7829922470007042,
-      "delta_r2_domain": 0.11298177700387146,
-      "nested_F_stat": 47.24760346758033,
-      "nested_F_p": 5.791575338611966e-32,
-      "cr1_F_stat": 54.876742861843624,
-      "cr1_F_p": 2.0115398819673394e-36
+      "r2_confounds_only": 0.6563027460261843,
+      "r2_confounds_plus_domain": 0.7825468501173063,
+      "delta_r2_domain": 0.12624410409112197,
+      "nested_F_stat": 52.68561275129688,
+      "nested_F_p": 5.575675004905848e-35,
+      "cr2_wald_over_q": 51.50594388135826,
+      "cr2_F_stat": 40.28471214595884,
+      "cr2_df_satterthwaite": 10.770131059375599,
+      "cr2_min_coord_df": 3.018447151803555,
+      "cr2_F_p": 2.0088058056135017e-06,
+      "wcr_B": 4999,
+      "wcr_p": 0.0214
     },
     "model_B_full_with_bitrate_codec": {
       "n": 451,
+      "n_clusters_total": 451,
+      "domain_cluster_counts": {
+        "Mua_Roi": 39,
+        "Phan_Chieu_Mat_Nuoc": 43,
+        "Quang_Hoc_Duoi_Nuoc": 128,
+        "Quang_Hoc_Noi_Soi": 122
+      },
       "domains_tested": [
         "Mua_Roi",
         "Phan_Chieu_Mat_Nuoc",
@@ -230,11 +291,22 @@
       "delta_r2_domain": 0.1885213552307129,
       "nested_F_stat": 83.68754636181706,
       "nested_F_p": 9.019822764386868e-53,
-      "cr1_F_stat": 101.966164972791,
-      "cr1_F_p": 9.703121681696977e-62
+      "cr2_wald_over_q": 99.66977966470355,
+      "cr2_F_stat": 97.27685707137536,
+      "cr2_df_satterthwaite": 121.9557089008193,
+      "cr2_min_coord_df": 77.87870029346885,
+      "cr2_F_p": 5.384991974811042e-37,
+      "wcr_B": 4999,
+      "wcr_p": 0.0002
     },
     "model_C_no_endoscopy_with_bitrate_codec": {
       "n": 329,
+      "n_clusters_total": 329,
+      "domain_cluster_counts": {
+        "Mua_Roi": 39,
+        "Phan_Chieu_Mat_Nuoc": 43,
+        "Quang_Hoc_Duoi_Nuoc": 128
+      },
       "domains_tested": [
         "Mua_Roi",
         "Phan_Chieu_Mat_Nuoc",
@@ -254,11 +326,22 @@
       "delta_r2_domain": 0.153508657570547,
       "nested_F_stat": 35.4114076217525,
       "nested_F_p": 8.997422841520868e-20,
-      "cr1_F_stat": 81.92275334083467,
-      "cr1_F_p": 1.4093849305821355e-39
+      "cr2_wald_over_q": 80.8359414832728,
+      "cr2_F_stat": 79.09817813778844,
+      "cr2_df_satterthwaite": 91.03446489802872,
+      "cr2_min_coord_df": 70.98309030872986,
+      "cr2_F_p": 2.8744804764359434e-25,
+      "wcr_B": 4999,
+      "wcr_p": 0.0002
     },
     "model_D_raw_no_endoscopy_all_covs": {
       "n": 255,
+      "n_clusters_total": 255,
+      "domain_cluster_counts": {
+        "Mua_Roi": 5,
+        "Phan_Chieu_Mat_Nuoc": 3,
+        "Quang_Hoc_Duoi_Nuoc": 128
+      },
       "domains_tested": [
         "Mua_Roi",
         "Phan_Chieu_Mat_Nuoc",
@@ -280,8 +363,42 @@
       "delta_r2_domain": 0.03292199842748644,
       "nested_F_stat": 5.605554799507861,
       "nested_F_p": 0.0009881599808094874,
-      "cr1_F_stat": 44.317807378561184,
-      "cr1_F_p": 4.5508250597942056e-23
+      "cr2_wald_over_q": 39.65959044013553,
+      "cr2_F_stat": 31.391192402074324,
+      "cr2_df_satterthwaite": 7.593053033386624,
+      "cr2_min_coord_df": 3.10224202183746,
+      "cr2_F_p": 0.00012274110511683795,
+      "wcr_B": 4999,
+      "wcr_p": 0.5796
+    },
+    "model_E_endo_ucf_paired_interior_crop": {
+      "n": 241,
+      "n_clusters_total": 241,
+      "domain_cluster_counts": {
+        "Quang_Hoc_Noi_Soi": 122
+      },
+      "domains_tested": [
+        "Quang_Hoc_Noi_Soi"
+      ],
+      "confound_predictors": [
+        "mean_luma",
+        "fps",
+        "frame_spread",
+        "bitrate_bpp_full",
+        "laplacian_sharpness_interior"
+      ],
+      "r2_confounds_only": 0.53082805070789,
+      "r2_confounds_plus_domain": 0.7750297807234251,
+      "delta_r2_domain": 0.24420173001553513,
+      "nested_F_stat": 254.00341879644188,
+      "nested_F_p": 3.234154250041458e-39,
+      "cr2_wald_over_q": 256.0715207636796,
+      "cr2_F_stat": 256.0715207636796,
+      "cr2_df_satterthwaite": 81.88611933499378,
+      "cr2_min_coord_df": 81.8861193350004,
+      "cr2_F_p": 6.250911401734015e-27,
+      "wcr_B": 4999,
+      "wcr_p": 0.0002
     }
   }
 }

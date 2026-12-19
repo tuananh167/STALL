@@ -4,8 +4,6 @@
     "cgv_balanced": 0.1637626559924652,
     "strict": 0.05
   },
-  "w_spat_condition_number": 753.2,
-  "w_temp_condition_number": 26.3,
   "section1_core": {
     "Doi_Chung_UCF101": {
       "N": 119,
@@ -563,15 +561,13 @@
         "mwu_p": 1.1572148990354612e-40,
         "cliffs_delta": -0.9953161592505855,
         "fisher_youden_p": 1.427564471100766e-63,
-        "odds_ratio": null,
-        "odds_ratio_is_infinite": true
+        "odds_ratio": Infinity
       },
       "vs_msvd": {
         "mwu_p": 7.77830357271732e-65,
         "cliffs_delta": -0.9204029813280813,
         "fisher_youden_p": 1.7328382402800497e-76,
-        "odds_ratio": null,
-        "odds_ratio_is_infinite": true
+        "odds_ratio": Infinity
       }
     },
     "Pooled_3_Optical": {

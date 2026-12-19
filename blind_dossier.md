@@ -1,77 +1,63 @@
-### 1. Core Idea, Formal Hypotheses & Scope (Max 200 words)
+# Blind Technical Dossier
 
-The manuscript examines dual-direction failure modes of the training-free video detector STALL (CVPR 2026), which maps 16-frame (2-second, 8 FPS) DINOv3 ViT-L/16 embeddings $x_t \in \mathbb{R}^{1024}$ to spatial log-likelihoods via frozen VATEX whitening $W_{\text{spat}} \in \mathbb{R}^{1024\times 1024}$ and temporal log-likelihoods via $W_{\text{temp}} \in \mathbb{R}^{1024\times 1023}$ on unit-normalized differences $u_t = (x_{t+1}-x_t)/\|x_{t+1}-x_t\|_2$, combining max-frame and min-transition VATEX percentiles as $0.5(S+T)$.
+### 1. Core Idea, Formal Hypotheses & Scope
 
-**Assumptions & Constraints:** Unmodified float32 DINOv3 ViT-L/16 features, frozen VATEX calibration (`N=33,976`), zero AI training labels for calibration, 2-second 16-frame clips.
+The manuscript audits the training-free AI video detector STALL (DINOv3 ViT-L/16 frame embeddings whitened on 33,976 VATEX real videos; spatial max-frame and temporal min-transition percentiles averaged as `0.5*(S_pct + T_pct)`) and evaluates zero-AI-label modifications.
 
-**Formal Claims Tested:**
-1. **Branch 1 (Real -> AI):** Non-VATEX optics (underwater, water reflections, endoscopy) yield elevated false-positive rates independent of resolution, luminance, or isolated transitions, whereas semantic novelty under ordinary optics (stage puppetry) does not; scores are driven by the smallest 256 VATEX eigenvalues (`PC 769-1024`, 3.13% variance, 498.8x weight).
-2. **Branch 2 (AI -> Real):** At 5%-10% real FPR, 12 AI generators incur high false-negative rates; AND-style fusion worsens low-FPR misses; damping `PC 769-1024` degrades ROC AUC; discarded unnormalized motion statistics retain separability.
-3. **Modification (`STALL+K`):** A frozen-frame guard plus a two-sided 4D real-only kinematic Gaussian density shifts optical, frontier, and attack metrics without reducing blind VideoFeedback ROC AUC.
+**Formal Hypotheses & Claims:**
+1. **Branch 1 (Real-to-AI false alarms):** Single-domain VATEX whitening amplifies the bottom 256 spatial PCA components (`3.13%` raw variance, `498.8x` effective weight), causing non-everyday real optics (Underwater, Water Reflections, Clinical Endoscopy) to suffer high false-positive rates (FPR) independent of resolution, luma, bitrate, codec, sharpness, single-step glitches, or endoscopic circular framing.
+2. **Branch 2 (AI-to-Real misses):** At 5%–10% real FPR, AI clips evade STALL at 45%–65% FNR across ComGenVid, VideoFeedback, and GenVideo; arithmetic averaging permits motion-masked evasion while stricter AND rules worsen low-FPR FNR; white-box tail damping degrades AUC in embedding space but passive pixel perturbations do not replicate that drop.
+3. **Modifications tested:** (a) continuous frozen-frame guard (`w_act`), (b) negative ablations (spectral shrinkage, 4D kinematic `STALL+K`), (c) pure-VATEX winsorized probit fusion (`STALL-Probit`), and (d) cosine-gated mean-shift-only optical banks (`Optical-MoG`).
 
-### 2. Repo Index & Execution Skeleton (Token-Saving Map)
+**Domain Constraints:** Frozen DINOv3 ViT-L/16, zero AI training labels, real-only thresholds, precomputed VATEX whitening parameters without raw VATEX frame embeddings.
 
+### 2. Repo Index & Execution Skeleton
+
+### Directory Map
+- `src/stall.py` (410 L): DINOv3 ViT-L/16 extraction, whitening log-likelihood, percentile scoring (`STALL`).
+- `src/whitening_transform.py` (137 L): `float64` symmetrized covariance eigendecomposition + `1e-5` ridge whitening.
+- `src/create_params.py` (256 L): Fits VATEX whitening parameters and calibration matrices (`stall_params_vatex_dino_v3.npz`).
+- `src/eval.py` (377 L), `src/metrics.py` (353 L), `src/dataset_utils.py` (428 L), `src/video_index.py` (339 L), `src/organize_videofeedback.py` (121 L): Dataset indexing, evaluation runner, ROC/FNR metric aggregation.
+- `reports/scripts/analyze_branch1_stats.py` (581 L): Branch 1 optical statistics, 6-band PCA, rank-OLS, Mann-Whitney U, Wilson CIs.
+- `reports/scripts/analyze_branch2_stats.py` (944 L): Branch 2 evasion archetypes, fusion rules, VATEX pooling recalibration, white-box tail damping.
+- `reports/scripts/evaluate_stall_plus_k.py` (983 L): Phase 1 benchmark for `FrozenPatch`, `ShrinkLog`/`ShrinkPct`, One/Two-Sided `STALL+K`, reverse-blind swap, static/tripod tests.
+- `reports/scripts/phase1_endoscopy_crop_ablation.py` (657 L): Phase 1A interior center-crop ablation on EndoSCOP-V (122) & UCF101 (119).
+- `reports/scripts/phase1_full_ols_covariates.py` (354 L): Phase 1B bitrate, codec, Laplacian sharpness, border-mask OLS controls (N=451/377).
+- `reports/scripts/phase1_matched_optical_ai.py` (273 L): Phase 1C matched optical AI retrieval and scoring (VideoFeedback + audited ComGenVid).
+- `reports/scripts/phase1_pixel_robustness.py` (483 L): Phase 1D 9-condition pixel-space perturbation suite (H.264 CRF 18–35, blur, 0.5x scale, 30 FPS).
+- `reports/scripts/colab_phase1e_genvideo.py` (573 L): Phase 1E 10-generator GenVideo + MSR-VTT (N=9,517) runner with `dt_scale` and blind fits.
+- `reports/scripts/phase2_prototype_screening.py` (697 L), `phase2_deep_diagnostics.py` (706 L): Phase 2 screening (M1–M5, 2A–2C).
+- `reports/scripts/phase2_probit_and_mog_eval.py` (601 L), `phase2_final_ablation_and_tests.py` (450 L): Phase 2 `STALL-Probit` & `Optical-MoG` ablations, Global Pooling baseline, forced-gate/LODO stress tests, 100 randomized trials.
+- `reports/scripts/colab_phase2_genvideo_probit.py` (173 L): Holdout script for `STALL-Probit` on saved GenVideo `.npz` checkpoints (not yet executed).
+- `reports/scripts/generate_all_figures.py` (1,020 L), `plot_phase1_summary.py` (122 L): Plot generation.
+- `STALL_Findings_Report.md`, `B1_Report.md`, `B2_Report.md`: Unified manuscript and Branch 1 / Branch 2 appendices.
+
+### Pipeline Call Flow
 ```text
-.
-├── STALL_Findings_Report.md          # Unified manuscript (Branches 1 & 2, STALL+K comparative audit)
-├── B1_Report.md                      # Branch 1 appendix (Real -> AI optical false-positive study)
-├── B2_Report.md                      # Branch 2 appendix (AI -> Real evasion & spectral fragility study)
-├── precomputed/
-│   └── stall_params_vatex_dino_v3.npz # Frozen VATEX params: mu_spat, W_spat, calib_ll_spat, mu_temp, W_temp, calib_ll_temp
-├── src/
-│   ├── stall.py                      # Baseline STALL detector, DINOv3 loader, math & scoring primitives
-│   ├── whitening_transform.py        # Eigen-decomposition PCA whitening fitter
-│   ├── create_params.py              # Parameter generation CLI (boilerplate)
-│   ├── dataset_utils.py              # Dataset I/O utilities (boilerplate)
-│   ├── eval.py                       # Baseline evaluation CLI (boilerplate)
-│   ├── metrics.py                    # Baseline metric wrappers (boilerplate)
-│   ├── organize_videofeedback.py     # VideoFeedback directory organizer (boilerplate)
-│   └── video_index.py                # Frame-index sampling utility (boilerplate)
-├── reports/
-│   ├── README.md                     # Artifact manifest & reproduction commands
-│   ├── data/
-│   │   ├── branch1_full_statistics.json        # Raw Branch 1 audit JSON
-│   │   ├── branch1_all453_detailed.csv         # Per-clip scores/bands for 453 real clips
-│   │   ├── branch2_full_statistics.json        # Raw Branch 2 audit JSON
-│   │   ├── branch2_comgenvid_detailed.csv      # Per-clip scores/kinematics for 5,098 ComGenVid clips
-│   │   └── improvement_validation_results.json # Raw 34,004-video STALL+K comparative JSON
-│   ├── figures/                      # 11 static PNG plots (unified_fig0, branch1_fig1..4, branch2_fig1..4, improvement_fig10..11)
-│   └── scripts/
-│       ├── analyze_branch1_stats.py  # Computes Branch 1 statistics, confounds, 6-band PCA profiles
-│       ├── analyze_branch2_stats.py  # Computes Branch 2 12-generator FNR, fusion/pooling ablations, tail damping
-│       ├── evaluate_stall_plus_k.py  # Benchmarks Official STALL, ShrinkLog, ShrinkPct, One-Sided, Two-Sided STALL+K
-│       └── generate_all_figures.py   # Static matplotlib figure generator (boilerplate)
-├── scores_2s.csv                     # VideoFeedback 2s metadata & reference scores (28,453 clips)
-├── embeddings_2s/                    # 28,453 pre-extracted float32 .pt tensors [16, 1024]
-└── cache/embeddings/                 # Cached .npz float32 tensors: comgenvid_2s_exact.npz [5098,16,1024], spatial_failure_bundle [453,16,1024]
+MP4 Video [T_raw, H, W, 3 uint8]
+  -> load_video_frames(frame_indices @ 8 FPS: 16 frames for 2s / 8 for 1s)
+  -> DINOv3 ViT-L/16 (float32, 224x224, ImageNet norm) -> embs [N, T, 1024 float32]
+  -> Core Engine:
+       (Base)   STALL._scores_from_embs: (embs - mu_s) @ W_s [N,T,1024], (u - mu_t) @ W_t [N,T-1,1023]
+                -> max_t spat_ll, min_t temp_ll -> VATEX percentile [0,1] -> 0.5*(s_pct + t_pct)
+       (Ph 1)   STALLPlusKBenchmark: w_act guard + 5-fold OOF dt-normalized 4D kinematic Gaussian K_pct
+       (Ph 2A)  probit_fuse: (1 - w_act)*z_s + w_act*((1-w_t)*z_s + w_t*z_t), z = Phi^-1(clip(p, eps, 1-eps))
+       (Ph 2B)  apply_mog: raw DINOv3 unit-mean cosine gate (theta = q_everyday) -> local mean-shift (mu_loc_s, mu_loc_t)
+  -> Metric Eval: ROC AUC, real-only quantile FNR@10%/5%, matched-FPR, paired bootstrap delta-AUC (B=1000..2000)
 ```
 
-**High-Level Pipeline Call Flow:**
-`Input Video/Embeddings [N, 16, 1024, float32] -> (Optional: src/stall.py DINOv3 ViT-L/16 extraction) -> Core Algorithm (STALL / ShrinkLog / ShrinkPct / One-Sided / Two-Sided STALL+K via frozen VATEX W_spat, W_temp + 4D real-only kinematic fit) -> Metric Eval (ROC AUC, Wilson CI, stratified/paired bootstrap, fixed-FPR FNR, Mann-Whitney U, Cliff's delta, nested OLS F-test) -> JSON/CSV logs`
-
-**Non-Core Function Signatures & Invariants:**
-- `src/stall.py`:
-  - `create_dinov3_transform(resize_size: int = 224) -> Compose` — BGR-to-RGB tensor, `(224, 224)` antialias resize, ImageNet normalization.
-  - `load_dinov3_model(device: str, repo_dir: str = None, weights: str = None) -> (nn.Module, Compose)` — loads `dinov3_vitl16` in `.eval()` mode.
-  - `load_video_frames(video_path: str, frame_indices: list[int] | None = None) -> np.ndarray [T, H, W, 3]` — BGR uint8 frames via OpenCV.
-  - `STALL._embed_flat_frames(flat_frames: list, batch_size: int) -> np.ndarray [total_frames, 1024]` and `frames_to_embeddings(video_arrays, batch_size=32) -> np.ndarray [N, T, 1024]`.
-  - `STALL.inference(video_path, frame_indices=None) -> dict` and `batch_inference(video_paths, frame_indices_list=None, batch_size=32) -> list[dict]`.
-- `reports/scripts/analyze_branch1_stats.py`:
-  - `extract_detailed_metrics(embs, params, pc_s, pc_t, calib_s_sorted, calib_t_sorted) -> pd.DataFrame` — per-clip STALL scores, 6-band PCA energies, 2nd-min temporal score.
-  - `r2_ols(X: np.ndarray, y: np.ndarray) -> float` — OLS $R^2$ for nested F-test.
-- `reports/scripts/analyze_branch2_stats.py`:
-  - `load_pt_float32(path: Path) -> np.ndarray [T, 1024]` — direct float32 buffer read from `.pt` zip archive.
-  - `score_videofeedback_2s(emb_root, scores_csv, params, order_s) -> pd.DataFrame` — batched scoring over 28,453 VideoFeedback clips.
-  - `apply_fusions(sp, tp, s_ll, t_ll) -> dict`, `eval_agg(sn, sf, tn, tf) -> dict`, `score_1s(start_f: int) -> np.ndarray`.
-- `reports/scripts/evaluate_stall_plus_k.py`:
-  - `mm3(A: np.ndarray [N,T,D], B: np.ndarray [D,K]) -> np.ndarray [N,T,K]` — 2D BLAS SGEMM reshape helper.
-  - `load_pt_float32(path: Path) -> np.ndarray [T, 1024]`, `zf_stats(arr: np.ndarray) -> dict`.
-- `reports/scripts/generate_all_figures.py`:
-  - `make_fig0_overview`, `make_b1_figures`, `make_b2_figures`, `make_fig10_improvement`, `make_fig11_tradeoffs` — plot-only consumers of `reports/data/*`.
+### Non-Core Module Signatures
+- `load_dinov3_model(device: str, repo_dir: str|None, weights: str|None) -> (nn.Module, Compose)`: Loads frozen ViT-L/16 in eval mode.
+- `load_video_frames(video_path: str, frame_indices: list[int]|None) -> ndarray[T,H,W,3]`: OpenCV BGR frame reader.
+- `create_params.py::main() -> None`: Fits `WhiteningTransform` on real reference embeddings and writes `W_spat, mu_spat, W_temp, mu_temp, calib_ll_spat, calib_ll_temp` `.npz`.
+- `metrics.py::predictor_scalar2metrics(predictor_scalar, labels, threshold=None) -> dict`: Computes ROC AUC, AP, accuracy, FPR/FNR.
+- `phase1_endoscopy_crop_ablation.py`: Computes Euclidean distance-transform inscribed square (`0.95*R/sqrt(2)`), fixed 50% crop, and SHA-256 parity checks.
+- `phase1_full_ols_covariates.py`: Computes `ffprobe`/`yt-dlp` bitrate & codec, 16-frame Laplacian variance, boundary dark mask (`gray < 15`), and rank-transformed nested OLS with Liang-Zeger CR1 cluster-adjusted F-tests.
+- `phase1_pixel_robustness.py`: Streams 9 `ffmpeg`/OpenCV transforms (`-fps_mode passthrough`) into 10-clip DINOv3 mini-batches with per-condition `.npz` checkpoints.
 
 ### 3. Core Algorithm Implementation (Verbatim Excerpts ONLY)
 
-#### `src/whitening_transform.py:28-90`
+#### `src/whitening_transform.py:28-98`
 ```python
   28:     def fit(self, X):
   29:         if self.fitted:
@@ -80,62 +66,70 @@ The manuscript examines dual-direction failure modes of the training-free video 
   32:             raise TypeError("`X` must be a torch.Tensor")
   33: 
   34:         N, D = X.shape
-  35:         self.mean_ = X.mean(dim=0)
-  36:         X.sub_(self.mean_) # in-place to save memory (X can be large) [We will add back the mean later]
-  37: 
-  38:         cov = torch.cov(X.T)
-  39:         eigenvalues_complex, eigenvectors_complex = torch.linalg.eigh(cov)
-  40: 
-  41:         eigenvalues = eigenvalues_complex.real
-  42:         eigenvectors = eigenvectors_complex.real
-  43:         idx = torch.argsort(eigenvalues, descending=True)
-  44:         eigenvalues = eigenvalues[idx]
-  45:         eigenvectors = eigenvectors[:, idx]
-  46: 
-  47:         max_rank = min(N - 1, D)
-  48:         self.truncated_ = max_rank < D
-  49:         eigenvalues = eigenvalues[:max_rank]
-  50:         eigenvectors = eigenvectors[:, :max_rank]
-  51: 
-  52:         if self.n_components is not None:
-  53:             r = min(self.n_components, max_rank)
-  54:             eigenvalues = eigenvalues[:r]
-  55:             eigenvectors = eigenvectors[:, :r]
-  56:         else:
-  57:             r = max_rank
+  35:         orig_dtype = X.dtype
+  36:         X64 = X.to(torch.float64)
+  37:         mean64 = X64.mean(dim=0)
+  38:         X_c = X64 - mean64
+  39: 
+  40:         if N > 1:
+  41:             cov = (X_c.T @ X_c) / (N - 1)
+  42:         else:
+  43:             cov = torch.zeros((D, D), dtype=torch.float64, device=X.device)
+  44:         cov = 0.5 * (cov + cov.T)
+  45: 
+  46:         eigenvalues_complex, eigenvectors_complex = torch.linalg.eigh(cov)
+  47: 
+  48:         eigenvalues = eigenvalues_complex.real
+  49:         eigenvectors = eigenvectors_complex.real
+  50:         idx = torch.argsort(eigenvalues, descending=True)
+  51:         eigenvalues = eigenvalues[idx]
+  52:         eigenvectors = eigenvectors[:, idx]
+  53: 
+  54:         max_rank = max(min(N - 1, D), 0)
+  55:         self.truncated_ = max_rank < D
+  56:         eigenvalues = eigenvalues[:max_rank]
+  57:         eigenvectors = eigenvectors[:, :max_rank]
   58: 
-  59:         self.used_components_ = r
-  60: 
-  61:         # Filter out invalid (non-positive) eigenvalues before whitening
-  62:         # --------------------------------------------------------------
-  63:         # In theory, covariance matrices are positive semi-definite, so all eigenvalues λ ≥ 0.
-  64:         # However, in practice you can get small *negative* eigenvalues due to:
-  65:         #   • floating-point rounding errors (especially in float32 / float16),
-  66:         #   • tiny asymmetry in C = XᵀX / (N−1) if it isn’t perfectly symmetrized,
-  67:         #   • accumulated precision loss when using mixed-precision or AMP (automatic mixed precision),
-  68:         #   • or extremely small numerical noise in ill-conditioned data.
-  69:         #
-  70:         # If we try to take 1/√λ for λ ≤ 0, we’ll get NaN or Inf values in the whitening matrix.
-  71:         # To prevent this, we mask out all eigenvalues that are zero or negative before inversion.
-  72:         # Most of the time this won’t happen, but it’s a safeguard for rare edge cases.
+  59:         if self.n_components is not None:
+  60:             r = min(self.n_components, max_rank)
+  61:             eigenvalues = eigenvalues[:r]
+  62:             eigenvectors = eigenvectors[:, :r]
+  63:         else:
+  64:             r = max_rank
+  65: 
+  66:         # Filter out invalid / numerical-noise eigenvalues using relative tolerance
+  67:         if eigenvalues.numel() == 0 or eigenvalues[0] <= 0:
+  68:             raise ValueError("All eigenvalues are too small or non-positive.")
+  69: 
+  70:         valid_mask = eigenvalues > (1e-6 * eigenvalues[0])
+  71:         if not torch.any(valid_mask):
+  72:             raise ValueError("All eigenvalues are too small or non-positive.")
   73: 
-  74:         valid_mask = eigenvalues > 0
-  75:         if not torch.any(valid_mask):
-  76:             raise ValueError("All eigenvalues are too small or non-positive.")
-  77: 
-  78:         # Keep only stable eigenvectors/values
-  79:         eigenvalues = eigenvalues[valid_mask]
-  80:         eigenvectors = eigenvectors[:, valid_mask]
+  74:         # Keep only stable eigenvectors/values
+  75:         eigenvalues = eigenvalues[valid_mask]
+  76:         eigenvectors = eigenvectors[:, valid_mask]
+  77:         self.used_components_ = int(eigenvalues.shape[0])
+  78: 
+  79:         diag_mat = torch.diag(1.0 / torch.sqrt(eigenvalues + 1e-5))
+  80:         whitening_matrix = eigenvectors @ diag_mat
   81: 
-  82: 
-  83:         self.eigenvalues_ = eigenvalues
-  84:         self.eigenvectors_ = eigenvectors
-  85:         diag_mat = torch.diag(1.0 / torch.sqrt(eigenvalues + 1e-5))
+  82:         self.mean_ = mean64.to(orig_dtype)
+  83:         self.eigenvalues_ = eigenvalues.to(orig_dtype)
+  84:         self.eigenvectors_ = eigenvectors.to(orig_dtype)
+  85:         self.whitening_matrix_ = whitening_matrix.to(orig_dtype)
   86: 
-  87:         self.whitening_matrix_ = eigenvectors @ diag_mat
-  88: 
-  89:         # Add again the mean to X
-  90:         X.add_(self.mean_)  # in-place to save memory [Here, we added back the mean]
+  87:     def transform_numpy(self, X):
+  88:         if not isinstance(X, torch.Tensor):
+  89:             X = torch.tensor(X, dtype=torch.float32,device=self.mean_.device)
+  90:         return self.transform(X).numpy()
+  91: 
+  92:     def transform(self, X):
+  93:         if not self.fitted:
+  94:             raise ValueError("Call fit first")
+  95:         device = self.mean_.device
+  96:         X = X.to(device)
+  97:         X_centered = X - self.mean_
+  98:         return X_centered @ self.whitening_matrix_
 ```
 
 #### `src/stall.py:94-131`
@@ -180,7 +174,7 @@ The manuscript examines dual-direction failure modes of the training-free video 
  131:     return positions / len(sorted_calib_scores)
 ```
 
-#### `src/stall.py:270-313`
+#### `src/stall.py:270-315`
 ```python
  270:     def spatial_log_likelihood(self, embs):
  271:         """Spatial LL: whitened raw embeddings → N(0,I). Shape [N, T]."""
@@ -215,417 +209,562 @@ The manuscript examines dual-direction failure modes of the training-free video 
  300: 
  301:         spat_pct = get_percentile_score(spat_agg, self.calib_spat_sorted)
  302:         temp_pct = get_percentile_score(temp_agg, self.calib_temp_sorted)
- 303: 
- 304:         return {
- 305:             "embs": embs,
- 306:             "spat_ll": spat_ll,
- 307:             "temp_ll": temp_ll,
- 308:             "spat_ll_agg": spat_agg,
- 309:             "temp_ll_agg": temp_agg,
- 310:             "spat_percentile": spat_pct,
- 311:             "temp_percentile": temp_pct,
- 312:             "final_score": 0.5 * (spat_pct + temp_pct),
- 313:         }
+ 303:         all_static = np.all(np.isinf(temp_ll), axis=1)
+ 304:         final_score = np.where(all_static, spat_pct, 0.5 * (spat_pct + temp_pct))
+ 305: 
+ 306:         return {
+ 307:             "embs": embs,
+ 308:             "spat_ll": spat_ll,
+ 309:             "temp_ll": temp_ll,
+ 310:             "spat_ll_agg": spat_agg,
+ 311:             "temp_ll_agg": temp_agg,
+ 312:             "spat_percentile": spat_pct,
+ 313:             "temp_percentile": temp_pct,
+ 314:             "final_score": final_score,
+ 315:         }
 ```
 
-#### `reports/scripts/evaluate_stall_plus_k.py:86-272`
+#### `reports/scripts/evaluate_stall_plus_k.py:126-288`
 ```python
-  86:     def __init__(self, params: dict, reg_eps: float = 1e-4, tau_motion: float = 0.05) -> None:
-  87:         self.W_s = params["W_spat"].astype(np.float32)
-  88:         self.mu_s = params["mu_spat"].astype(np.float32)
-  89:         self.W_t = params["W_temp"].astype(np.float32)
-  90:         self.mu_t = params["mu_temp"].astype(np.float32)
-  91:         self.calib_s = np.sort(np.max(params["calib_ll_spat"], axis=1))
-  92:         self.calib_t = np.sort(np.min(params["calib_ll_temp"], axis=1))
-  93:         self.reg_eps = float(reg_eps)
-  94:         self.tau_motion = float(tau_motion)
-  95: 
-  96:         # Eigenvalues & descending ordering directly from W_s, W_t (exact up to 1.6e-6)
-  97:         self.lam_s = 1.0 / np.sum(self.W_s.astype(np.float64) ** 2, axis=0)
-  98:         self.ord_s = np.argsort(-self.lam_s)
-  99:         self.lam_s_desc = self.lam_s[self.ord_s]
- 100:         self.lam_t = 1.0 / np.sum(self.W_t.astype(np.float64) ** 2, axis=0)
- 101:         self.ord_t = np.argsort(-self.lam_t)
- 102:         self.lam_t_desc = self.lam_t[self.ord_t]
- 103: 
- 104:         # Precompute ShrinkLog weight vectors aligned to raw W_s / W_t columns (drop_cliff=True -> top 1021 PCs)
- 105:         self.shrink_ws = {}
- 106:         self.shrink_wt = {}
- 107:         for sname, gs, gt in SHRINK_CONFIGS:
- 108:             ws_raw = np.zeros(1024, dtype=np.float64)
- 109:             keep_s = self.ord_s[:1021]
- 110:             ws_raw[keep_s] = self.lam_s[keep_s] / (self.lam_s[keep_s] + gs)
- 111:             ws_raw /= float(np.sum(ws_raw[keep_s]))
- 112:             self.shrink_ws[sname] = ws_raw.astype(np.float32)
- 113: 
- 114:             wt_raw = np.zeros(1023, dtype=np.float64)
- 115:             keep_t = self.ord_t[:1021]
- 116:             wt_raw[keep_t] = self.lam_t[keep_t] / (self.lam_t[keep_t] + gt)
- 117:             wt_raw /= float(np.sum(wt_raw[keep_t]))
- 118:             self.shrink_wt[sname] = wt_raw.astype(np.float32)
- 119: 
- 120:     def extract_all_base(self, embs: np.ndarray, need_ll: bool = False) -> dict[str, np.ndarray]:
- 121:         """Single fast pass computing STALL branches, ShrinkLog energies, and 4D kinematics."""
- 122:         # Spatial whitening
- 123:         ys = mm3(embs - self.mu_s, self.W_s)
- 124:         ys2 = ys ** 2
- 125:         s_ll = -0.5 * (1024 * np.log(2 * np.pi) + np.sum(ys2, axis=-1))
- 126:         s_pct = np.searchsorted(self.calib_s, np.max(s_ll, axis=1), side="right") / len(self.calib_s)
- 127: 
- 128:         # Temporal differences & kinematics
- 129:         diffs = embs[:, 1:, :] - embs[:, :-1, :]
- 130:         norms = np.linalg.norm(diffs, axis=-1)
- 131:         zero_mask = norms < 1e-6
- 132:         zero_frac = np.mean(zero_mask, axis=1)
- 133:         safe_n = np.where(zero_mask, 1.0, norms)
- 134:         u = (diffs / safe_n[..., None]).astype(np.float32)
- 135:         u[zero_mask] = 0.0
- 136: 
- 137:         yt = mm3(u - self.mu_t, self.W_t)
- 138:         t_ll = -0.5 * (1023 * np.log(2 * np.pi) + np.sum(yt ** 2, axis=-1))
- 139:         t_ll_off = t_ll.copy()
- 140:         t_ll_off[zero_mask] = np.inf
- 141:         t_pct_off = np.searchsorted(self.calib_t, np.min(t_ll_off, axis=1), side="right") / len(self.calib_t)
- 142:         t_pct_safe = np.where(zero_frac >= 0.999, 0.0, t_pct_off * (1.0 - zero_frac))
- 143: 
- 144:         # Damped temporal projection for ShrinkLog / ShrinkPct
- 145:         dn_damp = (diffs / np.sqrt(norms[..., None] ** 2 + self.tau_motion ** 2)).astype(np.float32)
- 146:         yt_damp2 = mm3(dn_damp - self.mu_t, self.W_t) ** 2
- 147: 
- 148:         shrink_scores = {}
- 149:         shrink_s_best = {}
- 150:         shrink_t_worst = {}
- 151:         for sname, _, _ in SHRINK_CONFIGS:
- 152:             es = mm3(ys2, self.shrink_ws[sname][:, None])[..., 0]
- 153:             et = mm3(yt_damp2, self.shrink_wt[sname][:, None])[..., 0]
- 154:             s_clip = np.min(es, axis=1)
- 155:             t_clip = np.max(et, axis=1)
- 156:             shrink_scores[sname] = (-0.5 * np.log(s_clip + 1e-8) - 0.5 * np.log(t_clip + 1e-8)).astype(np.float64)
- 157:             if sname == "ShrinkLog_2e-2_1e-3":
- 158:                 shrink_s_best[sname] = (-s_clip).astype(np.float64)
- 159:                 shrink_t_worst[sname] = (-t_clip).astype(np.float64)
- 160: 
- 161:         # Unnormalized 4D kinematics
- 162:         med_step = np.median(norms, axis=1)
- 163:         mean_step = np.mean(norms, axis=1)
- 164:         step_cv = np.std(norms, axis=1) / np.maximum(mean_step, 1e-8)
- 165:         dir_cos = np.sum(u[:, 1:, :] * u[:, :-1, :], axis=-1)
- 166:         valid_p = (~zero_mask[:, 1:]) & (~zero_mask[:, :-1])
- 167:         dir_coh = np.where(
- 168:             valid_p.sum(axis=1) > 0,
- 169:             np.sum(np.where(valid_p, dir_cos, 0.0), axis=1) / np.maximum(valid_p.sum(axis=1), 1),
- 170:             1.0,
- 171:         )
- 172:         spread = np.mean(np.linalg.norm(embs - embs.mean(axis=1, keepdims=True), axis=-1), axis=1)
- 173:         kmat = np.column_stack([np.log1p(med_step), dir_coh, np.log1p(step_cv), np.log1p(spread)]).astype(np.float64)
+ 126:     def extract_all_base(
+ 127:         self,
+ 128:         embs: np.ndarray,
+ 129:         need_ll: bool = False,
+ 130:         frame_idxs: np.ndarray | None = None,
+ 131:         fps: np.ndarray | None = None,
+ 132:     ) -> dict[str, np.ndarray]:
+ 133:         """Single fast pass computing STALL branches, controlled ShrinkLog energies, and 4D kinematics."""
+ 134:         # Spatial whitening (use np.matmul to match src/stall.py bit-for-bit)
+ 135:         ys = np.matmul(embs - self.mu_s, self.W_s)
+ 136:         ys2 = ys ** 2
+ 137:         s_ll = -0.5 * (1024 * np.log(2.0 * np.pi) + ys2.sum(axis=-1))
+ 138:         s_pct = np.searchsorted(self.calib_s, np.max(s_ll, axis=1), side="right") / len(self.calib_s)
+ 139: 
+ 140:         # Temporal differences (exact zero_mask for Official_STALL parity)
+ 141:         diffs = embs[:, 1:, :] - embs[:, :-1, :]
+ 142:         norms = np.linalg.norm(diffs, axis=-1)
+ 143:         zero_mask_exact = norms == 0.0
+ 144:         zero_frac = np.mean(zero_mask_exact, axis=1)
+ 145:         safe_n = np.where(zero_mask_exact, 1.0, norms)
+ 146:         u = (diffs / safe_n[..., None]).astype(np.float32)
+ 147:         u[zero_mask_exact] = 0.0
+ 148: 
+ 149:         yt = np.matmul(u - self.mu_t, self.W_t)
+ 150:         yt2 = yt ** 2
+ 151:         t_ll = -0.5 * (1023 * np.log(2.0 * np.pi) + yt2.sum(axis=-1))
+ 152:         t_ll_off = t_ll.copy()
+ 153:         t_ll_off[zero_mask_exact] = np.inf
+ 154:         t_pct_off = np.searchsorted(self.calib_t, np.min(t_ll_off, axis=1), side="right") / len(self.calib_t)
+ 155: 
+ 156:         # Continuous active-transition weight (tau_0 = 1e-2)
+ 157:         norms64 = norms.astype(np.float64)
+ 158:         w_act = np.mean((norms64 ** 2) / (norms64 ** 2 + self.tau0 ** 2), axis=1)
+ 159:         stall_off = (0.5 * (s_pct + t_pct_off)).astype(np.float64)
+ 160:         stall_safe = ((1.0 - w_act) * s_pct + w_act * 0.5 * (s_pct + t_pct_off)).astype(np.float64)
+ 161: 
+ 162:         # Controlled spectral shrinkage: standard unit u + linear Mahalanobis -0.5*es / -0.5*et
+ 163:         shrink_s_ll = {}
+ 164:         shrink_t_ll = {}
+ 165:         for sname, _, _ in SHRINK_CONFIGS:
+ 166:             es = mm3(ys2, self.shrink_ws[sname][:, None])[..., 0]
+ 167:             et = mm3(yt2, self.shrink_wt[sname][:, None])[..., 0]
+ 168:             s_clip = -0.5 * np.min(es, axis=1)
+ 169:             t_mat = -0.5 * et
+ 170:             t_mat[zero_mask_exact] = np.inf
+ 171:             t_clip = np.min(t_mat, axis=1)
+ 172:             shrink_s_ll[sname] = s_clip.astype(np.float64)
+ 173:             shrink_t_ll[sname] = t_clip.astype(np.float64)
  174: 
- 175:         out = {
- 176:             "s_pct": s_pct.astype(np.float64),
- 177:             "t_pct_off": t_pct_off.astype(np.float64),
- 178:             "t_pct_safe": t_pct_safe.astype(np.float64),
- 179:             "stall_off": (0.5 * (s_pct + t_pct_off)).astype(np.float64),
- 180:             "stall_safe": (0.5 * (s_pct + t_pct_safe)).astype(np.float64),
- 181:             "zero_frac": zero_frac.astype(np.float64),
- 182:             "med_step": med_step.astype(np.float64),
- 183:             "dir_coh": dir_coh.astype(np.float64),
- 184:             "step_cv": step_cv.astype(np.float64),
- 185:             "spread": spread.astype(np.float64),
- 186:             "kmat": kmat,
- 187:             "shrink_s_best_2e2": shrink_s_best["ShrinkLog_2e-2_1e-3"],
- 188:             "shrink_t_worst_2e2": shrink_t_worst["ShrinkLog_2e-2_1e-3"],
- 189:         }
- 190:         for sname, arr in shrink_scores.items():
- 191:             out[sname] = arr
- 192:         if need_ll:
- 193:             out["s_ll"] = s_ll
- 194:             out["t_ll_off"] = t_ll_off
- 195:         return out
- 196: 
- 197:     def fit_two_sided_4d(self, kmat_real: np.ndarray) -> dict:
- 198:         mu = np.mean(kmat_real, axis=0)
- 199:         cov = np.cov(kmat_real.T) + self.reg_eps * np.eye(kmat_real.shape[1])
- 200:         eigvals = np.linalg.eigvalsh(cov)
- 201:         inv_cov = np.linalg.inv(cov)
- 202:         d2_tr = np.einsum("ij,jk,ik->i", kmat_real - mu, inv_cov, kmat_real - mu)
- 203:         return {
- 204:             "mu": mu,
- 205:             "inv_cov": inv_cov,
- 206:             "cond": float(eigvals.max() / max(eigvals.min(), 1e-12)),
- 207:             "calib_sorted": np.sort(-d2_tr),
- 208:         }
- 209: 
- 210:     @staticmethod
- 211:     def score_two_sided_4d(fit: dict, kmat: np.ndarray, zero_frac: np.ndarray) -> np.ndarray:
- 212:         diff = kmat - fit["mu"]
- 213:         d2 = np.einsum("ij,jk,ik->i", diff, fit["inv_cov"], diff)
- 214:         pct = np.searchsorted(fit["calib_sorted"], -d2, side="right") / len(fit["calib_sorted"])
- 215:         return np.where(zero_frac >= 0.5, 0.0, pct)
- 216: 
- 217:     @staticmethod
- 218:     def fit_one_sided_3d(kmat_real: np.ndarray, zero_frac_real: np.ndarray, weights=(0.45, 0.40, 0.15)) -> dict:
- 219:         """Exact hand-picked-sign one-sided kinematic composite (+step, -dir_coh, +step_cv)."""
- 220:         # Columns of kmat: 0=log1p(med_step), 1=dir_coh, 2=log1p(step_cv)
- 221:         signs = np.array([+1.0, -1.0, +1.0], dtype=np.float64)
- 222:         wts = np.array(weights, dtype=np.float64)
- 223:         X = kmat_real[:, :3]
- 224:         meds = np.median(X, axis=0)
- 225:         iqrs = np.maximum(np.percentile(X, 75, axis=0) - np.percentile(X, 25, axis=0), 1e-6)
- 226:         raw_tr = np.sum(wts[None, :] * np.clip(signs[None, :] * (X - meds[None, :]) / iqrs[None, :], -3.5, 3.5), axis=1)
- 227:         raw_tr = np.where(zero_frac_real >= 0.5, -10.0, raw_tr - 3.0 * zero_frac_real)
- 228:         return {"meds": meds, "iqrs": iqrs, "signs": signs, "wts": wts, "calib_sorted": np.sort(raw_tr)}
+ 175:         # Exact timestamp-delta normalization for non-multiple-of-8 FPS rounding jitter
+ 176:         if frame_idxs is not None and fps is not None:
+ 177:             df_idxs = np.diff(np.asarray(frame_idxs, dtype=np.float64), axis=1)
+ 178:             fps_arr = np.asarray(fps, dtype=np.float64)[:, None]
+ 179:             dt_scale = (df_idxs * 8.0) / np.where(fps_arr > 0.0, fps_arr, np.nan)
+ 180:             dt_scale = np.where(np.isfinite(dt_scale) & (dt_scale > 0.0), dt_scale, 1.0)
+ 181:             norms_kin = norms64 / dt_scale
+ 182:         else:
+ 183:             norms_kin = norms64
+ 184: 
+ 185:         # Unconstrained & cut-tolerant 4D kinematics
+ 186:         med_step = np.median(norms_kin, axis=1)
+ 187:         q25_step = np.percentile(norms_kin, 25, axis=1)
+ 188:         q75_step = np.percentile(norms_kin, 75, axis=1)
+ 189:         step_iqr_ratio = (q75_step - q25_step) / np.maximum(med_step, 1e-6)
+ 190: 
+ 191:         dir_cos = np.sum(u[:, 1:, :] * u[:, :-1, :], axis=-1)
+ 192:         valid_p = (~zero_mask_exact[:, 1:]) & (~zero_mask_exact[:, :-1])
+ 193:         dir_coh = np.where(
+ 194:             valid_p.sum(axis=1) > 0,
+ 195:             np.sum(np.where(valid_p, dir_cos, 0.0), axis=1) / np.maximum(valid_p.sum(axis=1), 1),
+ 196:             1.0,
+ 197:         )
+ 198:         spread = np.mean(np.linalg.norm(embs - embs.mean(axis=1, keepdims=True), axis=-1), axis=1)
+ 199:         kmat = np.column_stack(
+ 200:             [
+ 201:                 np.log(np.maximum(med_step, 1e-6)),
+ 202:                 np.arctanh(np.clip(dir_coh, -0.999, 0.999)),
+ 203:                 np.log(np.maximum(step_iqr_ratio, 1e-6)),
+ 204:                 np.log(np.maximum(spread, 1e-6)),
+ 205:             ]
+ 206:         ).astype(np.float64)
+ 207: 
+ 208:         out = {
+ 209:             "s_pct": s_pct.astype(np.float64),
+ 210:             "t_pct_off": t_pct_off.astype(np.float64),
+ 211:             "w_act": w_act.astype(np.float64),
+ 212:             "stall_off": stall_off,
+ 213:             "stall_safe": stall_safe,
+ 214:             "zero_frac": zero_frac.astype(np.float64),
+ 215:             "med_step": med_step.astype(np.float64),
+ 216:             "dir_coh": dir_coh.astype(np.float64),
+ 217:             "step_cv": step_iqr_ratio.astype(np.float64),
+ 218:             "step_iqr_ratio": step_iqr_ratio.astype(np.float64),
+ 219:             "spread": spread.astype(np.float64),
+ 220:             "kmat": kmat,
+ 221:         }
+ 222:         for sname, _, _ in SHRINK_CONFIGS:
+ 223:             out[f"{sname}_s"] = shrink_s_ll[sname]
+ 224:             out[f"{sname}_t"] = shrink_t_ll[sname]
+ 225:         if need_ll:
+ 226:             out["s_ll"] = s_ll
+ 227:             out["t_ll_off"] = t_ll_off
+ 228:         return out
  229: 
- 230:     @staticmethod
- 231:     def score_one_sided_3d(fit: dict, kmat: np.ndarray, zero_frac: np.ndarray) -> np.ndarray:
- 232:         X = kmat[:, :3]
- 233:         raw = np.sum(
- 234:             fit["wts"][None, :] * np.clip(fit["signs"][None, :] * (X - fit["meds"][None, :]) / fit["iqrs"][None, :], -3.5, 3.5),
- 235:             axis=1,
- 236:         )
- 237:         raw = np.where(zero_frac >= 0.5, -10.0, raw - 3.0 * zero_frac)
- 238:         pct = np.searchsorted(fit["calib_sorted"], raw, side="right") / len(fit["calib_sorted"])
- 239:         return np.where(zero_frac >= 0.5, 0.0, pct)
- 240: 
- 241:     @staticmethod
- 242:     def combine(stall_safe: np.ndarray, k_pct: np.ndarray, zero_frac: np.ndarray, beta: float) -> np.ndarray:
- 243:         return np.where(zero_frac >= 0.5, 0.0, (1.0 - beta) * stall_safe + beta * k_pct)
- 244: 
- 245: 
- 246: def paired_bootstrap_delta_auc(real_a, fake_a, real_b, fake_b, B: int = 1000, seed: int = 42) -> dict:
- 247:     y = np.r_[np.ones(len(real_a)), np.zeros(len(fake_a))]
- 248:     auc_a = float(roc_auc_score(y, np.r_[real_a, fake_a]))
- 249:     auc_b = float(roc_auc_score(y, np.r_[real_b, fake_b]))
- 250:     rng = np.random.RandomState(seed)
- 251:     nr, nf = len(real_a), len(fake_a)
- 252:     deltas = np.empty(B, dtype=np.float64)
- 253:     for b in range(B):
- 254:         ir = rng.randint(0, nr, size=nr)
- 255:         ifk = rng.randint(0, nf, size=nf)
- 256:         deltas[b] = roc_auc_score(y, np.r_[real_b[ir], fake_b[ifk]]) - roc_auc_score(y, np.r_[real_a[ir], fake_a[ifk]])
- 257:     p_two = float(2.0 * min(np.mean(deltas <= 0), np.mean(deltas >= 0)))
- 258:     return {
- 259:         "auc_a": auc_a,
- 260:         "auc_b": auc_b,
- 261:         "delta": auc_b - auc_a,
- 262:         "delta_ci95": [float(np.percentile(deltas, 2.5)), float(np.percentile(deltas, 97.5))],
- 263:         "p_bootstrap": p_two,
- 264:     }
- 265: 
- 266: 
- 267: def make_shrink_pct(s_real, t_real, s_te, t_te, zf_te):
- 268:     cs = np.sort(s_real)
- 269:     ct = np.sort(t_real)
- 270:     ps = np.searchsorted(cs, s_te, side="right") / len(cs)
- 271:     pt = np.searchsorted(ct, t_te, side="right") / len(ct)
- 272:     return np.where(zf_te >= 0.5, 0.0, 0.5 * (ps + pt))
+ 230:     def fit_two_sided_4d(self, kmat_real: np.ndarray) -> dict:
+ 231:         kmat_real = np.asarray(kmat_real, dtype=np.float64)
+ 232:         n_tr, p = kmat_real.shape
+ 233:         mu = np.mean(kmat_real, axis=0)
+ 234:         cov = np.cov(kmat_real.T)
+ 235:         cov = 0.5 * (cov + cov.T) + self.reg_eps * np.eye(p, dtype=np.float64)
+ 236:         eigvals = np.linalg.eigvalsh(cov)
+ 237:         inv_cov = np.linalg.inv(cov)
+ 238:         diff = kmat_real - mu
+ 239:         d2_tr = np.einsum("ij,jk,ik->i", diff, inv_cov, diff)
+ 240:         oof_scale = (n_tr * (n_tr - p - 1.0)) / ((n_tr - 1.0) * (n_tr + 1.0)) if n_tr > p + 1 else 1.0
+ 241:         return {
+ 242:             "mu": mu,
+ 243:             "inv_cov": inv_cov,
+ 244:             "n_tr": int(n_tr),
+ 245:             "p": int(p),
+ 246:             "oof_scale": float(oof_scale),
+ 247:             "cond": float(eigvals.max() / max(eigvals.min(), 1e-12)),
+ 248:             "calib_sorted": np.sort(-d2_tr),
+ 249:         }
+ 250: 
+ 251:     @staticmethod
+ 252:     def score_two_sided_4d(fit: dict, kmat: np.ndarray, apply_oof_scale: bool = True) -> np.ndarray:
+ 253:         diff = np.asarray(kmat, dtype=np.float64) - fit["mu"]
+ 254:         d2 = np.einsum("ij,jk,ik->i", diff, fit["inv_cov"], diff)
+ 255:         if apply_oof_scale:
+ 256:             d2 = d2 * fit["oof_scale"]
+ 257:         return np.searchsorted(fit["calib_sorted"], -d2, side="right") / len(fit["calib_sorted"])
+ 258: 
+ 259:     @staticmethod
+ 260:     def fit_one_sided_3d(kmat_real: np.ndarray, weights=(0.45, 0.40, 0.15)) -> dict:
+ 261:         """Exact hand-picked-sign one-sided kinematic composite (+step, -dir_coh, +step_iqr_ratio)."""
+ 262:         signs = np.array([+1.0, -1.0, +1.0], dtype=np.float64)
+ 263:         wts = np.array(weights, dtype=np.float64)
+ 264:         X = np.asarray(kmat_real, dtype=np.float64)[:, :3]
+ 265:         meds = np.median(X, axis=0)
+ 266:         iqrs = np.maximum(np.percentile(X, 75, axis=0) - np.percentile(X, 25, axis=0), 1e-6)
+ 267:         raw_tr = np.sum(wts[None, :] * np.clip(signs[None, :] * (X - meds[None, :]) / iqrs[None, :], -3.5, 3.5), axis=1)
+ 268:         return {"meds": meds, "iqrs": iqrs, "signs": signs, "wts": wts, "calib_sorted": np.sort(raw_tr)}
+ 269: 
+ 270:     @staticmethod
+ 271:     def score_one_sided_3d(fit: dict, kmat: np.ndarray) -> np.ndarray:
+ 272:         X = np.asarray(kmat, dtype=np.float64)[:, :3]
+ 273:         raw = np.sum(
+ 274:             fit["wts"][None, :] * np.clip(fit["signs"][None, :] * (X - fit["meds"][None, :]) / fit["iqrs"][None, :], -3.5, 3.5),
+ 275:             axis=1,
+ 276:         )
+ 277:         return np.searchsorted(fit["calib_sorted"], raw, side="right") / len(fit["calib_sorted"])
+ 278: 
+ 279:     @staticmethod
+ 280:     def combine(
+ 281:         s_pct: np.ndarray,
+ 282:         t_pct_off: np.ndarray,
+ 283:         k_pct: np.ndarray,
+ 284:         w_act: np.ndarray,
+ 285:         beta: float,
+ 286:     ) -> np.ndarray:
+ 287:         return (1.0 - w_act) * s_pct + w_act * ((1.0 - beta) * 0.5 * (s_pct + t_pct_off) + beta * k_pct)
+ 288: 
 ```
 
-#### `reports/scripts/evaluate_stall_plus_k.py:289-305`
+#### `reports/scripts/evaluate_stall_plus_k.py:358-376`
 ```python
- 289:     V_tail = (bench.W_s[:, bench.ord_s[768:]] * np.sqrt(bench.lam_s[bench.ord_s[768:]]).astype(np.float32)[None, :]).astype(np.float32)
- 290:     fk_e = embs_cgv[idx_fk]
- 291:     embs_d50 = (fk_e - 0.5 * mm3(mm3(fk_e - bench.mu_s[None, None, :], V_tail), V_tail.T)).astype(np.float32)
- 292:     embs_d100 = (fk_e - 1.0 * mm3(mm3(fk_e - bench.mu_s[None, None, :], V_tail), V_tail.T)).astype(np.float32)
- 293:     embs_frz = np.repeat(fk_e[:, :1, :], 16, axis=1)
- 294:     D_d50 = bench.extract_all_base(embs_d50)
- 295:     D_d100 = bench.extract_all_base(embs_d100)
- 296:     D_frz = bench.extract_all_base(embs_frz)
- 297: 
- 298:     # Synthetic static-real stress tests on genuine MSVD real clips (1,698)
- 299:     real_e = embs_cgv[idx_m]
- 300:     embs_real_freeze = np.repeat(real_e[:, :1, :], 16, axis=1)
- 301:     embs_real_tripod15 = (real_e[:, :1, :] + 0.15 * (real_e - real_e[:, :1, :])).astype(np.float32)
- 302:     embs_real_tripod30 = (real_e[:, :1, :] + 0.30 * (real_e - real_e[:, :1, :])).astype(np.float32)
- 303:     D_rfrz = bench.extract_all_base(embs_real_freeze)
- 304:     D_rtrip15 = bench.extract_all_base(embs_real_tripod15)
- 305:     D_rtrip30 = bench.extract_all_base(embs_real_tripod30)
+ 358: def paired_bootstrap_delta_auc(real_a, fake_a, real_b, fake_b, B: int = 1000, seed: int = 42) -> dict:
+ 359:     y = np.r_[np.ones(len(real_a)), np.zeros(len(fake_a))]
+ 360:     auc_a = float(roc_auc_score(y, np.r_[real_a, fake_a]))
+ 361:     auc_b = float(roc_auc_score(y, np.r_[real_b, fake_b]))
+ 362:     rng = np.random.RandomState(seed)
+ 363:     nr, nf = len(real_a), len(fake_a)
+ 364:     deltas = np.empty(B, dtype=np.float64)
+ 365:     for b in range(B):
+ 366:         ir = rng.randint(0, nr, size=nr)
+ 367:         ifk = rng.randint(0, nf, size=nf)
+ 368:         deltas[b] = roc_auc_score(y, np.r_[real_b[ir], fake_b[ifk]]) - roc_auc_score(y, np.r_[real_a[ir], fake_a[ifk]])
+ 369:     p_two = float(min(1.0, 2.0 * min(np.mean(deltas <= 0), np.mean(deltas >= 0))))
+ 370:     return {
+ 371:         "auc_a": auc_a,
+ 372:         "auc_b": auc_b,
+ 373:         "delta": auc_b - auc_a,
+ 374:         "delta_ci95": [float(np.percentile(deltas, 2.5)), float(np.percentile(deltas, 97.5))],
+ 375:         "p_bootstrap": p_two,
+ 376:     }
 ```
 
-#### `reports/scripts/analyze_branch1_stats.py:44-87`
+#### `reports/scripts/phase2_probit_and_mog_eval.py:78-123`
 ```python
-  44: def wilson_ci(k: int, n: int, z: float = 1.95996398454) -> tuple[float, float]:
-  45:     if n == 0:
-  46:         return (0.0, 1.0)
-  47:     p = k / n
-  48:     denom = 1.0 + z * z / n
-  49:     center = (p + z * z / (2.0 * n)) / denom
-  50:     half = (z * math.sqrt((p * (1.0 - p) + z * z / (4.0 * n)) / n)) / denom
-  51:     return (max(0.0, center - half) * 100.0, min(1.0, center + half) * 100.0)
-  52: 
-  53: 
-  54: def cliffs_delta(x: np.ndarray, y: np.ndarray) -> float:
-  55:     """Exact Cliff's delta effect size in [-1, 1]: P(X > Y) - P(X < Y)."""
-  56:     u, _ = stats.mannwhitneyu(x, y, alternative="two-sided")
-  57:     return float(2.0 * u / (len(x) * len(y)) - 1.0)
-  58: 
-  59: 
-  60: def bootstrap_auc_ap(
-  61:     real_sc: np.ndarray, fake_sc: np.ndarray, n_boot: int = 2000, seed: int = 42
-  62: ) -> dict:
-  63:     """Stratified bootstrap 95% CI for ROC AUC and Average Precision."""
-  64:     y = np.r_[np.ones(len(real_sc), dtype=np.int8), np.zeros(len(fake_sc), dtype=np.int8)]
-  65:     s = np.r_[real_sc, fake_sc]
-  66:     auc0 = float(roc_auc_score(y, s))
-  67:     ap_r0 = float(average_precision_score(y, s))
-  68:     ap_f0 = float(average_precision_score(1 - y, -s))
-  69: 
-  70:     rng = np.random.RandomState(seed)
-  71:     nr, nf = len(real_sc), len(fake_sc)
-  72:     aucs = np.empty(n_boot, dtype=np.float64)
-  73:     aps_r = np.empty(n_boot, dtype=np.float64)
-  74:     for b in range(n_boot):
-  75:         ir = rng.randint(0, nr, size=nr)
-  76:         ifk = rng.randint(0, nf, size=nf)
-  77:         sb = np.r_[real_sc[ir], fake_sc[ifk]]
-  78:         aucs[b] = roc_auc_score(y, sb)
-  79:         aps_r[b] = average_precision_score(y, sb)
-  80: 
-  81:     return {
-  82:         "auc": auc0,
-  83:         "auc_ci95": [float(np.percentile(aucs, 2.5)), float(np.percentile(aucs, 97.5))],
-  84:         "ap_real_pos": ap_r0,
-  85:         "ap_real_ci95": [float(np.percentile(aps_r, 2.5)), float(np.percentile(aps_r, 97.5))],
-  86:         "ap_fake_pos": ap_f0,
-  87:     }
+  78: def eval_bin(r: np.ndarray, f: np.ndarray) -> dict:
+  79:     y = np.r_[np.ones(len(r)), np.zeros(len(f))]
+  80:     s = np.r_[r, f]
+  81:     auc = float(roc_auc_score(y, s))
+  82:     t10 = float(np.quantile(r, 0.10))
+  83:     t05 = float(np.quantile(r, 0.05))
+  84:     t213 = float(np.quantile(r, 0.21319199057714958))  # exact MSVD FPR at Official <0.0903
+  85:     return {
+  86:         "auc": auc,
+  87:         "fnr10": float(np.mean(f >= t10) * 100.0),
+  88:         "fnr05": float(np.mean(f >= t05) * 100.0),
+  89:         "t10": t10,
+  90:         "t05": t05,
+  91:         "t213": t213,
+  92:     }
+  93: 
+  94: 
+  95: def paired_bootstrap_delta_auc(real_a, fake_a, real_b, fake_b, B: int = 2000, seed: int = 42) -> dict:
+  96:     rng = np.random.default_rng(seed)
+  97:     nr, nf = len(real_a), len(fake_a)
+  98:     y = np.r_[np.ones(nr), np.zeros(nf)]
+  99:     auc_a = float(roc_auc_score(y, np.r_[real_a, fake_a]))
+ 100:     auc_b = float(roc_auc_score(y, np.r_[real_b, fake_b]))
+ 101:     deltas = np.empty(B, dtype=np.float64)
+ 102:     for b in range(B):
+ 103:         ir = rng.integers(0, nr, size=nr)
+ 104:         ifk = rng.integers(0, nf, size=nf)
+ 105:         da = roc_auc_score(y, np.r_[real_a[ir], fake_a[ifk]])
+ 106:         db = roc_auc_score(y, np.r_[real_b[ir], fake_b[ifk]])
+ 107:         deltas[b] = db - da
+ 108:     p_lo = float(np.mean(deltas <= 0.0))
+ 109:     p_hi = float(np.mean(deltas >= 0.0))
+ 110:     p_two = float(min(1.0, 2.0 * min(p_lo, p_hi)))
+ 111:     return {
+ 112:         "auc_a": auc_a,
+ 113:         "auc_b": auc_b,
+ 114:         "delta": auc_b - auc_a,
+ 115:         "ci95": [float(np.percentile(deltas, 2.5)), float(np.percentile(deltas, 97.5))],
+ 116:         "p_bootstrap": p_two,
+ 117:     }
+ 118: 
+ 119: 
+ 120: def probit_fuse(s_pct: np.ndarray, t_pct: np.ndarray, w_act: np.ndarray, eps: float = 0.01, w_t: float = 0.50) -> np.ndarray:
+ 121:     zs = ndtri(np.clip(s_pct, eps, 1.0 - eps))
+ 122:     zt = ndtri(np.clip(t_pct, eps, 1.0 - eps))
+ 123:     return (1.0 - w_act) * zs + w_act * ((1.0 - w_t) * zs + w_t * zt)
 ```
 
-#### `reports/scripts/analyze_branch2_stats.py:70-83`
+#### `reports/scripts/phase2_probit_and_mog_eval.py:394-497`
 ```python
-  70: def fnr_block(scores: np.ndarray, thr: float) -> dict:
-  71:     k = int(np.sum(scores >= thr))
-  72:     n = int(len(scores))
-  73:     lo, hi = wilson_ci(k, n)
-  74:     return {"k": k, "n": n, "pct": float(100.0 * k / n), "ci95": [lo, hi]}
-  75: 
-  76: 
-  77: def fnr_at_fixed_real_fpr(real_scores: np.ndarray, fake_scores: np.ndarray, target_fpr: float) -> dict:
-  78:     tau = float(np.quantile(real_scores, target_fpr))
-  79:     actual_real_fpr = float(100.0 * np.mean(real_scores < tau))
-  80:     fb = fnr_block(fake_scores, tau)
-  81:     fb["threshold"] = tau
-  82:     fb["actual_real_fpr_pct"] = actual_real_fpr
-  83:     return fb
+ 394:     def fit_opt_bank(embs_tr: np.ndarray, everyday_eu: np.ndarray, q_gate: float = 0.995, scale_var: bool = False):
+ 395:         # 1) Raw DINOv3 cosine prototype + strict everyday-calibrated gate threshold
+ 396:         e_m = embs_tr.mean(axis=1)
+ 397:         e_u = e_m / np.maximum(np.linalg.norm(e_m, axis=1, keepdims=True), 1e-6)
+ 398:         proto = e_u.mean(axis=0)
+ 399:         proto = (proto / np.maximum(np.linalg.norm(proto), 1e-6)).astype(np.float32)
+ 400:         ev_sims = everyday_eu @ proto
+ 401:         # Gate threshold set strictly on everyday real clips (zero AI labels!)
+ 402:         theta = float(np.quantile(ev_sims, q_gate))
+ 403:         tr_sims = e_u @ proto
+ 404:         tr_sim_med = float(np.median(tr_sims))
+ 405: 
+ 406:         # 2) Local whitened mean shift (and optional shrunk variance) in VATEX W_s / W_t space
+ 407:         ys_tr = mm3(embs_tr - mu_s, W_s)  # [N, 16, 1024]
+ 408:         yf = ys_tr.reshape(-1, 1024).astype(np.float64)
+ 409:         nf_s = len(yf)
+ 410:         sh_s = nf_s / (nf_s + 20.0)
+ 411:         mu_loc_s = (sh_s * yf.mean(axis=0)).astype(np.float32)
+ 412:         if scale_var:
+ 413:             var_s = np.maximum(sh_s * np.var(yf, axis=0) + (1.0 - sh_s) * 1.0, 0.25)
+ 414:             inv_var_s = (1.0 / var_s).astype(np.float32)
+ 415:         else:
+ 416:             inv_var_s = np.ones(1024, dtype=np.float32)  # Preserve VATEX 33,976-clip unit covariance!
+ 417: 
+ 418:         d1_tr = embs_tr[:, 1:, :] - embs_tr[:, :-1, :]
+ 419:         u1_tr, _, z1_tr = unit_norm(d1_tr)
+ 420:         yt_tr = mm3(u1_tr - mu_t, W_t)
+ 421:         ytf = yt_tr[~z1_tr].astype(np.float64)
+ 422:         nf_t = len(ytf)
+ 423:         sh_t = nf_t / (nf_t + 20.0)
+ 424:         mu_loc_t = (sh_t * ytf.mean(axis=0)).astype(np.float32)
+ 425:         if scale_var:
+ 426:             var_t = np.maximum(sh_t * np.var(ytf, axis=0) + (1.0 - sh_t) * 1.0, 0.25)
+ 427:             inv_var_t = (1.0 / var_t).astype(np.float32)
+ 428:         else:
+ 429:             inv_var_t = np.ones(1023, dtype=np.float32)
+ 430: 
+ 431:         # Calibrate local spatial & temporal LL on training clips (using exact LOO-inflated scale (N+1)/(N-1)!)
+ 432:         N_tr = len(embs_tr)
+ 433:         oof_inflate = (N_tr + 1.0) / max(N_tr - 1.0, 1.0)
+ 434:         s_e_tr = np.sum(((ys_tr - mu_loc_s) ** 2) * inv_var_s, axis=-1) * oof_inflate
+ 435:         t_e_tr = np.where(z1_tr, -np.inf, np.sum(((yt_tr - mu_loc_t) ** 2) * inv_var_t, axis=-1) * oof_inflate)
+ 436:         cal_s_loc = np.sort(-np.min(s_e_tr, axis=1))
+ 437:         cal_t_loc = np.sort(-np.max(t_e_tr, axis=1))
+ 438:         return {
+ 439:             "proto": proto, "theta": theta, "tr_sim_med": tr_sim_med,
+ 440:             "mu_loc_s": mu_loc_s, "inv_var_s": inv_var_s,
+ 441:             "mu_loc_t": mu_loc_t, "inv_var_t": inv_var_t,
+ 442:             "cal_s": cal_s_loc, "cal_t": cal_t_loc,
+ 443:         }
+ 444: 
+ 445:     def score_opt_bank(bank: dict, embs_te: np.ndarray, e_mean_u_te: np.ndarray, tau_g: float = 0.03):
+ 446:         sims = e_mean_u_te @ bank["proto"]
+ 447:         # Smooth sigmoid gate centered at theta + 0.02 margin
+ 448:         z_g = np.clip((sims - (bank["theta"] + 0.02)) / tau_g, -40.0, 40.0)
+ 449:         gate = 1.0 / (1.0 + np.exp(-z_g))
+ 450: 
+ 451:         ys = mm3(embs_te - mu_s, W_s)
+ 452:         s_e = np.sum(((ys - bank["mu_loc_s"]) ** 2) * bank["inv_var_s"], axis=-1)
+ 453:         sp = pct_score(bank["cal_s"], -np.min(s_e, axis=1))
+ 454: 
+ 455:         d1 = embs_te[:, 1:, :] - embs_te[:, :-1, :]
+ 456:         u1, n1, z1 = unit_norm(d1)
+ 457:         yt = mm3(u1 - mu_t, W_t)
+ 458:         t_e = np.where(z1, -np.inf, np.sum(((yt - bank["mu_loc_t"]) ** 2) * bank["inv_var_t"], axis=-1))
+ 459:         tp = pct_score(bank["cal_t"], -np.max(t_e, axis=1))
+ 460:         w = np.mean((n1 ** 2) / (n1 ** 2 + 1e-4), axis=1)
+ 461:         sc = probit_fuse(sp, tp, w, eps=BASE_EPS, w_t=BASE_WT)
+ 462:         return gate.astype(np.float64), sc.astype(np.float64), sp.astype(np.float64), tp.astype(np.float64)
+ 463: 
+ 464:     part2_results = {}
+ 465:     for var_label, scale_var, q_gate in [
+ 466:         ("OpticalMoG_MeanOnly_q995", False, 0.995),
+ 467:         ("OpticalMoG_MeanOnly_q999", False, 0.999),
+ 468:         ("OpticalMoG_MeanVar_q995", True, 0.995),
+ 469:     ]:
+ 470:         # Calibrate gate thresholds STRICTLY on VF-Real (everyday real, disjoint from ComGenVid!)
+ 471:         ev_eu = B_vf["e_mean_u"][vf_is_real]
+ 472:         banks = {c: [fit_opt_bank(embs_b1[c][tr_i], ev_eu, q_gate=q_gate, scale_var=scale_var) for tr_i, _ in opt_splits[c]] for c in OPTICAL_CATS}
+ 473: 
+ 474:         def apply_mog(embs_te, B_te, own_cat: str | None = None):
+ 475:             s0 = base_probit_comp(B_te)
+ 476:             N = len(embs_te)
+ 477:             g_list, sc_list = [], []
+ 478:             for c in OPTICAL_CATS:
+ 479:                 if own_cat == c:
+ 480:                     g_arr = np.empty(N, dtype=np.float64)
+ 481:                     sc_arr = np.empty(N, dtype=np.float64)
+ 482:                     for fi, (_, va_i) in enumerate(opt_splits[c]):
+ 483:                         gf, scf, _, _ = score_opt_bank(banks[c][fi], embs_te[va_i], B_te["e_mean_u"][va_i])
+ 484:                         g_arr[va_i], sc_arr[va_i] = gf, scf
+ 485:                 else:
+ 486:                     gp, scp = [], []
+ 487:                     for bk in banks[c]:
+ 488:                         gf, scf, _, _ = score_opt_bank(bk, embs_te, B_te["e_mean_u"])
+ 489:                         gp.append(gf)
+ 490:                         scp.append(scf)
+ 491:                     g_arr, sc_arr = np.mean(gp, axis=0), np.mean(scp, axis=0)
+ 492:                 g_list.append(g_arr)
+ 493:                 sc_list.append(sc_arr)
+ 494:             G = np.column_stack(g_list)  # [N, 3]
+ 495:             SC = np.column_stack(sc_list)  # [N, 3]
+ 496:             # Route strictly to highest-gate optical domain if active, else stay in Component 0 (VATEX)
+ 497:             top_d = np.argmax(G, axis=1)
+```
+
+#### `reports/scripts/phase2_final_ablation_and_tests.py:372-415`
+```python
+ 372:         print(f"    Unseen LODO Endo:     AUC={endo_lodo_auc:.3f} | gate={g_endo_lodo.mean()*100:.1f}% (confirms opt-in bank needed)")
+ 373:         print(f"    Adversarial Forced-Gate Endo: Raw AI forced g=1 AUC={forced_auc_raw:.3f} | Optics-Shifted AI (gate={g_fk_shifted.mean()*100:.1f}%) AUC={shifted_auc:.3f}")
+ 374: 
+ 375:         mog_audit[tag] = {
+ 376:             "clean_cgv": rc_m,
+ 377:             "vf_matched_uw_base_auc": vf_uw_base, "vf_matched_uw_mog_auc": vf_uw_mog, "vf_uw_ai_gate_pct": float(g_vf_uw.mean() * 100.0),
+ 378:             "vf_matched_wr_base_auc": vf_wr_base, "vf_matched_wr_mog_auc": vf_wr_mog, "vf_wr_ai_gate_pct": float(g_vf_wr.mean() * 100.0),
+ 379:             "cgv_audited_uw_mog_auc": cgv_uw_mog, "cgv_audited_wr_mog_auc": cgv_wr_mog,
+ 380:             "phase1a_inscribed_endo_auc": endo_crop_auc, "phase1a_inscribed_endo_fpr10": endo_crop_fpr10, "phase1a_endo_gate_pct": float(g_endo_crop.mean() * 100.0),
+ 381:             "lodo_unseen_endo_auc": endo_lodo_auc, "lodo_unseen_endo_gate_pct": float(g_endo_lodo.mean() * 100.0),
+ 382:             "adv_forced_gate_endo_raw_ai_auc": forced_auc_raw,
+ 383:             "adv_optics_shifted_ai_endo_auc": shifted_auc,
+ 384:             "adv_optics_shifted_ai_gate_pct": float(g_fk_shifted.mean() * 100.0),
+ 385:         }
+ 386: 
+ 387:     # =========================================================================
+ 388:     # 4/5 DETERMINISTIC EDGE-CASE & 100 SEEDED RANDOMIZED INVARIANT TESTS
+ 389:     # =========================================================================
+ 390:     print("\n4/5 Running Deterministic Edge Cases + 100 Seeded Randomized Trials (seed=20261202)...", flush=True)
+ 391:     # Deterministic edge cases on probit_fuse
+ 392:     # (a) Boundary percentiles 0.0 and 1.0 -> finite, bounded by +-ndtri(1-eps)
+ 393:     bound = float(ndtri(1.0 - 0.015))
+ 394:     z_ext = probit_fuse(np.array([0.0, 1.0, 0.5, 0.0]), np.array([0.0, 1.0, 0.5, 1.0]), np.array([1.0, 1.0, 1.0, 0.0]), eps=0.015, w_t=0.50)
+ 395:     assert np.all(np.isfinite(z_ext))
+ 396:     assert abs(z_ext[0] - (-bound)) < 1e-9
+ 397:     assert abs(z_ext[1] - bound) < 1e-9
+ 398:     assert abs(z_ext[2] - 0.0) < 1e-9
+ 399:     # Frozen clip (w_act=0) ignores t_pct=1.0 and falls back strictly to z_s = -bound!
+ 400:     assert abs(z_ext[3] - (-bound)) < 1e-9
+ 401: 
+ 402:     # (b) Exact monotonicity in s_pct and t_pct
+ 403:     grid = np.linspace(0.0, 1.0, 500)
+ 404:     z_mono_s = probit_fuse(grid, np.full_like(grid, 0.5), np.ones_like(grid), eps=0.015, w_t=0.50)
+ 405:     assert np.all(np.diff(z_mono_s) >= -1e-12)
+ 406: 
+ 407:     # (c) 100 seeded randomized trials verifying probit_fuse & Optical-MoG invariants
+ 408:     SEED = 20261202
+ 409:     rng = np.random.default_rng(SEED)
+ 410:     for trial in range(100):
+ 411:         n = int(rng.integers(20, 80))
+ 412:         sp = rng.uniform(0.0, 1.0, size=n)
+ 413:         tp = rng.uniform(0.0, 1.0, size=n)
+ 414:         wa = rng.uniform(0.0, 1.0, size=n)
+ 415:         eps = float(rng.choice([0.005, 0.01, 0.015, 0.02]))
 ```
 
 ### 4. Experimental Setup & Raw Results
 
-**Environment & Hardware (Scoring/Analysis Runtime):**
-- OS: `Windows-11-10.0.22631-SP0` | CPU: `Intel64 Family 6 Model 186 Stepping 2` (16 logical cores) | Python: `3.12.10`
-- Libraries: `numpy 2.5.5`, `scipy 1.18.1`, `scikit-learn 1.9.1`, `pandas 3.1.1`, `torch 2.14.1+cu126`, `matplotlib 3.11.2`.
-- Backbone: `dinov3_vitl16` (`dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth`), `float32`, resize `224x224`, 8 FPS, 2-second window (16 frames), `seed=42`.
-- Frozen VATEX Parameters (`precomputed/stall_params_vatex_dino_v3.npz`): `mu_spat (1024,)`, `W_spat (1024,1024)` (`cond=753.2`), `calib_ll_spat (33976,16)`, `mu_temp (1024,)`, `W_temp (1024,1023)` (`cond=26.3`), `calib_ll_temp (33976,15)`. Reconstructed $V_{\text{spat}}$ orthogonality `max_err = 1.635e-6`. ComGenVid baseline reproduction `max_abs_diff = 0.00`.
+### Hardware, Software & Extraction Protocol
+- Local host: Windows, NVIDIA RTX 4060 Laptop GPU (8 GB VRAM), 15.71 GB RAM, `torch 2.14.1+cu126`, Python `.venv`, `ffmpeg 9.0.2`, `ffprobe`, `yt-dlp`, frozen DINOv3 ViT-L/16 (`dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth`, pure `float32`, no autocast/TF32, 8 FPS, 16 frames for 2s / 8 frames for 1s, seed 42).
+- Phase 1E (GenVideo): Executed on Google Colab GPU via `reports/scripts/colab_phase1e_genvideo.py` using pretrained 5-fold fits from `reports/data/kin4d_pretrained_fits.json`.
+- Reference parameters: `precomputed/stall_params_vatex_dino_v3.npz` (`mu_spat (1024,) f32`, `W_spat (1024,1024) f32`, `calib_ll_spat (33976,16) f64`, `mu_temp (1024,) f32`, `W_temp (1024,1023) f32`, `calib_ll_temp (33976,15) f64`). Raw VATEX frame embeddings are absent.
+- Total evaluated test videos: **43,521** = 453 audited Branch 1 real (119 UCF101, 39 pre-2022 Stage Puppetry, 128 WebUOT-238 Underwater, 45 pre-2022 Water Reflections, 122 EndoSCOP-V Clinical Endoscopy; 22 of 475 screened clips excluded in `excluded_clips.json`) + 5,098 ComGenVid (1,698 MSVD real, 1,700 Sora, 1,700 VEO3) + 28,453 VideoFeedback (4,080 DiDeMo+Panda70M real, 24,373 AI across 10 generators) + 9,517 Official GenVideo (2,500 MSR-VTT real sampled from 2,990 with seed=42, 5,691 2s AI across 8 generators, 1,326 1s AI across 2 generators). Fixed ComGenVid MSVD thresholds: Youden `< 0.0903` (`21.32%` MSVD FPR), balanced `< 0.1638` (`35.51%` MSVD FPR), 10% FPR `< 0.03800`, 5% FPR `< 0.01974`.
 
-**Datasets & Splits (Total Evaluated Clips = 34,004 + 33,976 VATEX Calibration):**
-- **Branch 1 Real Bundle (`N=453` kept from 475 screened; 22 exclusions logged in `excluded_clips.json`):** `Doi_Chung_UCF101` (119; 1 `<2s`), `Mua_Roi` (39, YouTube `<2022-01-01`; 2 removed), `Quang_Hoc_Duoi_Nuoc` (128, WebUOT-238; 1 `<2s` + 6 CGI/game/UI removed), `Phan_Chieu_Mat_Nuoc` (45, YouTube `<2022-01-01`; 7 removed), `Quang_Hoc_Noi_Soi` (122, EndoSCOP-V; 5 `<2s`). `Pooled_3_Optical = 295`.
-- **ComGenVid (`N=5,098`):** `MSVD` real (1,698), `Sora` AI (1,700), `VEO3` AI (1,700).
-- **VideoFeedback (`N=28,453`):** Real `DiDeMo + Panda70M` (4,080) + 10 AI generators (`N=24,373`): `AnimateDiff` (992), `Fast-SVD` (959), `LVDM` (2,973), `LaVie-base` (2,789), `ModelScope` (3,772), `Pika` (1,906), `SoRA-Clip` (898), `Text2Video-Zero` (4,519), `VideoCrafter2` (3,543), `ZeroScope-576w` (2,022).
-
-**Hyperparameters & Protocols:**
-- Fixed Baseline Cutoffs: ComGenVid `tau_youden = 0.090299`, `tau_cgv_bal = 0.163763`, `tau_strict = 0.0500`, `msvd_fpr10 = 0.037999`, `msvd_fpr05 = 0.019745`; VideoFeedback `vf_fpr10 = 0.025371`, `vf_fpr05 = 0.015156`.
-- `STALL+K` Calibration: 5-fold OOF (`KFold(n_splits=5, shuffle=True, random_state=42)`) on MSVD real (`N=1,698`, 4D covariance `cond=75.43`); blind transfer to Branch 1, VideoFeedback, and attacks. Reverse-blind check: 4D Gaussian fitted on VideoFeedback Real (`N=4,080`, `cond=65.77`), 5-fold OOF on VF Real, blind on ComGenVid & Branch 1.
-- `reg_eps = 1e-4`, `tau_motion = 0.05`, `ShrinkLog (gs, gt) in {(0.0,0.0), (2e-2,1e-3), (5e-2,2e-3)}` keeping top 1,021 PCs; `OneSided weights=(0.45, 0.40, 0.15)` clipped to `[-3.5, 3.5]`; `beta in {0.10, 0.15, 0.20, 0.25, 0.33, 1.00}`; bootstrap `B=2000` (B1/B2), `B=1000` (paired CGV/B1/attacks), `B=500` (paired VF), `seed=42`.
-
-#### Raw Table 4.1: Branch 1 Real-to-AI Results (vs. 3,400 Sora + VEO3)
-
-| Domain | N | Med Final (S / T) | FPR <0.0903 [95% CI] | FPR <0.1638 [95% CI] | ROC AUC Total (S / T) | MWU vs MSVD (p, Cliff's delta) | S/T PC 769-1024(3) |
+### 4.1 Branch 1 Raw Results (`branch1_full_statistics.json`)
+| Domain | N | Median [IQR] | FPR <0.0903 | FPR <0.1638 | AUC Total (Spat / Temp) | Spatial PC 769-1024 | Temporal PC 769-1023 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| UCF101 | 119 | 0.402 (0.272/0.454) | 4.2% [1.8-9.5] | 19.3% [13.2-27.3] | 0.9386 (0.937/0.906) | 4.92e-8, +0.299 | 1.039 / 1.328 |
-| Stage Puppetry | 39 | 0.300 (0.174/0.365) | 17.9% [9.0-32.7] | 28.2% [16.5-43.8] | 0.9002 (0.908/0.872) | 0.346, +0.088 | 1.322 / 1.337 |
-| MSVD (Ref) | 1,698 | 0.240 (0.184/0.264) | 21.3% [19.4-23.3] | 35.5% [33.3-37.8] | 0.8525 (0.840/0.820) | - | 1.408 / 1.440 |
-| Underwater | 128 | 0.098 (0.008/0.173) | 47.7% [39.2-56.3] | 75.8% [67.7-82.4] | 0.7456 (0.436/0.782) | 2.90e-19, -0.475 | 2.571 / 1.430 |
-| Water Refl. | 45 | 0.040 (0.033/0.026) | 84.4% [71.2-92.3] | 93.3% [82.1-97.7] | 0.5385 (0.649/0.435) | 7.45e-17, -0.727 | 2.389 / 2.163 |
-| Endoscopy | 122 | 0.014 (0.005/0.021) | 100.0% [96.9-100] | 100.0% [96.9-100] | 0.3059 (0.328/0.365) | 7.78e-65, -0.920 | 2.925 / 2.349 |
-| Pooled Optical | 295 | 0.034 (0.007/0.043) | 74.9% [69.7-79.5] | 88.5% [84.3-91.6] | 0.5322 (0.424/0.557) | 9.15e-82, -0.698 | - |
+| Doi_Chung_UCF101 | 119 | 0.4024 [0.2159-0.5844] | 4.20% | 19.33% | 0.9386 (0.9370 / 0.9059) | 1.039 | 1.328 |
+| Mua_Roi | 39 | 0.3002 [0.1362-0.4337] | 17.95% | 28.21% | 0.9002 (0.9077 / 0.8717) | 1.322 | 1.337 |
+| Ref_ComGenVid_MSVD | 1698 | 0.2404 [0.1088-0.4399] | 21.26% | 35.51% | 0.8525 (0.8397 / 0.8202) | 1.408 | 1.440 |
+| Quang_Hoc_Duoi_Nuoc | 128 | 0.0980 [0.0575-0.1613] | 47.66% | 75.78% | 0.7456 (0.4359 / 0.7822) | 2.571 | 1.430 |
+| Phan_Chieu_Mat_Nuoc | 45 | 0.0399 [0.0212-0.0816] | 84.44% | 93.33% | 0.5385 (0.6488 / 0.4355) | 2.389 | 2.163 |
+| Quang_Hoc_Noi_Soi | 122 | 0.0138 [0.0090-0.0202] | 100.00% | 100.00% | 0.3059 (0.3279 / 0.3648) | 2.925 | 2.349 |
+| Pooled_3_Optical | 295 | 0.0341 [0.0141-0.0904] | 74.92% | 88.47% | 0.5322 (0.4237 / 0.5567) | — | — |
+- Within-real Spearman `PC 769-1024` vs spatial score (N=453): `rho=-0.9744`, `p=2.66e-294`; temporal: `rho=-0.9443`, `p=9.60e-220`.
+- Pooled Optical single-band Spatial AUC vs Sora+VEO3: PC1-64=0.4473, PC65-128=0.4023, PC129-256=0.2561, PC257-512=0.3820, PC513-768=0.4043, PC769-1024=0.5045.
 
-- **Branch 1 Confound & Mechanism Logs (`N=453`):**
-  - HD (>= 720p) FPR@0.0903: Puppetry 16.0% (`n=25`), Underwater 60.4% (`n=91`), Water Refl. 85.3% (`n=34`), Endoscopy 100.0% (`n=122`).
-  - Bright (`mean_luma >= 90`) FPR@0.0903: UCF101 4.7% (`n=64`, luma 116.5), Puppetry 10.5% (`n=19`, 110.2), Underwater 34.9% (`n=63`, 112.6), Water Refl. 83.9% (`n=31`, 127.7), Endoscopy 100.0% (`n=93`, 99.8).
-  - Nested OLS rank-regression (`log(pixels), mean_luma, fps, frame_spread` -> `+Domain`): `R^2: 0.4213 -> 0.5662`, `delta_R^2 = +0.1449`, `F = 37.08`, `p < 1e-16`.
-  - 2nd-min temporal rescue rate from `temp_pct < 0.05`: `0.0%` across all 4 non-UCF101 domains (vs. `2.55%` on MSVD).
-  - Tail rank correlation (`N=453`): Spatial PC 769-1024 vs `spat_pct` `rho = -0.9744` (`p = 2.66e-294`); Temporal PC 769-1023 vs `temp_pct` `rho = -0.9443` (`p = 9.60e-220`).
-  - Single-band Spatial PCA ROC AUC on `Pooled_3_Optical`: PC 1-64 `0.447`, 65-128 `0.402`, 129-256 `0.256`, 257-512 `0.382`, 513-768 `0.404`, 769-1024 `0.504`.
-
-#### Raw Table 4.2: Branch 2 AI-to-Real Results & White-Box Ablations
-
-| Generator / Suite | N | FNR @0.0903 | FNR @10% FPR | FNR @5% FPR | >= 0.240 | ROC AUC (Total / S / T) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Sora (CGV) | 1,700 | 25.8% (438) | 48.9% (831) | 65.4% (1,111) | 7.3% (124) | 0.8402 (0.816 / 0.816) |
-| VEO3 (CGV) | 1,700 | 20.5% (349) | 41.6% (707) | 59.5% (1,011) | 5.5% (94) | 0.8647 (0.863 / 0.825) |
-| Pooled CGV AI | 3,400 | 23.1% (787) | 45.2% (1,538) | 62.4% (2,122) | 6.4% (218) | 0.8525 (0.840 / 0.820) |
-| Pooled VF AI (10 models) | 24,373 | 16.7% (4,070) | 47.8% (11,651) | 63.5% (15,477) | 3.9% (945) | 0.8470 (0.786 / 0.853) |
-
-- **Archetypes (`>=0.0903`):** VEO3 (`n=349`): Type A (`S<0.05`) `47.6%` (`S<0.01`: `10.3%`), Type B (`T<0.05`) `0.9%`, C2 `34.4%`, C1 (`S,T>=0.15`) `17.2%`. Sora (`n=438`): Type A `31.7%` (`S<0.01`: `5.5%`), Type B `3.2%`, C2 `42.9%`, C1 `22.1%`.
-- **Counterfactual Branch Fusion (CGV AUC | Sora/VEO3 FNR@5% | Sora/VEO3 FNR@10% | VF AUC | Opt AUC):**
-  - `0.5(S+T)`: `0.8525 | 65.4/59.5% | 48.9/41.6% | 0.8470 | 0.5322`
-  - `Fisher`: `0.8531 | 76.9/68.4% | 52.9/42.3% | 0.8372 | 0.4898`
-  - `Geometric`: `0.8527 | 77.2/68.6% | 52.9/42.3% | 0.8368 | 0.4888`
-  - `Harmonic`: `0.8484 | 83.9/76.4% | 55.2/44.6% | 0.8250 | 0.4517`
-  - `Min(S,T)`: `0.8448 | 85.2/77.2% | 59.9/48.7% | 0.8166 | 0.4425`
-- **VATEX-Recalibrated Pooling (CGV AUC | FNR@10%):** `max/min` `0.8525 | 45.2%`, `q75/min` `0.8457 | 47.2%`, `mean/min` `0.8404 | 47.6%`, `median/min` `0.8399 | 47.9%`, `min/min` `0.8267 | 52.8%`, `max/2nd-min` `0.8456 | 48.8%`, `max/mean` `0.8321 | 54.6%`, `mean/mean` `0.8212 | 57.4%`.
-- **Residual Kinematic ROC AUC on Evaders vs. MSVD:** VEO3 `>=0.0903` (`n=349`): `dir_coh` `0.688` (`p=1.74e-28`; `>=0.240`: `0.640`), `med_step` `0.674` (`p=1.26e-24`), `spread` `0.644` (`p=2.39e-17`). Sora `>=0.0903` (`n=438`): `step_cv` `0.599` (`p=1.63e-10`; `>=0.240`: `0.615`). Sora aspect ratio Kruskal-Wallis: `H=1.29, p=0.524`.
-- **1s Half-Window Split (3,400 Frontier):** Disagreement `12.4%` (Sora `12.9%`, VEO3 `11.8%`); best-of-2-halves FNR `31.4%` (flipped caught `11.4%`).
-- **White-Box Spatial Tail Damping (3,400 AI vs. MSVD):** `PC 897-1024, alpha=0.5` (`cos=0.9961`): FNR@0.09 `50.9%`, AUC `0.7158`; `PC 769-1024, alpha=0.5` (`cos=0.9896`): FNR@0.09 `77.4%`, AUC `0.5545` (S `0.693` / T `0.441`); `PC 769-1024, alpha=0.0` (`cos=0.9566`): FNR@0.09 `95.8%`, AUC `0.4006` (S `0.600` / T `0.268`); `PC 513-1024, alpha=0.5` (`cos=0.9711`): FNR@0.09 `98.2%`, AUC `0.2752`.
-
-#### Raw Table 4.3: 34,004-Video Comparative Benchmark (`reports/data/improvement_validation_results.json`)
-
-| Config (MSVD Real Calib) | CGV AUC (FNR@10 / @5%) | VF Blind AUC (FNR@10%) | Pup AUC (FPR@10%) | Opt / End AUC (End FPR@10%) | Damp50 / Frz AUC | 1s Disag. |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Official_STALL | 0.8525 (45.2 / 62.4%) | 0.8470 (47.8%) | 0.9002 (2.6%) | 0.532 / 0.306 (91.8%) | 0.555 / 0.182 | 12.4% |
-| STALL_FrozenPatch_Only | 0.8519 (45.6 / 62.7%) | 0.8472 (47.8%) | 0.9002 (2.6%) | 0.532 / 0.306 (91.8%) | 0.554 / 1.000 | 12.4% |
-| ShrinkLog_0_0 | 0.8521 (52.0 / 77.6%) | 0.8130 (62.0%) | 0.9163 (0.0%) | 0.467 / 0.332 (79.5%) | 0.650 / 0.000 | 5.4% |
-| ShrinkLog_2e-2_1e-3 | 0.8357 (60.9 / 84.2%) | 0.7705 (75.1%) | 0.9103 (0.0%) | 0.417 / 0.304 (75.4%) | 0.716 / 0.000 | 5.4% |
-| ShrinkLog_5e-2_2e-3 | 0.8282 (63.0 / 85.9%) | 0.7506 (79.9%) | 0.9098 (0.0%) | 0.398 / 0.290 (74.6%) | 0.731 / 0.000 | 5.2% |
-| ShrinkPct_2e-2_1e-3 | 0.8329 (55.3 / 76.4%) | 0.7810 (67.7%) | 0.8980 (2.6%) | 0.481 / 0.304 (83.6%) | 0.673 / 1.000 | 11.4% |
-| OneSided_beta015 | 0.8715 (36.8 / 50.4%) | 0.7536 (71.9%) | 0.8779 (10.3%) | 0.667 / 0.570 (56.6%) | 0.624 / 1.000 | 13.9% |
-| OneSided_beta020 | 0.8705 (37.4 / 51.3%) | 0.7262 (72.9%) | 0.8692 (12.8%) | 0.683 / 0.607 (48.4%) | 0.646 / 1.000 | 14.2% |
-| OneSided_beta033 | 0.8610 (38.4 / 52.5%) | 0.6589 (75.5%) | 0.8476 (15.4%) | 0.710 / 0.671 (34.4%) | 0.694 / 1.000 | 17.4% |
-| OneSided_Kin_Only | 0.7569 (59.1 / 73.1%) | 0.4092 (88.2%) | 0.7267 (7.7%) | 0.742 / 0.772 (5.7%) | 0.769 / 1.000 | 23.8% |
-| TwoSided_beta010 | 0.8628 (39.7 / 53.0%) | 0.8527 (49.5%) | 0.9068 (5.1%) | 0.607 / 0.475 (60.7%) | 0.589 / 1.000 | 14.2% |
-| TwoSided_beta015 | 0.8593 (39.4 / 53.6%) | 0.8491 (50.2%) | 0.9060 (5.1%) | 0.620 / 0.511 (51.6%) | 0.605 / 1.000 | 14.2% |
-| TwoSided_beta020 | 0.8534 (41.1 / 55.3%) | 0.8439 (51.4%) | 0.9037 (5.1%) | 0.628 / 0.538 (49.2%) | 0.620 / 1.000 | 17.1% |
-| TwoSided_beta025 | 0.8453 (42.9 / 57.2%) | 0.8374 (51.7%) | 0.8985 (5.1%) | 0.633 / 0.559 (45.9%) | 0.633 / 1.000 | 22.6% |
-| TwoSided_beta033 | 0.8287 (46.0 / 59.1%) | 0.8247 (53.0%) | 0.8886 (2.6%) | 0.639 / 0.583 (40.2%) | 0.651 / 1.000 | 25.4% |
-| TwoSided_Kin_4D_Only | 0.6638 (74.3 / 85.6%) | 0.6972 (67.8%) | 0.7270 (7.7%) | 0.654 / 0.661 (13.1%) | 0.673 / 1.000 | 29.1% |
-
-- **Paired Bootstrap Delta AUC (`TwoSided_beta015` vs. `Official_STALL`):** CGV `+0.0069 [+0.0007, +0.0133]` (`p=0.026`), VEO3 `+0.0157 [+0.0093, +0.0222]` (`p<0.001`), Pooled Opt `+0.0873 [+0.0630, +0.1120]` (`p<0.001`), Endoscopy `+0.2055 [+0.1591, +0.2506]` (`p<0.001`), Puppetry `+0.0059 [-0.0170, +0.0224]` (`p=0.486`), Damp50 `+0.0506 [+0.0452, +0.0560]` (`p<0.001`), VF Pooled `+0.0021 [-0.0022, +0.0060]` (`p=0.420`).
-- **Paired Bootstrap Delta AUC (`TwoSided_beta015` vs. `OneSided_beta015`):** CGV `-0.0121 [-0.0176, -0.0060]` (`p<0.001`), Pooled Opt `-0.0470 [-0.0719, -0.0225]` (`p<0.001`), Puppetry `+0.0281 [+0.0066, +0.0487]` (`p=0.012`), VF Pooled `+0.0955 [+0.0898, +0.1014]` (`p<0.001`).
-- **Reverse-Blind Calibration Swap (Calibrated on 4,080 DiDeMo+Panda70M Real, Blind on CGV & B1):**
-  - `beta=0.15`: CGV_blind `0.8531` (VEO3 `0.8742`, FNR@10 `41.4%`, @5 `54.8%`), Opt_blind `0.603` (End `0.474`, End_FPR10 `59.0%`, Pup `0.908`), VF_oof `0.8541` (FNR@10 `47.9%`), Damp50 `0.596`.
-  - `beta=0.20`: CGV_blind `0.8450` (FNR@10 `43.3%`, @5 `56.6%`), Opt_blind `0.610` (End `0.499`, End_FPR10 `54.9%`, Pup `0.907`), VF_oof `0.8496` (FNR@10 `48.8%`), Damp50 `0.608`.
-
-#### Raw Table 4.4: All 10 Blind VideoFeedback Generators (vs. 4,080 Real) & Static-Real Risk Audit
-
-| VF Model (N) | Med `step / coh / cv` | Off AUC (FNR@10) | 1S(0.15) AUC (delta; FNR@10) | 2S(0.15) AUC (delta; FNR@10) | 1S / 2S Alone |
+### 4.2 Branch 2 Raw Results (`branch2_full_statistics.json`)
+| Generator | N | FNR >=0.0903 | FNR@10% FPR | FNR@5% FPR | AUC Total (Spat / Temp) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| ZeroScope-576w (2,022) | 4.67 / -0.31 / 0.52 | 0.7872 (67.7%) | 0.6550 (-0.1322; 96.8%) | 0.8607 (+0.0735; 44.4%) | 0.215 / 0.839 |
-| Text2Video-Zero (4,519) | 6.05 / -0.42 / 0.35 | 0.8363 (48.0%) | 0.6320 (-0.2043; 97.3%) | 0.8863 (+0.0500; 34.2%) | 0.085 / 0.849 |
-| VideoCrafter2 (3,543) | 1.74 / -0.22 / 0.53 | 0.9373 (20.5%) | 0.9270 (-0.0104; 24.6%) | 0.9671 (+0.0298; 8.2%) | 0.752 / 0.904 |
-| Pika (1,906) | 1.92 / -0.18 / 0.21 | 0.7977 (58.7%) | 0.8539 (+0.0562; 41.3%) | 0.8159 (+0.0181; 52.5%) | 0.832 / 0.701 |
-| SoRA-Clip (898) | 2.83 / -0.22 / 0.41 | 0.8313 (48.6%) | 0.8163 (-0.0150; 53.2%) | 0.8321 (+0.0008; 55.1%) | 0.635 / 0.687 |
-| LaVie-base (2,789) | 3.06 / -0.28 / 0.28 | 0.8235 (54.6%) | 0.7758 (-0.0477; 68.0%) | 0.8098 (-0.0137; 61.2%) | 0.514 / 0.619 |
-| AnimateDiff (992) | 2.68 / -0.25 / 0.31 | 0.8460 (48.6%) | 0.8253 (-0.0207; 56.1%) | 0.8198 (-0.0261; 61.1%) | 0.619 / 0.596 |
-| Fast-SVD (959) | 2.02 / -0.22 / 0.21 | 0.8841 (34.3%) | 0.8990 (+0.0149; 27.6%) | 0.8563 (-0.0278; 46.2%) | 0.779 / 0.639 |
-| ModelScope (3,772) | 4.47 / -0.35 / 0.20 | 0.8219 (56.0%) | 0.6931 (-0.1288; 91.3%) | 0.7802 (-0.0417; 75.8%) | 0.266 / 0.526 |
-| LVDM (2,973) | 5.20 / -0.36 / 0.22 | 0.8749 (46.6%) | 0.7005 (-0.1744; 96.6%) | 0.8021 (-0.0728; 80.7%) | 0.181 / 0.466 |
+| Sora (CGV) | 1700 | 25.76% | 48.88% | 65.35% | 0.8402 (0.8163 / 0.8156) |
+| VEO3 (CGV) | 1700 | 20.53% | 41.59% | 59.47% | 0.8647 (0.8631 / 0.8248) |
+| Pooled_Sora_VEO3 (CGV) | 3400 | 23.15% | 45.24% | 62.41% | 0.8525 (0.8397 / 0.8202) |
+| AnimateDiff (VF) | 992 | 16.83% | 48.59% | 65.12% | 0.8460 (0.8280 / 0.8182) |
+| Fast-SVD (VF) | 959 | 10.53% | 34.31% | 54.54% | 0.8841 (0.8584 / 0.8653) |
+| LVDM (VF) | 2973 | 8.68% | 46.62% | 68.18% | 0.8749 (0.8220 / 0.8668) |
+| LaVie-base (VF) | 2789 | 20.37% | 54.57% | 69.59% | 0.8235 (0.7726 / 0.8222) |
+| ModelScope (VF) | 3772 | 20.81% | 56.04% | 72.03% | 0.8219 (0.7402 / 0.8439) |
+| Pika (VF) | 1906 | 26.81% | 58.71% | 71.56% | 0.7977 (0.7859 / 0.7692) |
+| SoRA-Clip (VF) | 898 | 20.60% | 48.55% | 60.58% | 0.8313 (0.8048 / 0.8183) |
+| Text2Video-Zero (VF) | 4519 | 18.88% | 47.95% | 62.62% | 0.8363 (0.7552 / 0.8602) |
+| VideoCrafter2 (VF) | 3543 | 3.64% | 20.55% | 34.72% | 0.9373 (0.8817 / 0.9345) |
+| ZeroScope-576w (VF) | 2022 | 25.37% | 67.66% | 81.85% | 0.7872 (0.6787 / 0.8391) |
+| Pooled_VideoFeedback (VF) | 24373 | 16.70% | 47.80% | 63.50% | 0.8470 (0.7863 / 0.8530) |
+- White-box fake-only embedding damping (`PC 769-1024`, N=3,400 Sora+VEO3 vs 1,698 MSVD): alpha=1.00 AUC=0.8525 (FNR@0.090=23.1%); alpha=0.50 cos=0.9896 AUC=0.5545 (Spat 0.693 / Temp 0.441, FNR@0.090=77.4%); alpha=0.00 cos=0.9566 AUC=0.4006 (FNR@0.090=95.8%).
+- Score-combining ablation (ComGenVid AUC / FNR@5% Sora / VEO3 / VF AUC / Optical AUC): Arith `0.8525 / 65.4% / 59.5% / 0.8470 / 0.5322`; Geo/Fisher `0.8528 / 77.1% / 68.4% / 0.8369 / 0.4892`; Harmonic `0.8485 / 83.9% / 76.3% / 0.8251 / 0.4518`; Min `0.8448 / 85.2% / 77.2% / 0.8166 / 0.4425`.
 
-- **Natural `zero_frac` Audit:** Across 6,231 real clips: `9` (`0.144%`) have any zero step; `1` (`0.016%`, MSVD) has `zero_frac >= 0.50`. Across 27,773 AI clips: `565` (`2.034%`, all VF) have any zero step; `3` (`0.011%`) have `zero_frac >= 0.50`.
-- **Static-Real / Slow-Camera Real FPR @10% Cutoff (`MSVD slow10% / slow5% | VF slow10% / slow5% | RealFreeze | Tripod15% | Tripod30%`):**
-  - `Official_STALL`: `16.5% / 20.0% | 17.9% / 18.1% | 0.0% | 11.0% | 10.7%`
-  - `STALL_FrozenPatch_Only`: `17.1% / 21.2% | 17.9% / 18.1% | 100.0% | 11.0% | 10.5%`
-  - `ShrinkLog_2e-2_1e-3`: `14.1% / 16.5% | 17.2% / 18.6% | 0.0% | 11.1% | 9.8%`
-  - `OneSided_beta015`: `30.6% / 35.3% | 42.2% / 49.5% | 100.0% | 25.9% | 21.7%`
-  - `TwoSided_beta015`: `28.2% / 36.5% | 39.0% / 48.0% | 100.0% | 29.7% | 23.6%`
-  - `TwoSided_Kin_4D_Only`: `29.4% / 43.5% | 48.0% / 67.6% | 100.0% | 96.8% | 53.9%`
+### 4.3 Phase 1A–1D Diagnostic Controls Raw Results
+**Phase 1A (`phase1_endoscopy_crop_ablation.json`; parity: 122/122 EndoSCOP-V, 119/119 UCF101 SHA-256, max abs diff=0.0):**
+| Group & Condition | N | Median | FPR <0.0903 | FPR@10% MSVD | AUC Total (Spat / Temp) | Spat PC 769-1024 | Wilcoxon p |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Endo uncropped_official | 122 | 0.0138 | 100.00% | 91.80% | 0.3059 (0.3279 / 0.3648) | 2.925 | — |
+| Endo square_center_crop | 122 | 0.0157 | 98.36% | 90.98% | 0.3336 (0.3550 / 0.3836) | 2.825 | 7.84e-04 |
+| Endo inscribed_tissue_crop | 122 | 0.0198 | 94.26% | 77.05% | 0.4016 (0.4816 / 0.3624) | 2.460 | 2.82e-12 |
+| Endo fixed_50pct_center_crop | 122 | 0.0223 | 92.62% | 69.67% | 0.4477 (0.5406 / 0.3779) | 2.383 | 3.02e-14 |
+| UCF101 uncropped_official | 119 | 0.4024 | 4.20% | 0.84% | 0.9386 (0.9370 / 0.9059) | 1.039 | — |
+| UCF101 square_center_crop | 119 | 0.3568 | 9.24% | 0.00% | 0.9294 (0.9316 / 0.8966) | 1.075 | 6.38e-02 |
+| UCF101 fixed_50pct_center_crop | 119 | 0.2585 | 15.13% | 2.52% | 0.8921 (0.9081 / 0.8504) | 1.311 | 4.25e-13 |
+
+**Phase 1B (`phase1_full_ols_covariates.json`; coverage: 451/453 bitrate+codec, 377/453 raw-frame [5/39 Puppetry, 3/45 WR]):**
+| Rank-OLS Model | N | R2 Confounds -> +Domain | Delta R2 | Nested F (p) | CR1 F (p) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| model_0_original_5cov_all453 | 453 | 0.5470 -> 0.7464 | +0.1993 | 87.04 (1.61e-54) | 72.86 (1.30e-47) |
+| model_A_raw377_base5cov | 377 | 0.6185 -> 0.7765 | +0.1580 | 64.86 (1.88e-41) | 73.56 (5.34e-46) |
+| model_A_raw377_plus_bitrate_codec_sharpness | 377 | 0.6689 -> 0.7806 | +0.1117 | 46.33 (1.85e-31) | 73.87 (3.78e-46) |
+| model_A_raw377_plus_all_incl_bordermask | 377 | 0.6700 -> 0.7830 | +0.1130 | 47.25 (5.79e-32) | 54.88 (2.01e-36) |
+| model_B_full_with_bitrate_codec | 451 | 0.5642 -> 0.7528 | +0.1885 | 83.69 (9.02e-53) | 101.97 (9.70e-62) |
+| model_C_no_endoscopy_with_bitrate_codec | 329 | 0.3870 -> 0.5405 | +0.1535 | 35.41 (9.00e-20) | 81.92 (1.41e-39) |
+| model_D_raw_no_endoscopy_all_covs | 255 | 0.4933 -> 0.5262 | +0.0329 | 5.61 (9.88e-04) | 44.32 (4.55e-23) |
+
+**Phase 1C (`phase1_matched_optical_ai.json`; 0 clinical endoscopy AI clips in ComGenVid/VideoFeedback, max DINOv3 cos=0.465):**
+| Comparison | N_real / N_ai | Real / AI Med | Real FPR <0.0903 / @10% | AI FNR@10% | AUC [95% CI] | Spat / Temp AUC |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Real UW vs Generic Sora+VEO3 | 128 / 3400 | 0.098 / 0.032 | 47.7% / 14.8% | 45.2% | 0.7456 [0.713,0.778] | 0.436 / 0.782 |
+| Real UW vs VF Matched AI UW (N=165) | 128 / 165 | 0.098 / 0.022 | 47.7% / 14.8% | 32.7% | 0.8526 [0.807,0.893] | 0.445 / 0.895 |
+| Real WR vs Generic Sora+VEO3 | 45 / 3400 | 0.040 / 0.032 | 84.4% / 46.7% | 45.2% | 0.5385 [0.465,0.605] | 0.649 / 0.435 |
+| Real WR vs VF Matched AI WR (N=32) | 45 / 32 | 0.040 / 0.019 | 84.4% / 46.7% | 28.1% | 0.6597 [0.533,0.781] | 0.697 / 0.578 |
+| underwater_vs_cgv_audited_uw {'VEO3': 19, 'Sora': 3} | 128 / 22 | 0.098 / 0.052 | 47.7% / 14.8% | 54.5% | 0.7145 [0.589,0.827] | 0.608 / 0.702 |
+| water_refl_vs_cgv_audited_wr {'Sora': 9, 'VEO3': 4} | 45 / 13 | 0.040 / 0.006 | 84.4% / 46.7% | 15.4% | 0.7983 [0.631,0.937] | 0.810 / 0.709 |
+
+**Phase 1D (`phase1_pixel_robustness.json`; N=150 stratified 50 MSVD / 50 Sora / 50 VEO3, seed=42, B=2,000; clean parity median cos=1.000000, single MSVD decoder outlier max_abs_diff=0.1020 on `videos/real/MSVD/q3I3R_gqy8M_73_79.mp4`):**
+| Condition | AI Cos | PC769 (R/AI) | Real FPR@10% | AI FNR@10% (S/V) | Sym AUC (delta, p) | Asym AI-Only AUC (delta, p) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| clean_orig | 1.0000 | 1.40/3.12 | 4.0% | 41.0% (48/34) | 0.8658 (+0.0000, p=1.000) | 0.8658 (+0.0000, p=1.000) |
+| h264_crf18 | 0.9985 | 1.38/3.11 | 4.0% | 40.0% (46/34) | 0.8716 (+0.0058, p=0.363) | 0.8654 (-0.0004, p=0.921) |
+| h264_crf23 | 0.9959 | 1.37/3.08 | 4.0% | 41.0% (46/36) | 0.8816 (+0.0158, p=0.041) | 0.8708 (+0.0050, p=0.278) |
+| h264_crf28 | 0.9888 | 1.34/3.04 | 4.0% | 43.0% (54/32) | 0.8802 (+0.0144, p=0.124) | 0.8586 (-0.0072, p=0.336) |
+| h264_crf35 | 0.9615 | 1.27/2.92 | 4.0% | 51.0% (60/42) | 0.8874 (+0.0216, p=0.089) | 0.8502 (-0.0156, p=0.116) |
+| blur_sigma08 | 0.9989 | 1.41/3.11 | 6.0% | 39.0% (44/34) | 0.8638 (-0.0020, p=0.663) | 0.8684 (+0.0026, p=0.359) |
+| blur_sigma15 | 0.9922 | 1.43/3.10 | 8.0% | 37.0% (46/28) | 0.8626 (-0.0032, p=0.671) | 0.8712 (+0.0054, p=0.387) |
+| downscale_05x | 0.9985 | 1.51/3.10 | 4.0% | 43.0% (50/36) | 0.8456 (-0.0202, p=0.025) | 0.8636 (-0.0022, p=0.529) |
+| fps_reencode30 | 0.9964 | 1.39/3.11 | 6.0% | 40.0% (50/30) | 0.8761 (+0.0103, p=0.182) | 0.8644 (-0.0014, p=0.763) |
+
+### 4.4 Phase 1 Modifications (`improvement_validation_results.json`) & Phase 1E Official GenVideo (`phase1_genvideo_evaluation.json`)
+| Method (MSVD 5-Fold Calib, 0 AI Labels) | CGV Pool (Sora/VEO3) FNR10/05 | VF Pool/Mac (MF10) | Optical/Endo (End FPR10) | Damp50 / Frz / vRF |
+| :--- | :---: | :---: | :---: | :---: |
+| Official_STALL | 0.8525 (0.8402/0.8647) 45.2%/62.4% | 0.8470/0.8440 (48.4%) | 0.5322/0.3059 (91.8%) | 0.555 / 0.182 / 0.814 |
+| STALL_FrozenPatch_Only | 0.8525 (0.8403/0.8647) 45.2%/62.4% | 0.8471/0.8441 (48.3%) | 0.5321/0.3058 (91.8%) | 0.555 / 0.946 / 0.814 |
+| ShrinkLog_2e-2_1e-3 | 0.8337 (0.8197/0.8476) 54.9%/76.3% | 0.7956/0.7953 (64.0%) | 0.4772/0.3038 (85.2%) | 0.680 / 0.883 / 0.802 |
+| OneSided_STALL_Plus_K_beta015 | 0.8710 (0.8480/0.8941) 36.4%/50.8% | 0.7603/0.7853 (63.0%) | 0.6693/0.5712 (53.3%) | 0.624 / 0.976 / 0.814 |
+| TwoSided_STALL_Plus_K_beta015 | 0.8558 (0.8320/0.8796) 43.0%/55.1% | 0.8268/0.8222 (58.5%) | 0.6101/0.5058 (51.6%) | 0.603 / 0.979 / 0.814 |
+- Paired bootstrap (`TwoSided beta=0.15` vs Official): CGV `delta=+0.0033, p=0.280`; Sora `delta=-0.0083, p=0.012`; VEO3 `delta=+0.0149, p=0.000`; VF `delta=-0.0202, p=0.000` (regresses on 8/10 VF generators).
+- Reverse-blind VF-Real calib (`N=4,080`, `beta=0.15`): CGV AUC=0.8494 (Sora=0.8265, VEO3=0.8723), VF OOF=0.8298, Optical=0.5918.
+
+**Phase 1E Official GenVideo (N=9,517: 2,500 MSR-VTT real vs 5,691 2s AI [8 gens] + 1,326 1s AI [2 gens]):**
+| Method | 10-Gen Macro AUC (FNR@10%) | 2s Pool/Mac AUC (delta, p) | 1s Pool/Mac AUC (delta, p) |
+| :--- | :---: | :---: | :---: |
+| Official_STALL | 0.7941 (55.0%) | 0.8213/0.8020 (baseline) | 0.7637/0.7626 (baseline) |
+| STALL_FrozenPatch_Only | 0.7938 (55.1%) | 0.8209/0.8016 (-0.0004, p=0.156) | 0.7635/0.7624 (-0.0003, p=0.161) |
+| TwoSided_STALL_Plus_K_beta015_Blind_MSVD | 0.7480 (71.0%) | 0.7745/0.7516 (-0.0468, p=0.000) | 0.7310/0.7333 (-0.0327, p=0.000) |
+| TwoSided_STALL_Plus_K_beta015_Blind_VFReal | 0.7412 (71.5%) | 0.7678/0.7441 (-0.0535, p=0.000) | 0.7273/0.7293 (-0.0365, p=0.000) |
+| TwoSided_STALL_Plus_K_beta015_MSRVTT_OOF | 0.7573 (69.0%) | 0.7831/0.7629 (-0.0381, p=0.000) | 0.7344/0.7347 (-0.0293, p=0.000) |
+
+### 4.5 Phase 2 Raw Results (`phase2_probit_and_mog_results.json`, `phase2_mog_stress_and_tests.json`, `phase2_deep_diagnostics.json`)
+**Part 1 — Pure-VATEX `STALL-Probit` (33,976 VATEX clips, 0 extra data, B=2,000 paired bootstrap for key configs):**
+| Config | CGV AUC (Sora/VEO3) | FNR10/05 | p_CGV / p_Sora | VF Pool/Mac (MF10, Wins, p_VF) | 1s Disag | CRF35 Asym | Slow10/Trip15 | Local GV 3-gen |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Official_STALL | 0.8525 (0.8402/0.8647) | 45.2%/62.4% | 1.000/1.000 | 0.8470/0.8440 (48.4%, 0/10, p=1.000) | 15.9% | 0.8502 | 16.5%/11.0% | 0.8343 |
+| FrozenPatch_Only | 0.8525 (0.8403/0.8647) | 45.2%/62.4% | 0.108/0.240 | 0.8471/0.8441 (48.3%, 3/10, p=0.000) | 15.8% | 0.8514 | 16.5%/11.0% | 0.8343 |
+| STALL_Probit_e005_wT50 | 0.8581 (0.8436/0.8725) | 47.4%/63.7% | 0.000/0.000 | 0.8470/0.8453 (49.5%, 6/10, p=0.988) | 15.4% | 0.8602 | 15.3%/11.4% | 0.8349 |
+| STALL_Probit_e010_wT50 | 0.8600 (0.8462/0.8738) | 46.1%/61.3% | 0.000/0.000 | 0.8501/0.8478 (48.1%, 9/10, p=0.000) | 15.7% | 0.8604 | 16.5%/11.1% | 0.8377 |
+| STALL_Probit_e015_wT50 | 0.8603 (0.8470/0.8736) | 45.3%/59.9% | 0.000/0.000 | 0.8500/0.8474 (46.9%, 10/10, p=0.000) | 15.8% | 0.8606 | 17.1%/11.2% | 0.8374 |
+| STALL_Probit_e020_wT50 | 0.8588 (0.8460/0.8716) | 44.2%/59.4% | 0.000/0.000 | 0.8488/0.8460 (46.2%, 7/10, p=0.000) | 16.2% | 0.8602 | 17.6%/11.3% | 0.8362 |
+| STALL_Probit_e010_wT55 | 0.8583 (0.8455/0.8712) | 45.3%/59.9% | 0.000/0.000 | 0.8528/0.8498 (46.6%, 10/10, p=0.000) | 16.4% | 0.8602 | 16.5%/11.1% | 0.8402 |
+| STALL_Probit_e010_wT60 | 0.8561 (0.8442/0.8680) | 44.6%/58.9% | 0.000/0.000 | 0.8550/0.8512 (45.4%, 10/10, p=0.000) | 16.7% | 0.8544 | 17.1%/11.1% | 0.8423 |
+
+**Part 2 — Semantic-Gated Optical-MoG (5-fold OOF on Branch 1 optical, VF-Real cosine gate, base=STALL-Probit):**
+| Variant | Clean CGV AUC (FNR10) | Gate Leak (MSVD/CGV-AI/VF-R/VF-AI) | Pool Opt AUC (FPR10 / Match<0.090) | Endo AUC (FPR10) | UW AUC (FPR10) | WR AUC (FPR10) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| OpticalMoG_MeanOnly_q995 | 0.8566 (46.8%) | 2.29%/2.19%/2.50%/2.28% | 0.886 (7.8%/21.4%) | 0.979 (0.0%) | 0.819 (10.9%) | 0.825 (20.0%) |
+| OpticalMoG_MeanOnly_q999 | 0.8594 (46.3%) | 0.15%/0.31%/0.38%/0.32% | 0.840 (10.8%/32.5%) | 0.981 (0.0%) | 0.747 (14.8%) | 0.721 (28.9%) |
+| OpticalMoG_MeanVar_q995 | 0.8567 (46.4%) | 2.29%/2.19%/2.50%/2.28% | 0.887 (7.8%/20.7%) | 0.982 (0.0%) | 0.819 (10.9%) | 0.826 (20.0%) |
+
+**Part 3 — Optical-MoG Stress Tests & Global Pooling Baseline (`phase2_mog_stress_and_tests.json`):**
+- `single_gauss_vfreal_only`: CGV AUC=0.8266 (FNR10=48.4%), Fold0 Optical AUC=0.465 (FPR10=53.3%), Endoscopy AUC=0.189, VF-UW Matched AUC=0.817.
+- `global_pool_vfreal_plus_1x_opt`: CGV AUC=0.8266 (FNR10=47.6%), Fold0 Optical AUC=0.854 (FPR10=11.7%), Endoscopy AUC=0.995, VF-UW Matched AUC=0.842.
+- `global_pool_vfreal_plus_5x_opt`: CGV AUC=0.8229 (FNR10=50.1%), Fold0 Optical AUC=0.914 (FPR10=5.0%), Endoscopy AUC=1.000, VF-UW Matched AUC=0.896.
+- `OpticalMoG_MeanOnly_q995` (base e=0.015, wT=0.50): Clean CGV AUC=0.8569 (FNR10=45.4%, FNR05=61.1%); VF Matched UW(165) 0.838->0.813 (AI gate=18.4%); VF Matched WR(32) 0.664->0.864 (AI gate=4.5%); CGV Audited UW(22)=0.646, WR(13)=0.838; Phase 1A Cropped Endo AUC=0.883 (FPR10=4.9%, gate=99.8%); LODO Unseen Endo AUC=0.272 (gate=0.0%); Adversarial Forced-Gate Endo: Raw AI g=1 AUC=0.814, Optics-Shifted AI (gate=100.0%) AUC=0.811.
+- `OpticalMoG_MeanOnly_q999` (base e=0.015, wT=0.50): Clean CGV AUC=0.8598 (FNR10=45.6%, FNR05=60.1%); VF Matched UW(165) 0.838->0.840 (AI gate=1.8%); VF Matched WR(32) 0.664->0.790 (AI gate=1.9%); CGV Audited UW(22)=0.694, WR(13)=0.856; Phase 1A Cropped Endo AUC=0.891 (FPR10=4.9%, gate=99.3%); LODO Unseen Endo AUC=0.284 (gate=0.0%); Adversarial Forced-Gate Endo: Raw AI g=1 AUC=0.813, Optics-Shifted AI (gate=100.0%) AUC=0.810.
+- Negative Phase 2 ablations (`phase2_prototype_screening.json`, `phase2_deep_diagnostics.json`): Coarse-Drop `M1_Drop64_ST` (CGV 0.8522, VF 0.8374, 0/10 wins); Dedicated cross-corpus lag-2/lag-4/accel whitening (`2B`: standalone CGV 0.7831/0.7746/0.7988, VF 0.7434/0.7088/0.7509; blended 0/10 VF wins); Scale-invariant diffusion `M4_ScaleInvDiff_Only` (CGV 0.5881, VF 0.5814, Tripod15 10.0%); Clip-centered `M5_ClipCentered_Alone` (CGV 0.7714, VF 0.7402, Optical 0.449); Soft pooling `Top2/Bot2` (CGV 0.8491, VF 0.8420, 0/10 wins).
+- Invariant test suite (`phase2_final_ablation_and_tests.py`): Deterministic boundary/frozen/monotonicity checks + 100/100 seeded randomized trials (`seed=20261202`) passed.
 
 ### 5. Explicit Limitations & Unverified Elements
 
-1. **Development-Set Selection Bias:** Although the 4D Gaussian parameters use zero AI labels, kinematic feature selection, One-Sided directional weights, and the fusion weight `beta=0.15` were chosen while inspecting ComGenVid (`N=5,098`). Only VideoFeedback (`N=28,453`) and Branch 1 (`N=453`) are strictly blind holdouts for `STALL+K`.
-2. **Calibration Corpus Mismatch (`MSVD` vs. `VATEX`) `[UNVERIFIED]`:** `precomputed/stall_params_vatex_dino_v3.npz` omits the raw 33,976 VATEX embeddings, preventing direct VATEX calibration of the 4D kinematic density. Swapping calibration from MSVD (`N=1,698`) to DiDeMo+Panda70M (`N=4,080`) shifts ComGenVid AUC (`0.8593 -> 0.8531`) and VideoFeedback AUC (`0.8491 -> 0.8541`). Direct 33,976-clip VATEX kinematic calibration is `[UNVERIFIED]`.
-3. **Per-Generator & Per-Domain Regressions:** Under `TwoSided_beta015`, 5 of 10 blind VideoFeedback generators drop in AUC (`LVDM -0.0728`, `ModelScope -0.0417`, `Fast-SVD -0.0278`, `AnimateDiff -0.0261`, `LaVie-base -0.0137`), pooled VF FNR@10% rises (`47.8% -> 50.2%`), Endoscopy FPR@10% remains `51.6%`, Underwater FPR@10% rises (`14.8% -> 19.5%`, AUC `0.7456 -> 0.7431`), and Stage Puppetry FPR@10% rises by 1 clip (`2.6% -> 5.1%`, `1/39 -> 2/39`).
-4. **Static-Real & Slow-Camera False-Alarm Risk:** The `zero_frac >= 0.50` rule assigns `0.0` to `100.0%` of synthetic exact-freeze real clips; slow real clips (`MSVD`/`VF` slowest 10% and synthetic `15%-30%` tripod clips) exhibit `23.6%-39.0%` FPR at the nominal 10% cutoff (vs. `10.7%-17.9%` for Official STALL).
-5. **Short-Window Variance:** 1-second half-window label disagreement rises from `12.4%` (Official STALL) to `14.2%` (`beta=0.15`) and `17.1%` (`beta=0.20`).
-6. **Embedding-Space vs. Pixel-Space Approximations `[UNVERIFIED]`:** Tail-damping attacks (`damp50`, `damp100`) and synthetic tripod/freeze stress tests modify DINOv3 embedding vectors directly rather than re-encoding pixels. Pixel-space compression (`H.264/CRF`), re-sampling, and physical tripod captures are `[UNVERIFIED]`.
-7. **External Assets & Baselines `[UNVERIFIED]`:**
-   - Original STALL paper (`arXiv:2603.15026`, CVPR 2026) text and external benchmark tables are not bundled in the repository `[UNVERIFIED]`.
-   - Raw Branch 1 `.mp4` videos, pre-2022 YouTube metadata logs, visual contact sheets, and `excluded_clips.json` reside in an external dataset repository (`[BLINDED_HF_DATASET]`), not in the local repository tree `[UNVERIFIED]`.
-   - Exact GPU hardware used during initial float32 DINOv3 extraction is not recorded in raw JSON logs `[UNVERIFIED]`.
-   - Head-to-head comparisons against supervised or competing training-free video detectors are absent `[UNVERIFIED]`.
+- **Official GenVideo holdout for Phase 2 `STALL-Probit`:** `reports/scripts/colab_phase2_genvideo_probit.py` is written for the 10-generator GenVideo checkpoints (N=9,517), but has not been executed yet; only a local 3-generator subset (`Crafter`, `Gen2`, `Lavie` vs. VF-Real) was scored locally. `[UNVERIFIED]`
+- **Raw 33,976-clip VATEX frame embeddings:** Absent from `precomputed/stall_params_vatex_dino_v3.npz`; all cross-corpus whitening or MoG calibrations use MSVD (1,698) or DiDeMo+Panda70M (4,080) instead of raw VATEX frames. `[UNVERIFIED]`
+- **Synthetic clinical endoscopy AI:** Zero genuine AI-generated clinical endoscopy videos exist in ComGenVid (3,400) or VideoFeedback (24,373); the Endoscopy `Optical-MoG` adversarial test uses embedding-shifted Sora/VEO3 clips rather than true synthetic endoscopic video generators. `[UNVERIFIED]`
+- **Active pixel-space adversarial optimization:** Phase 1D tests passive transforms (H.264 CRF 18–35, Gaussian blur, 0.5x downscale, 30 FPS) on N=150 (2.0 pp/real-clip granularity); differentiable pixel-space PGD through DINOv3 is untested. `[UNVERIFIED]`
+- **Small audited ComGenVid matched optical AI sets & retrieval bias:** Visually audited ComGenVid optical AI subsets contain N=22 Underwater (19 VEO3, 3 Sora) and N=13 Water Reflections (9 Sora, 4 VEO3) retrieved via DINOv3 cosine similarity, yielding wide bootstrap CIs; `OpticalMoG_MeanOnly_q995` dips on Audited ComGenVid UW (`0.701 -> 0.646`) while `q999` trades lower Underwater recall (`gate=11.8%`, `FPR@10%=14.8%`) for lower AI leakage.
+- **Incomplete raw-frame cache in Phase 1B:** Bitrate and codec cover 451/453 clips (99.6%), but Laplacian sharpness covers only 377/453 locally cached raw videos (dropping 34/39 Stage Puppetry and 42/45 Water Reflections). Automated `boundary_dark_mask (gray < 15)` conflates dark backgrounds (Water Reflections 39.4%, Puppetry 27.3%) with lens bezels (Endoscopy 7.0%).
+- **Opt-in boundary of `Optical-MoG`:** Leave-one-domain-out testing confirms `Optical-MoG` does not generalize zero-shot to unseen camera optics (`LODO Endoscopy AUC=0.284`, `gate=0.0%`); each specialized optical modality requires an unlabeled real reference bank (~30–100 clips) and an everyday real set to calibrate `theta`.
+- **Single-clip decoder discrepancy & small Stage Puppetry N:** Phase 1D clean parity shows one Windows-vs-Linux H.264 decoder difference (`max_abs_diff=0.1020`, `cos=0.999555`) on `videos/real/MSVD/q3I3R_gqy8M_73_79.mp4`. Stage Puppetry (N=39) is underpowered relative to UCF101 (17.9% vs. 4.2% FPR, Fisher p=0.0102).
+- **External supervised video detector baselines & CVPR 2026 paper claims:** Comparisons against external supervised detectors and STALL's published paper tables are not executed in the local workspace. `[UNVERIFIED]`
+- **Phase 2 integration into `src/stall.py` and manuscript `.md`/`.pdf`:** Phase 2 `STALL-Probit` and `Optical-MoG` exist in `reports/scripts/` and `reports/data/` JSONs, not yet merged into `src/stall.py` or the three markdown reports. `[UNVERIFIED]`

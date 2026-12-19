@@ -4,23 +4,38 @@
   "combined_10gen_macro": {
     "Official_STALL": {
       "macro_10gen_auc": 0.794129290822041,
-      "macro_10gen_fnr_at_10pct_fpr_pct": 54.965023744729706
+      "macro_10gen_fnr_at_10pct_fpr_pct": 54.965023744729706,
+      "macro_10gen_fnr_at_5pct_fpr_pct": 70.7139311009685,
+      "pooled_10gen_fnr_at_10pct_fpr_pct": 51.40373378936867,
+      "pooled_10gen_fnr_at_5pct_fpr_pct": 67.82100612797491
     },
     "STALL_FrozenPatch_Only": {
       "macro_10gen_auc": 0.7937678579687397,
-      "macro_10gen_fnr_at_10pct_fpr_pct": 55.06551485987332
+      "macro_10gen_fnr_at_10pct_fpr_pct": 55.06551485987332,
+      "macro_10gen_fnr_at_5pct_fpr_pct": 71.12267953006781,
+      "pooled_10gen_fnr_at_10pct_fpr_pct": 51.57474704289582,
+      "pooled_10gen_fnr_at_5pct_fpr_pct": 68.31979478409576
     },
     "TwoSided_STALL_Plus_K_beta015_Blind_MSVD": {
       "macro_10gen_auc": 0.747958940167224,
-      "macro_10gen_fnr_at_10pct_fpr_pct": 71.00770966757628
+      "macro_10gen_fnr_at_10pct_fpr_pct": 71.00770966757628,
+      "macro_10gen_fnr_at_5pct_fpr_pct": 85.12195170806424,
+      "pooled_10gen_fnr_at_10pct_fpr_pct": 66.83767992019382,
+      "pooled_10gen_fnr_at_5pct_fpr_pct": 82.1006127974918
     },
     "TwoSided_STALL_Plus_K_beta015_Blind_VFReal": {
       "macro_10gen_auc": 0.7411639731722832,
-      "macro_10gen_fnr_at_10pct_fpr_pct": 71.47744542839433
+      "macro_10gen_fnr_at_10pct_fpr_pct": 71.47744542839433,
+      "macro_10gen_fnr_at_5pct_fpr_pct": 86.39370959311037,
+      "pooled_10gen_fnr_at_10pct_fpr_pct": 67.47897962092063,
+      "pooled_10gen_fnr_at_5pct_fpr_pct": 83.66823428815734
     },
     "TwoSided_STALL_Plus_K_beta015_MSRVTT_OOF": {
       "macro_10gen_auc": 0.7572602847415657,
-      "macro_10gen_fnr_at_10pct_fpr_pct": 68.99833548940994
+      "macro_10gen_fnr_at_10pct_fpr_pct": 68.99833548940994,
+      "macro_10gen_fnr_at_5pct_fpr_pct": 86.11077797072927,
+      "pooled_10gen_fnr_at_10pct_fpr_pct": 65.5835827276614,
+      "pooled_10gen_fnr_at_5pct_fpr_pct": 83.65398318369674
     }
   },
   "suite_2s_8generators": {

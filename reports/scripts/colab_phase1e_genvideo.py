@@ -41,6 +41,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from scipy import stats
 import torch
 from huggingface_hub import hf_hub_download
 from PIL import Image
@@ -118,8 +119,9 @@ def extract_folder_checkpointed(
     folder_name: str,
     video_paths: list[Path],
     duration_sec: int,
-    detector: STALL,
+    detector: STALL | None,
     ckpt_dir: Path,
+    get_detector=None,
     seed: int = 42,
     mini_batch: int = 16,
     gpu_batch_frames: int = 64,
@@ -135,6 +137,11 @@ def extract_folder_checkpointed(
             ck["frame_idxs"].astype(np.int32),
             ck["fps"].astype(np.float32),
         )
+
+    if detector is None:
+        if get_detector is None:
+            raise RuntimeError(f"Checkpoint {ckpt_path.name} missing and no DINOv3 loader provided.")
+        detector = get_detector()
 
     t0 = time.time()
     rng = np.random.RandomState(seed)
@@ -246,10 +253,7 @@ def score_official_and_guard(
     t_pct = np.searchsorted(calib_t, np.min(t_ll_off, axis=1), side="right") / len(calib_t)
 
     norms64 = norms.astype(np.float64)
-    w_act = np.mean((norms64 ** 2) / (norms64 ** 2 + tau0 ** 2), axis=1)
     all_static = np.all(zero_mask, axis=1)
-    off_score = np.where(all_static, s_pct, 0.5 * (s_pct + t_pct))
-    guard_score = (1.0 - w_act) * s_pct + w_act * 0.5 * (s_pct + t_pct)
 
     # Exact timestamp-delta (dt_scale) cadence normalization matching evaluate_stall_plus_k.py
     if frame_idxs is not None and fps is not None and len(frame_idxs) == len(embs):
@@ -260,6 +264,10 @@ def score_official_and_guard(
         norms_kin = norms64 / dt_scale
     else:
         norms_kin = norms64
+
+    w_act = np.where(all_static, 0.0, np.mean((norms_kin ** 2) / (norms_kin ** 2 + tau0 ** 2), axis=1))
+    off_score = np.where(all_static, s_pct, 0.5 * (s_pct + t_pct))
+    guard_score = (1.0 - w_act) * s_pct + w_act * 0.5 * (s_pct + t_pct)
 
     # Unconstrained, cut-tolerant, cadence-normalized 4D kinematics
     med_step = np.median(norms_kin, axis=1)
@@ -272,7 +280,11 @@ def score_official_and_guard(
         np.sum(np.where(valid_p, dir_cos, 0.0), axis=1) / np.maximum(valid_p.sum(axis=1), 1),
         1.0,
     )
-    spread = np.mean(np.linalg.norm(embs - embs.mean(axis=1, keepdims=True), axis=-1), axis=1)
+    n_frames = embs.shape[1]
+    spread = (
+        np.mean(np.linalg.norm(embs - embs.mean(axis=1, keepdims=True), axis=-1), axis=1)
+        * np.sqrt(n_frames / max(n_frames - 1, 1))
+    )
     kmat = np.column_stack([
         np.log(np.maximum(med_step, 1e-6)),
         np.arctanh(np.clip(dir_coh, -0.999, 0.999)),
@@ -290,34 +302,70 @@ def score_official_and_guard(
     }
 
 
+def _score_hotelling_f(mu: np.ndarray, inv_cov: np.ndarray, n_tr: int, kmat: np.ndarray) -> np.ndarray:
+    """Exact parametric Hotelling F survival score (higher = more compatible with real)."""
+    arr = np.asarray(kmat, dtype=np.float64)
+    p = len(mu)
+    if n_tr <= p:
+        return np.full(len(arr), 0.5, dtype=np.float64)
+    d = arr - mu
+    d2 = np.maximum(np.einsum("ij,jk,ik->i", d, inv_cov, d), 0.0)
+    f_stat = ((n_tr * (n_tr - p)) / ((n_tr - 1.0) * (n_tr + 1.0) * p)) * d2
+    return stats.f.sf(f_stat, p, n_tr - p).astype(np.float64)
+
+
 def score_pretrained_fits(fits_json: list[dict], kmat: np.ndarray) -> np.ndarray:
-    """Score kmat through an ensemble of pre-fitted 5-fold 4D Gaussian models (100% blind)."""
+    """Score kmat through an ensemble of pre-fitted 5-fold 4D Gaussian models via Hotelling F."""
     if len(kmat) == 0:
         return np.empty((0,), dtype=np.float64)
     parts = []
     for f in fits_json:
         mu = np.asarray(f["mu"], dtype=np.float64)
         inv_cov = np.asarray(f["inv_cov"], dtype=np.float64)
-        scale = float(f["oof_scale"])
-        calib = np.asarray(f["calib_sorted"], dtype=np.float64)
-        d = kmat - mu
-        d2 = np.einsum("ij,jk,ik->i", d, inv_cov, d) * scale
-        parts.append(np.searchsorted(calib, -d2, side="right") / len(calib))
+        n_tr = int(f["n_tr"])
+        parts.append(_score_hotelling_f(mu, inv_cov, n_tr, kmat))
     return np.mean(parts, axis=0)
 
 
-def paired_bootstrap_delta_auc(real_a, fake_a, real_b, fake_b, B: int = 2000, seed: int = 42) -> dict:
-    y = np.r_[np.ones(len(real_a)), np.zeros(len(fake_a))]
-    auc_a = float(roc_auc_score(y, np.r_[real_a, fake_a]))
-    auc_b = float(roc_auc_score(y, np.r_[real_b, fake_b]))
-    rng = np.random.RandomState(seed)
+def paired_bootstrap_delta_auc(
+    real_a,
+    fake_a,
+    real_b,
+    fake_b,
+    B: int = 2000,
+    seed: int = 42,
+    real_clusters: np.ndarray | None = None,
+    fake_clusters: np.ndarray | None = None,
+) -> dict:
+    real_a = np.asarray(real_a, dtype=np.float64)
+    fake_a = np.asarray(fake_a, dtype=np.float64)
+    real_b = np.asarray(real_b, dtype=np.float64)
+    fake_b = np.asarray(fake_b, dtype=np.float64)
     nr, nf = len(real_a), len(fake_a)
+    y_obs = np.r_[np.ones(nr), np.zeros(nf)]
+    sa_all = np.r_[real_a, fake_a]
+    sb_all = np.r_[real_b, fake_b]
+    auc_a = float(roc_auc_score(y_obs, sa_all))
+    auc_b = float(roc_auc_score(y_obs, sb_all))
+
+    def _inv(n, cl):
+        if cl is None:
+            return np.arange(n, dtype=np.int64), n
+        _, inv = np.unique(np.asarray(cl), return_inverse=True)
+        return inv.astype(np.int64), int(inv.max()) + 1 if n > 0 else 0
+
+    r_inv, n_r_cl = _inv(nr, real_clusters)
+    f_inv, n_f_cl = _inv(nf, fake_clusters)
+    rng = np.random.default_rng(seed)
     deltas = np.empty(B, dtype=np.float64)
     for b in range(B):
-        ir = rng.randint(0, nr, size=nr)
-        ifk = rng.randint(0, nf, size=nf)
-        deltas[b] = roc_auc_score(y, np.r_[real_b[ir], fake_b[ifk]]) - roc_auc_score(y, np.r_[real_a[ir], fake_a[ifk]])
-    p_two = float(min(1.0, 2.0 * min(np.mean(deltas <= 0), np.mean(deltas >= 0))))
+        wr = np.bincount(rng.integers(0, n_r_cl, size=n_r_cl), minlength=n_r_cl)[r_inv]
+        wf = np.bincount(rng.integers(0, n_f_cl, size=n_f_cl), minlength=n_f_cl)[f_inv]
+        sw = np.r_[wr, wf]
+        deltas[b] = roc_auc_score(y_obs, sb_all, sample_weight=sw) - roc_auc_score(y_obs, sa_all, sample_weight=sw)
+    k_lo = int(np.sum(deltas <= 0.0))
+    k_hi = int(np.sum(deltas >= 0.0))
+    p_two = float(min(1.0, 2.0 * (min(k_lo, k_hi) + 1.0) / (B + 1.0)))
     return {
         "auc_a": auc_a,
         "auc_b": auc_b,
@@ -334,33 +382,24 @@ def evaluate_suite(
     blind_vf_fits: list[dict] | None = None,
     beta: float = 0.15,
 ) -> dict:
-    # Fit 5-fold symmetric OOF 4D Gaussian on MSR-VTT real (in-corpus reference)
+    # Fit 5-fold symmetric 4D Gaussian on MSR-VTT real with exact Hotelling F scoring
     kf = KFold(n_splits=5, shuffle=True, random_state=42)
     kr = real_d["kmat"]
-    oof_k = np.zeros(len(kr), dtype=np.float64)
     fits = []
+    splits = []
     for tr_i, va_i in kf.split(np.arange(len(kr))):
         Xtr = kr[tr_i]
         n_tr, p = Xtr.shape
-        mu = Xtr.mean(axis=0)
-        cov = np.cov(Xtr.T)
-        cov = 0.5 * (cov + cov.T) + 1e-4 * np.eye(p)
-        inv_cov = np.linalg.inv(cov)
-        d2_tr = np.einsum("ij,jk,ik->i", Xtr - mu, inv_cov, Xtr - mu)
-        scale = (n_tr * (n_tr - p - 1.0)) / ((n_tr - 1.0) * (n_tr + 1.0))
-        calib = np.sort(-d2_tr)
-        fits.append((mu, inv_cov, scale, calib))
-        dv = kr[va_i] - mu
-        d2_va = np.einsum("ij,jk,ik->i", dv, inv_cov, dv) * scale
-        oof_k[va_i] = np.searchsorted(calib, -d2_va, side="right") / len(calib)
-
-    def score_k_ens(kmat):
-        parts = []
-        for mu, inv_cov, scale, calib in fits:
-            d = kmat - mu
-            d2 = np.einsum("ij,jk,ik->i", d, inv_cov, d) * scale
-            parts.append(np.searchsorted(calib, -d2, side="right") / len(calib))
-        return np.mean(parts, axis=0)
+        if n_tr > p:
+            mu = Xtr.mean(axis=0)
+            cov = np.atleast_2d(np.cov(Xtr, rowvar=False))
+            cov = 0.5 * (cov + cov.T) + 1e-4 * np.eye(p)
+            inv_cov = np.linalg.inv(cov)
+        else:
+            mu = Xtr.mean(axis=0) if n_tr > 0 else np.zeros(p, dtype=np.float64)
+            inv_cov = np.eye(p, dtype=np.float64)
+        fits.append((mu, inv_cov, n_tr))
+        splits.append((tr_i, va_i))
 
     def combine(d, k_pct):
         return (1.0 - d["w_act"]) * d["s_pct"] + d["w_act"] * ((1.0 - beta) * 0.5 * (d["s_pct"] + d["t_pct"]) + beta * k_pct)
@@ -373,10 +412,19 @@ def evaluate_suite(
         real_scores["TwoSided_STALL_Plus_K_beta015_Blind_MSVD"] = combine(real_d, score_pretrained_fits(blind_msvd_fits, kr))
     if blind_vf_fits is not None:
         real_scores["TwoSided_STALL_Plus_K_beta015_Blind_VFReal"] = combine(real_d, score_pretrained_fits(blind_vf_fits, kr))
-    real_scores["TwoSided_STALL_Plus_K_beta015_MSRVTT_OOF"] = combine(real_d, oof_k)
+
+    oof_mname = "TwoSided_STALL_Plus_K_beta015_MSRVTT_OOF"
+    all_method_names = list(real_scores.keys()) + [oof_mname]
+
+    # Per-fold evaluation for MSR-VTT OOF (zero single-fold real vs. 5-fold ensemble AI variance asymmetry)
+    oof_real_folds = []
+    for (mu, inv_cov, n_tr), (_, va_i) in zip(fits, splits):
+        d_va = {k: v[va_i] for k, v in real_d.items()}
+        oof_real_folds.append(combine(d_va, _score_hotelling_f(mu, inv_cov, n_tr, kr[va_i])))
 
     per_model = {}
     pooled_fakes = {m: [] for m in real_scores}
+    pooled_fakes_oof = [[] for _ in fits]
     for gname, fd in fake_dict.items():
         if len(fd["official"]) == 0:
             continue
@@ -388,7 +436,6 @@ def evaluate_suite(
             f_scores["TwoSided_STALL_Plus_K_beta015_Blind_MSVD"] = combine(fd, score_pretrained_fits(blind_msvd_fits, fd["kmat"]))
         if blind_vf_fits is not None:
             f_scores["TwoSided_STALL_Plus_K_beta015_Blind_VFReal"] = combine(fd, score_pretrained_fits(blind_vf_fits, fd["kmat"]))
-        f_scores["TwoSided_STALL_Plus_K_beta015_MSRVTT_OOF"] = combine(fd, score_k_ens(fd["kmat"]))
 
         entry = {"N_fake": int(len(fd["official"])), "N_real": int(len(real_d["official"])), "methods": {}}
         for mname, r_sc in real_scores.items():
@@ -403,30 +450,96 @@ def evaluate_suite(
                 "fnr_at_5pct_fpr_pct": float(100.0 * np.mean(f_sc >= tau05)),
                 "fnr_ge_00903_pct": float(100.0 * np.mean(f_sc >= 0.0903)),
             }
+
+        # Fold-matched evaluation for MSR-VTT OOF
+        aucs_f, f10_f, f05_f, f090_f = [], [], [], []
+        for fi, (mu, inv_cov, n_tr) in enumerate(fits):
+            r_sc = oof_real_folds[fi]
+            f_sc = combine(fd, _score_hotelling_f(mu, inv_cov, n_tr, fd["kmat"]))
+            pooled_fakes_oof[fi].append(f_sc)
+            t10, t05 = float(np.quantile(r_sc, 0.10)), float(np.quantile(r_sc, 0.05))
+            aucs_f.append(float(roc_auc_score(np.r_[np.ones(len(r_sc)), np.zeros(len(f_sc))], np.r_[r_sc, f_sc])))
+            f10_f.append(float(100.0 * np.mean(f_sc >= t10)))
+            f05_f.append(float(100.0 * np.mean(f_sc >= t05)))
+            f090_f.append(float(100.0 * np.mean(f_sc >= 0.0903)))
+        entry["methods"][oof_mname] = {
+            "auc": float(np.mean(aucs_f)),
+            "fnr_at_10pct_fpr_pct": float(np.mean(f10_f)),
+            "fnr_at_5pct_fpr_pct": float(np.mean(f05_f)),
+            "fnr_ge_00903_pct": float(np.mean(f090_f)),
+        }
         per_model[gname] = entry
 
     summary = {}
     paired_vs_official = {}
     off_r = real_scores["Official_STALL"]
     off_f = np.concatenate(pooled_fakes["Official_STALL"]) if pooled_fakes["Official_STALL"] else np.empty((0,))
-    for mname, r_sc in real_scores.items():
-        all_f = np.concatenate(pooled_fakes[mname]) if pooled_fakes[mname] else np.empty((0,))
-        if len(all_f) == 0:
-            continue
-        tau10 = float(np.quantile(r_sc, 0.10))
-        tau05 = float(np.quantile(r_sc, 0.05))
-        summary[mname] = {
-            "N_real": int(len(r_sc)),
-            "N_fake_total": int(len(all_f)),
-            "pooled_auc": float(roc_auc_score(np.r_[np.ones(len(r_sc)), np.zeros(len(all_f))], np.r_[r_sc, all_f])),
-            "macro_auc": float(np.mean([per_model[g]["methods"][mname]["auc"] for g in per_model])),
-            "pooled_fnr_at_10pct_fpr_pct": float(100.0 * np.mean(all_f >= tau10)),
-            "macro_fnr_at_10pct_fpr_pct": float(np.mean([per_model[g]["methods"][mname]["fnr_at_10pct_fpr_pct"] for g in per_model])),
-            "pooled_fnr_at_5pct_fpr_pct": float(100.0 * np.mean(all_f >= tau05)),
-            "macro_fnr_at_5pct_fpr_pct": float(np.mean([per_model[g]["methods"][mname]["fnr_at_5pct_fpr_pct"] for g in per_model])),
-        }
-        if mname != "Official_STALL":
-            paired_vs_official[mname] = paired_bootstrap_delta_auc(off_r, off_f, r_sc, all_f, B=2000, seed=42)
+    for mname in all_method_names:
+        if mname != oof_mname:
+            r_sc = real_scores[mname]
+            all_f = np.concatenate(pooled_fakes[mname]) if pooled_fakes[mname] else np.empty((0,))
+            if len(all_f) == 0:
+                continue
+            tau10 = float(np.quantile(r_sc, 0.10))
+            tau05 = float(np.quantile(r_sc, 0.05))
+            summary[mname] = {
+                "N_real": int(len(r_sc)),
+                "N_fake_total": int(len(all_f)),
+                "pooled_auc": float(roc_auc_score(np.r_[np.ones(len(r_sc)), np.zeros(len(all_f))], np.r_[r_sc, all_f])),
+                "macro_auc": float(np.mean([per_model[g]["methods"][mname]["auc"] for g in per_model])),
+                "pooled_fnr_at_10pct_fpr_pct": float(100.0 * np.mean(all_f >= tau10)),
+                "macro_fnr_at_10pct_fpr_pct": float(np.mean([per_model[g]["methods"][mname]["fnr_at_10pct_fpr_pct"] for g in per_model])),
+                "pooled_fnr_at_5pct_fpr_pct": float(100.0 * np.mean(all_f >= tau05)),
+                "macro_fnr_at_5pct_fpr_pct": float(np.mean([per_model[g]["methods"][mname]["fnr_at_5pct_fpr_pct"] for g in per_model])),
+            }
+            if mname != "Official_STALL":
+                paired_vs_official[mname] = paired_bootstrap_delta_auc(off_r, off_f, r_sc, all_f, B=2000, seed=42)
+        else:
+            if not pooled_fakes_oof[0]:
+                continue
+            p_aucs, p_f10, p_f05 = [], [], []
+            oof_f_folds = [np.concatenate(pf) for pf in pooled_fakes_oof]
+            for fi, r_sc in enumerate(oof_real_folds):
+                all_f = oof_f_folds[fi]
+                t10, t05 = float(np.quantile(r_sc, 0.10)), float(np.quantile(r_sc, 0.05))
+                p_aucs.append(float(roc_auc_score(np.r_[np.ones(len(r_sc)), np.zeros(len(all_f))], np.r_[r_sc, all_f])))
+                p_f10.append(float(100.0 * np.mean(all_f >= t10)))
+                p_f05.append(float(100.0 * np.mean(all_f >= t05)))
+            summary[mname] = {
+                "N_real": int(len(real_d["official"])),
+                "N_fake_total": int(len(oof_f_folds[0])),
+                "pooled_auc": float(np.mean(p_aucs)),
+                "macro_auc": float(np.mean([per_model[g]["methods"][mname]["auc"] for g in per_model])),
+                "pooled_fnr_at_10pct_fpr_pct": float(np.mean(p_f10)),
+                "macro_fnr_at_10pct_fpr_pct": float(np.mean([per_model[g]["methods"][mname]["fnr_at_10pct_fpr_pct"] for g in per_model])),
+                "pooled_fnr_at_5pct_fpr_pct": float(np.mean(p_f05)),
+                "macro_fnr_at_5pct_fpr_pct": float(np.mean([per_model[g]["methods"][mname]["fnr_at_5pct_fpr_pct"] for g in per_model])),
+            }
+            # Fold-matched paired bootstrap for MSR-VTT OOF vs Official
+            rng = np.random.default_rng(42)
+            B_oof = 2000
+            nf_tot = len(off_f)
+            deltas = np.empty(B_oof, dtype=np.float64)
+            for b in range(B_oof):
+                ifk = rng.integers(0, nf_tot, size=nf_tot)
+                df_b = []
+                for fi, (_, va_i) in enumerate(splits):
+                    ir = rng.integers(0, len(va_i), size=len(va_i))
+                    yb = np.r_[np.ones(len(ir)), np.zeros(len(ifk))]
+                    df_b.append(
+                        roc_auc_score(yb, np.r_[oof_real_folds[fi][ir], oof_f_folds[fi][ifk]])
+                        - roc_auc_score(yb, np.r_[off_r[va_i][ir], off_f[ifk]])
+                    )
+                deltas[b] = float(np.mean(df_b))
+            k_lo, k_hi = int(np.sum(deltas <= 0.0)), int(np.sum(deltas >= 0.0))
+            auc_a_oof = float(np.mean([roc_auc_score(np.r_[np.ones(len(va_i)), np.zeros(nf_tot)], np.r_[off_r[va_i], off_f]) for _, va_i in splits]))
+            paired_vs_official[mname] = {
+                "auc_a": auc_a_oof,
+                "auc_b": float(np.mean(p_aucs)),
+                "delta": float(np.mean(p_aucs)) - auc_a_oof,
+                "delta_ci95": [float(np.percentile(deltas, 2.5)), float(np.percentile(deltas, 97.5))],
+                "p_bootstrap": float(min(1.0, 2.0 * (min(k_lo, k_hi) + 1.0) / (B_oof + 1.0))),
+            }
     return {"summary": summary, "paired_bootstrap_vs_official": paired_vs_official, "per_model": per_model}
 
 
@@ -483,36 +596,41 @@ def main() -> None:
                 zf.extractall(real_root)
             z_msrvtt.unlink(missing_ok=True)
 
-    # 3. Extract pure-float32 DINOv3 embeddings with per-folder Drive checkpointing
-    print("Step 3/4: Loading pure-float32 DINOv3 ViT-L/16 on GPU...", flush=True)
+    # 3. Extract pure-float32 DINOv3 embeddings with lazy loading (skips DINOv3 entirely if all checkpoints exist)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     params = dict(np.load(REPO / "precomputed/stall_params_vatex_dino_v3.npz"))
-    det = STALL(device, params, load_dino=True)
+    det_holder: list[STALL | None] = [None]
 
-    all_real_mp4s = sorted(real_root.rglob("*.mp4"))
+    def get_det() -> STALL:
+        if det_holder[0] is None:
+            print("Step 3/4: Loading pure-float32 DINOv3 ViT-L/16 on", device, "...", flush=True)
+            det_holder[0] = STALL(device, params, load_dino=True)
+        return det_holder[0]
+
+    all_real_mp4s = sorted(real_root.rglob("*.mp4")) if real_root.exists() else []
     rng_sub = np.random.RandomState(42)
     if len(all_real_mp4s) > args.max_real:
         pick = np.sort(rng_sub.choice(len(all_real_mp4s), size=args.max_real, replace=False))
         real_mp4s = [all_real_mp4s[i] for i in pick]
     else:
         real_mp4s = all_real_mp4s
-    print(f"Using {len(real_mp4s)} MSR-VTT real videos (sampled from {len(all_real_mp4s)})", flush=True)
+    print(f"Step 3/4: Loading/extracting checkpoints (local real mp4s={len(real_mp4s)})...", flush=True)
 
-    real_2s_embs, _, real_2s_idxs, real_2s_fps = extract_folder_checkpointed("MSR-VTT", real_mp4s, 2, det, ckpt_dir)
-    real_1s_embs, _, real_1s_idxs, real_1s_fps = extract_folder_checkpointed("MSR-VTT", real_mp4s, 1, det, ckpt_dir)
+    real_2s_embs, _, real_2s_idxs, real_2s_fps = extract_folder_checkpointed("MSR-VTT", real_mp4s, 2, None, ckpt_dir, get_detector=get_det)
+    real_1s_embs, _, real_1s_idxs, real_1s_fps = extract_folder_checkpointed("MSR-VTT", real_mp4s, 1, None, ckpt_dir, get_detector=get_det)
 
     fake_2s_scored = {}
     for gname in GENVIDEO_2S_MODELS:
         gdir = fake_root / gname
         vids = sorted(gdir.rglob("*.mp4")) if gdir.exists() else []
-        embs, _, fidxs, fps = extract_folder_checkpointed(gname, vids, 2, det, ckpt_dir)
+        embs, _, fidxs, fps = extract_folder_checkpointed(gname, vids, 2, None, ckpt_dir, get_detector=get_det)
         fake_2s_scored[gname] = score_official_and_guard(embs, params, duration_sec=2, frame_idxs=fidxs, fps=fps)
 
     fake_1s_scored = {}
     for gname in GENVIDEO_1S_MODELS:
         gdir = fake_root / gname
         vids = sorted(gdir.rglob("*.mp4")) if gdir.exists() else []
-        embs, _, fidxs, fps = extract_folder_checkpointed(gname, vids, 1, det, ckpt_dir)
+        embs, _, fidxs, fps = extract_folder_checkpointed(gname, vids, 1, None, ckpt_dir, get_detector=get_det)
         fake_1s_scored[gname] = score_official_and_guard(embs, params, duration_sec=1, frame_idxs=fidxs, fps=fps)
 
     print("Step 4/4: Evaluating Official STALL, FrozenPatch, Blind MSVD/VFReal STALL+K, and MSR-VTT OOF...", flush=True)
@@ -536,18 +654,24 @@ def main() -> None:
         beta=0.15,
     )
 
-    # Combined 10-generator macro AUC (8 models @ 2s + 2 models @ 1s)
+    # Combined 10-generator macro AUC, FNR@10%, and FNR@5% (8 models @ 2s + 2 models @ 1s)
     combined_macro = {}
     for mname in res_2s["summary"]:
-        aucs10 = [res_2s["per_model"][g]["methods"][mname]["auc"] for g in res_2s["per_model"]] + [
-            res_1s["per_model"][g]["methods"][mname]["auc"] for g in res_1s["per_model"]
-        ]
-        fnr10 = [res_2s["per_model"][g]["methods"][mname]["fnr_at_10pct_fpr_pct"] for g in res_2s["per_model"]] + [
-            res_1s["per_model"][g]["methods"][mname]["fnr_at_10pct_fpr_pct"] for g in res_1s["per_model"]
-        ]
+        per_2s = [(res_2s["per_model"][g]["N_fake"], res_2s["per_model"][g]["methods"][mname]) for g in res_2s["per_model"]]
+        per_1s = [(res_1s["per_model"][g]["N_fake"], res_1s["per_model"][g]["methods"][mname]) for g in res_1s["per_model"]]
+        per_all = per_2s + per_1s
+        aucs10 = [m["auc"] for _, m in per_all]
+        fnr10 = [m["fnr_at_10pct_fpr_pct"] for _, m in per_all]
+        fnr05 = [m["fnr_at_5pct_fpr_pct"] for _, m in per_all]
+        total_fake = sum(n for n, _ in per_all)
+        pooled_fnr10 = sum(n * m["fnr_at_10pct_fpr_pct"] for n, m in per_all) / max(total_fake, 1)
+        pooled_fnr05 = sum(n * m["fnr_at_5pct_fpr_pct"] for n, m in per_all) / max(total_fake, 1)
         combined_macro[mname] = {
             "macro_10gen_auc": float(np.mean(aucs10)),
             "macro_10gen_fnr_at_10pct_fpr_pct": float(np.mean(fnr10)),
+            "macro_10gen_fnr_at_5pct_fpr_pct": float(np.mean(fnr05)),
+            "pooled_10gen_fnr_at_10pct_fpr_pct": float(pooled_fnr10),
+            "pooled_10gen_fnr_at_5pct_fpr_pct": float(pooled_fnr05),
         }
 
     payload = {

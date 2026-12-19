@@ -1,6 +1,7 @@
 import os
 import cv2
 import numpy as np
+from scipy.special import ndtri
 import torch
 from PIL import Image
 from torchvision import transforms
@@ -131,6 +132,33 @@ def get_percentile_score(inf_scores, sorted_calib_scores):
     return positions / len(sorted_calib_scores)
 
 
+def probit_fuse_stouffer(
+    s_pct,
+    t_pct,
+    w_act,
+    rho_vatex: float,
+    eps: float,
+    w_t: float = 0.50,
+) -> np.ndarray:
+    """Stouffer-normalized probit fusion with continuous active-motion weight.
+
+    For alpha = w_act * w_t, divides (1 - alpha) * z_s + alpha * z_t by
+    sqrt((1 - alpha)^2 + alpha^2 + 2 * alpha * (1 - alpha) * rho_vatex) so null
+    variance stays invariant across w_act in [0, 1] and falls back strictly to
+    z_s when w_act == 0.
+    """
+    s_arr = np.asarray(s_pct, dtype=np.float64)
+    t_arr = np.asarray(t_pct, dtype=np.float64)
+    w_arr = np.clip(np.asarray(w_act, dtype=np.float64), 0.0, 1.0)
+    alpha = w_arr * float(w_t)
+    zs = ndtri(np.clip(s_arr, eps, 1.0 - eps))
+    zt = ndtri(np.clip(t_arr, eps, 1.0 - eps))
+    denom = np.sqrt(
+        (1.0 - alpha) ** 2 + alpha ** 2 + 2.0 * alpha * (1.0 - alpha) * float(rho_vatex)
+    )
+    return ((1.0 - alpha) * zs + alpha * zt) / denom
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Video I/O
 # ─────────────────────────────────────────────────────────────────────────────
@@ -202,7 +230,14 @@ class STALL:
         dino_repo: str = None,
         dino_weights: str = None,
         load_dino: bool = True,
+        scoring_mode: str = "official",
+        probit_eps: float | None = None,
+        probit_w_t: float = 0.50,
+        tau0: float = 1e-2,
     ):
+        if scoring_mode not in ("official", "probit"):
+            raise ValueError(f"Unsupported scoring_mode '{scoring_mode}'. Expected 'official' or 'probit'.")
+
         if load_dino:
             if STALL._shared_model is None:
                 STALL._shared_model, STALL._shared_transform = load_dinov3_model(
@@ -223,11 +258,55 @@ class STALL:
 
         self.spat_agg = spat_agg
         self.temp_agg = temp_agg
+        self.scoring_mode = scoring_mode
+        self.probit_w_t = float(probit_w_t)
+        self.tau0 = float(tau0)
 
-        calib_spat = data_dict["calib_ll_spat"]
-        calib_temp = data_dict["calib_ll_temp"]
-        self.calib_spat_sorted = np.sort(AGG_STR2FN[spat_agg](calib_spat, axis=1))
-        self.calib_temp_sorted = np.sort(AGG_STR2FN[temp_agg](calib_temp, axis=1))
+        self.calib_spat_2d = np.asarray(data_dict["calib_ll_spat"], dtype=np.float64)
+        self.calib_temp_2d = np.asarray(data_dict["calib_ll_temp"], dtype=np.float64)
+        if self.calib_spat_2d.ndim == 1:
+            self.calib_spat_2d = self.calib_spat_2d[:, np.newaxis]
+        if self.calib_temp_2d.ndim == 1:
+            self.calib_temp_2d = self.calib_temp_2d[:, np.newaxis]
+
+        n_ref = self.calib_spat_2d.shape[0]
+        self.probit_eps = (
+            float(probit_eps) if probit_eps is not None else 0.5 / (n_ref + 1.0)
+        )
+        self._calib_cache: dict[int, tuple[np.ndarray, np.ndarray, float]] = {}
+        (
+            self.calib_spat_sorted,
+            self.calib_temp_sorted,
+            self.rho_vatex,
+        ) = self._get_calib_for_length(self.calib_spat_2d.shape[1])
+
+    def _get_calib_for_length(self, num_frames: int) -> tuple[np.ndarray, np.ndarray, float]:
+        """Memoized prefix-sliced calibration arrays & VATEX probit correlation for clip length T."""
+        t_cal = max(1, min(int(num_frames), self.calib_spat_2d.shape[1]))
+        if t_cal in self._calib_cache:
+            return self._calib_cache[t_cal]
+
+        s_ref = AGG_STR2FN[self.spat_agg](self.calib_spat_2d[:, :t_cal], axis=1)
+        t_steps = max(1, min(t_cal - 1, self.calib_temp_2d.shape[1]))
+        t_ref = AGG_STR2FN[self.temp_agg](self.calib_temp_2d[:, :t_steps], axis=1)
+
+        cs = np.sort(s_ref)
+        ct = np.sort(t_ref)
+
+        n_ref = len(s_ref)
+        if n_ref > 1:
+            eps_rho = 0.5 / (n_ref + 1.0)
+            ps_ref = (np.searchsorted(cs, s_ref, side="right") - 0.5) / n_ref
+            pt_ref = (np.searchsorted(ct, t_ref, side="right") - 0.5) / n_ref
+            zs_ref = ndtri(np.clip(ps_ref, eps_rho, 1.0 - eps_rho))
+            zt_ref = ndtri(np.clip(pt_ref, eps_rho, 1.0 - eps_rho))
+            rho = float(np.corrcoef(zs_ref, zt_ref)[0, 1])
+            rho = float(np.clip(rho, -0.999999, 0.999999)) if np.isfinite(rho) else 0.0
+        else:
+            rho = 0.0
+
+        self._calib_cache[t_cal] = (cs, ct, rho)
+        return cs, ct, rho
 
     # ── Embedding extraction ──────────────────────────────────────────────────
 
@@ -263,6 +342,8 @@ class STALL:
         for length in lengths:
             all_embeddings.append(flat_embs[cursor : cursor + length])
             cursor += length
+        if len(set(lengths)) > 1:
+            return all_embeddings
         return np.stack(all_embeddings)
 
     # ── Branch log-likelihoods ────────────────────────────────────────────────
@@ -288,20 +369,46 @@ class STALL:
     # ── Shared scoring logic ──────────────────────────────────────────────────
 
     def _scores_from_embs(self, embs):
-        """Compute all STALL scores from a [1, T, D] embedding array.
+        """Compute all STALL scores from an [N, T, D] embedding array.
 
         Returns the same dict structure as inference().
         """
+        num_clips, num_frames = embs.shape[0], embs.shape[1]
+        calib_s, calib_t, rho_vatex = self._get_calib_for_length(num_frames)
+
         spat_ll = self.spatial_log_likelihood(embs)
-        temp_ll = self.temporal_log_likelihood(embs)
-
         spat_agg = AGG_STR2FN[self.spat_agg](spat_ll, axis=1)
-        temp_agg = AGG_STR2FN[self.temp_agg](temp_ll, axis=1)
+        spat_pct = get_percentile_score(spat_agg, calib_s)
 
-        spat_pct = get_percentile_score(spat_agg, self.calib_spat_sorted)
-        temp_pct = get_percentile_score(temp_agg, self.calib_temp_sorted)
-        all_static = np.all(np.isinf(temp_ll), axis=1)
-        final_score = np.where(all_static, spat_pct, 0.5 * (spat_pct + temp_pct))
+        if num_frames < 2:
+            temp_ll = np.empty((num_clips, 0), dtype=np.float32)
+            temp_agg = np.full(num_clips, np.inf, dtype=np.float64)
+            temp_pct = np.ones(num_clips, dtype=np.float64)
+            all_static = np.ones(num_clips, dtype=bool)
+            w_act = np.zeros(num_clips, dtype=np.float64)
+        else:
+            temp_ll = self.temporal_log_likelihood(embs)
+            temp_agg = AGG_STR2FN[self.temp_agg](temp_ll, axis=1)
+            temp_pct = get_percentile_score(temp_agg, calib_t)
+            all_static = np.all(np.isinf(temp_ll), axis=1)
+            if self.scoring_mode == "probit":
+                norms = np.linalg.norm(diff_vec(embs), axis=-1).astype(np.float64)
+                w_act = np.mean((norms ** 2) / (norms ** 2 + self.tau0 ** 2), axis=1)
+                w_act = np.where(all_static, 0.0, w_act)
+            else:
+                w_act = None
+
+        if self.scoring_mode == "probit":
+            final_score = probit_fuse_stouffer(
+                spat_pct,
+                temp_pct,
+                w_act,
+                rho_vatex=rho_vatex,
+                eps=self.probit_eps,
+                w_t=self.probit_w_t,
+            )
+        else:
+            final_score = np.where(all_static, spat_pct, 0.5 * (spat_pct + temp_pct))
 
         return {
             "embs": embs,
