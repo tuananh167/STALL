@@ -1,0 +1,620 @@
+% =============================================================================================
+% HardNB paper draft. Official CVPR/ICCV author kit (github.com/cvpr-org/author-kit, CVPR 2027
+% version; the ICCV 2027 kit is not out yet). Review mode: anonymous, line numbers.
+% Structure follows the STALL paper (CVPR 2026): Intro / Related work / Preliminaries / Analysis /
+% Method / Evaluations / Conclusion.  Red \todo{} items must be resolved before submission.
+% The previous draft is kept in main_v1_backup.tex.
+% =============================================================================================
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[review]{cvpr}
+
+\usepackage{bm}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{cuted}
+\usepackage{capt-of}
+
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\method}{HardNB}
+\newcommand{\Ns}{\mathcal{N}}
+\newcommand{\Nt}{\mathcal{N}_{\Delta}}
+
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+\def\confName{ICCV}
+\def\confYear{2027}
+
+\title{Look at the Tail: Minor Principal Components for\\Training-free Generated Video Detection}
+\author{Anonymous \confName~submission}
+
+\begin{document}
+
+\twocolumn[{%
+\renewcommand\twocolumn[1][]{#1}%
+\maketitle
+\begin{center}
+\vspace{-1.2em}
+\includegraphics[width=\textwidth]{figs/fig1_teaser.pdf}
+\captionsetup{hypcap=false}
+\captionof{figure}{\textbf{Where do generated videos deviate?}
+We whiten DINOv3 embeddings with statistics of real videos, as STALL~\cite{stall2026} does, and measure the deviation of each clip, the mean squared whitened coordinate, on two groups of principal axes.
+\textbf{Left:} example clips from the sources of ComGenVID (illustrative; not the plotted points).
+\textbf{Middle:} each point is one clip of ComGenVID~\cite{stall2026}.
+On the dominant axes, which carry most of the variance of real videos, generated clips do not deviate more than real clips; they deviate \emph{less}.
+On the minor axes, which carry the last 1\% of the variance, generated clips deviate clearly more.
+\textbf{Right:} AUC of each deviation as a detector (mean over Sora and Veo~3).
+\method{} scores only the minor axes.}
+\label{fig:teaser}
+\vspace{0.6em}
+\end{center}
+}]
+
+% ---------------------------------------------------------------------------------------------
+\begin{abstract}
+Training-free detectors of AI-generated videos model only real videos and flag clips that do not fit the model.
+The state-of-the-art detector, STALL, whitens DINOv3 frame embeddings with statistics of real videos and scores a clip by its Gaussian likelihood, which weights all principal axes equally.
+We ask along which principal axes generated videos actually deviate from real ones.
+Across 35 generators from seven benchmarks, the deviation of generated videos is largest on the minor axes that carry the last 1\% of real-video variance.
+On the dominant axes generated videos are on average \emph{more} typical than real videos of the same benchmark, so these axes push the likelihood in the wrong direction.
+On the intermediate axes a weak signal exists, but it is masked by noise that is correlated across axes.
+Based on this analysis, we propose \method{}, a detector that scores only the minor axes with equal weights.
+One threshold on the real-video spectrum fixes the axes; no generated videos and no training are needed.
+\method{} raises the mean AUC over 35 generators from 0.774 to 0.834, the mean AP from 0.765 to 0.838, and the recall at 1\% false-positive rate from 11.1\% to 26.5\%.
+The gain holds on four benchmarks that were not used to design the method.
+\end{abstract}
+
+% ---------------------------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+Text-to-video models such as Sora and Veo~3 now produce clips that are hard to tell apart from real footage.
+Supervised detectors learn the artifacts of the generators in their training set, and they often fail on new generators~\cite{chen2024genvideo,wen2025busterx}.
+Training-free detectors avoid this problem.
+They model only real videos and flag the clips that the model finds unlikely.
+STALL~\cite{stall2026} is the current state of the art in this family.
+It encodes each frame with DINOv3~\cite{simeoni2025dinov3}, whitens the embeddings with statistics of real videos, and computes a Gaussian likelihood for single frames (spatial) and for normalized frame-to-frame differences (temporal).
+
+The Gaussian likelihood treats every principal axis of the embedding space in the same way.
+After whitening, the squared coordinate on each axis adds to the score with weight one.
+This is the right choice for a density model, but a detector has a different goal.
+It should put its weight on the axes where generated and real videos differ, and not on the axes where they agree.
+This raises a simple question that, to our knowledge, has not been asked for generated-video detection: \emph{along which principal axes do generated videos deviate from real ones?}
+
+Figure~\ref{fig:teaser} gives a first answer on ComGenVID.
+On the dominant axes, which carry most of the real-video variance, generated clips deviate \emph{less} than real clips, and a detector built on these axes is below chance (AUC 0.40).
+On the minor axes, which carry the last 1\% of the variance, generated clips deviate much more (AUC 0.87).
+We extend this measurement to 35 generators from seven benchmarks (Sec.~\ref{sec:analysis}) and find three regions.
+The dominant axes carry a weak signal that is often reversed.
+The intermediate axes carry a positive signal, but the squared coordinates of real videos are correlated across these axes, so their sum is about ten times noisier than an independent-axis model predicts, and adding them hurts detection.
+The minor axes carry the strongest signal.
+
+Based on these findings, we propose \method{}.
+It keeps the encoder, the whitening and the two branches of STALL, and it scores only a band of minor axes with equal weights (Fig.~\ref{fig:overview}).
+One rule on the real-video spectrum sets the band: it starts after the first 99\% of the variance and ends at the eigenvalue cliff.
+We also score the mean embedding of a clip instead of its most typical frame, and we fuse the two branches by the mean of their log energies instead of percentile ranks.
+These two smaller changes add about 0.006 AUC each; most of the gain comes from the choice of axes.
+
+Our contributions are:
+\begin{itemize}
+\setlength\itemsep{0pt}
+\item \textbf{Analysis.} We measure the per-axis ratio of generated to real deviation for 35 generators. The signal concentrates on the minor principal axes; it is reversed or absent on the dominant axes and masked by correlated noise on the intermediate axes.
+\item \textbf{Detector.} We propose \method{}, a training-free detector that scores only the minor axes with equal weights. Its one constant is fixed on real videos.
+\item \textbf{Evaluation.} We extend the evaluation of training-free video detection to four further benchmarks and to H.264 re-compression, and we report the recall at 1\% false-positive rate. \method{} improves the mean AUC from 0.774 to 0.834.
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig2_overview.pdf}
+\caption{\textbf{Method overview.} A video is split into frames and encoded by DINOv3, as in STALL~\cite{stall2026}. The spatial branch whitens the mean embedding of the clip and averages the squared coordinates over the minor-axis band. The temporal branch normalizes frame differences, whitens them, averages over its own minor band, and keeps the most atypical step. The two energies are fused in log space. Red stars mark the blocks that \method{} changes; all other blocks are taken from STALL.}
+\label{fig:overview}
+\end{figure*}
+
+% ---------------------------------------------------------------------------------------------
+\section{Background and Related Work}
+\label{sec:related}
+
+\paragraph{Generated video detection.}
+Supervised detectors learn spatial-temporal artifacts from labeled real and generated clips~\cite{bai2024aigvdet,chen2024genvideo}.
+Recent detectors add multimodal language models that also explain their decisions~\cite{wen2025busterx,wen2025busterxpp}.
+These methods need curated training data and often degrade on generators outside their training set.
+Training-free image detectors use reconstruction error~\cite{ricker2024aeroblade}, robustness to perturbations~\cite{he2024rigid}, or coding cost~\cite{cozzolino2024zed}, and they can be applied frame by frame.
+D3~\cite{zheng2025d3} is a training-free video detector based on second-order temporal differences.
+STALL~\cite{stall2026} extends the whitened-likelihood detector for images~\cite{betser2025whitened} to videos with a spatial and a temporal branch.
+We build on STALL and ask which directions of its whitened space carry the signal.
+
+\paragraph{Principal components for anomaly detection.}
+In multivariate statistics, the last principal components are the most sensitive to observations that break the correlation structure of the data~\cite{hawkins1974,jolliffe2002}.
+Hawkins~\cite{hawkins1974} uses the sum of squared standardized scores on the last components as an outlier statistic.
+The residual statistic of Jackson and Mudholkar~\cite{jackson1979} is widely used in process monitoring.
+For deep features, Rippel \etal~\cite{rippel2020} show that the components with the smallest 1\% of the variance keep almost all of the anomaly-detection performance of the full Mahalanobis distance on industrial images.
+Kamoi and Kobayashi~\cite{kamoi2020} report that dropping the leading components does not hurt out-of-distribution detection.
+Ren \etal~\cite{ren2021} show that for near out-of-distribution data the leading components matter.
+We show that generated-video detection falls in the first regime.
+We add two observations that these works do not make: the dominant axes carry a \emph{reversed} signal, and the intermediate axes hurt because their noise is correlated.
+
+\paragraph{Likelihood and typicality.}
+Nalisnick \etal~\cite{nalisnick2019} show that deep generative models can assign higher likelihood to unfamiliar data than to their training data.
+We observe a related effect on the dominant axes: generated clips are more typical than real clips there, so a likelihood that sums over all axes is pulled in the wrong direction.
+
+% ---------------------------------------------------------------------------------------------
+\section{Preliminaries}
+\label{sec:prelim}
+
+We summarize the parts of STALL~\cite{stall2026} that we reuse. A clip of $T$ frames is mapped frame by frame to embeddings $x_1,\dots,x_T \in \mathbb{R}^d$ by a frozen DINOv3 ViT-L/16 encoder ($d = 1024$).
+
+\subsection{Whitening and Gaussian likelihood}
+On a calibration set of real videos, STALL estimates the mean $\mu$ and the eigendecomposition $\Sigma = \sum_k \lambda_k u_k u_k^\top$ of the frame embeddings, with $\lambda_0 \ge \lambda_1 \ge \dots$.
+The whitened coordinates of an embedding $x$ are
+\begin{equation}
+y_k = \frac{u_k^\top (x - \mu)}{\sqrt{\lambda_k}}, \qquad k = 0, \dots, d-1,
+\label{eq:whiten}
+\end{equation}
+where a small constant ($10^{-5}$) is added to $\lambda_k$.
+Under a Gaussian model of real embeddings each $y_k$ is approximately standard normal, and the log-likelihood is $\ell(y) = -\tfrac12 (d \log 2\pi + \lVert y \rVert^2)$.
+We call the axes with large $\lambda_k$ \emph{dominant} and the axes with small $\lambda_k$ \emph{minor}.
+
+\subsection{The STALL detector}
+\paragraph{Spatial branch.} STALL computes $\ell$ for every frame and keeps the maximum over frames, which is the most typical frame.
+\paragraph{Temporal branch.} STALL applies the same model to frame differences $\Delta_t = x_{t+1} - x_t$ after normalizing them to unit length, $\delta_t = \Delta_t / \lVert \Delta_t \rVert$.
+In high dimension, such normalized vectors have approximately Gaussian projections~\cite{diaconis1984}.
+A separate mean $\mu_\Delta$ and eigendecomposition $(v_k, \eta_k)$ are estimated on the normalized differences of real videos, and STALL keeps the minimum log-likelihood over steps, which is the least typical transition.
+\paragraph{Unified score.} Each branch score is converted to a percentile rank among the scores of the calibration videos, and the two percentiles are averaged.
+The calibration set has about 34k real clips from VATEX~\cite{wang2019vatex}, disjoint from all test benchmarks.
+
+In the rest of the paper we write every score so that a higher value means \emph{more likely generated}.
+
+% ---------------------------------------------------------------------------------------------
+\section{Where Do Generated Videos Deviate?}
+\label{sec:analysis}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig3_ratio.pdf}
+\caption{\textbf{Per-axis deviation ratio.} \textbf{(a, b)} $\log r_k$ (Eq.~\eqref{eq:ratio}) per principal axis of the spatial branch, smoothed over 25 axes, for each generator (grey) and the median (black). Axes are sorted by decreasing real-video variance. Red: the two DeepAction generators on which both STALL and \method{} fail (Sec.~\ref{sec:exp_results}). \textbf{(c)} The optimal weight $1 - 1/r_k$ of Eq.~\eqref{eq:lrt} for the median ratio over all 35 generators, and the \method{} weights (zero outside the minor band, constant inside).}
+\label{fig:ratio}
+\end{figure*}
+
+The STALL score depends on $\lVert y \rVert^2 = \sum_k y_k^2$, so every axis has weight one.
+This section asks which weights a detector should use.
+
+\subsection{Per-axis deviation ratio}
+For a generator and the real videos of the same benchmark, we compute for each axis
+\begin{equation}
+r_k = \frac{\mathbb{E}_{\text{gen}}[y_k^2]}{\mathbb{E}_{\text{real}}[y_k^2]},
+\label{eq:ratio}
+\end{equation}
+where $y$ is the whitened mean embedding of a clip and the expectations are averages over clips.
+A ratio above one means that generated clips deviate more than real clips on axis $k$.
+We compare with the real videos of the same benchmark and not with VATEX, so that $r_k$ measures the gap between real and generated videos and not the gap between two sources of real videos.
+
+\subsection{Optimal weights}
+Assume that on each axis the whitened coordinate is zero-mean Gaussian with variance $1$ for real and $r_k$ for generated clips, and that the axes are independent.
+The log-likelihood ratio of the two hypotheses is then
+\begin{equation}
+\log \frac{p_{\text{gen}}(y)}{p_{\text{real}}(y)} = \frac12 \sum_k \Bigl(1 - \frac{1}{r_k}\Bigr) y_k^2 + C,
+\label{eq:lrt}
+\end{equation}
+where $C$ does not depend on $y$.
+By the Neyman--Pearson lemma, this is the most powerful test under the model.
+It is a weighted energy with weight $w_k = 1 - 1/r_k$.
+An axis with $r_k = 1$ gets zero weight, and an axis with $r_k < 1$ gets a \emph{negative} weight.
+The weight saturates towards one as $r_k$ grows, so axes with large ratios get almost equal weights.
+STALL uses $w_k = 1$ for all $k$.
+
+\subsection{Findings}
+We compute $r_k$ for 35 generators.
+Twenty-three come from the three benchmarks of STALL, and twelve come from four \emph{held-out} benchmarks that we did not use to design the method (Sec.~\ref{sec:exp_setup}).
+Figure~\ref{fig:ratio} shows $\log r_k$ and the resulting optimal weight, and Tab.~\ref{tab:bands} gives the mean ratio in three bands.
+The ratio grows from the dominant to the minor axes.
+It peaks in the band that carries the last 1\% of real-video variance (axes 901--1020), with a mean of 2.05 over all generators.
+A single axis with $r = 2.05$ separates real and generated clips with AUC $\tfrac{2}{\pi}\arctan\sqrt{r} = 0.61$, the probability that $\sqrt{r}\,\lvert Z_2 \rvert > \lvert Z_1 \rvert$ for independent standard normals $Z_1, Z_2$.
+The same formula gives only 0.53 and 0.54 for the dominant and intermediate bands.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Mean per-axis ratio $r_k$ (Eq.~\eqref{eq:ratio}, spatial branch) in three bands of principal axes, and the single-axis AUC $\tfrac{2}{\pi}\arctan\sqrt{\max(r, 1/r)}$ that the overall mean implies. STALL b.: the three STALL benchmarks; held-out: the four other benchmarks (Sec.~\ref{sec:exp_setup}).}
+\label{tab:bands}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{lcccc}
+\toprule
+Band (axes) & STALL b. & held-out & all & 1-axis AUC \\
+\midrule
+Dominant (0--149) & 0.83 & 0.97 & 0.85 & 0.53 \\
+Intermediate (150--900) & 1.41 & 1.05 & 1.31 & 0.54 \\
+Minor (901--1020) & \textbf{2.34} & \textbf{1.47} & \textbf{2.05} & \textbf{0.61} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\paragraph{The dominant axes vote in the wrong direction.}
+On the STALL benchmarks the mean ratio on the dominant axes is 0.83: generated clips deviate \emph{less} than real clips.
+STALL reads a small deviation as evidence for a real video, so these axes push generated clips towards the real side.
+When STALL is restricted to axes 0--127, its mean AUC over the 20 generators of VideoFeedback, GenVideo and ComGenVID at 2\,s is 0.30 for the spatial and 0.28 for the temporal branch, far below chance.
+A plausible cause is that the dominant axes encode coarse content, and generated clips tend to show more typical content than real footage, as in the typicality effect of~\cite{nalisnick2019}.
+We leave a direct test of this explanation to future work.
+The negative weight of Eq.~\eqref{eq:lrt} could in principle use this signal, but the signal is not stable: on the held-out benchmarks the median ratio is 0.97, and single generators lie on both sides of one (Fig.~\ref{fig:ratio}b).
+
+\paragraph{The intermediate axes add correlated noise.}
+The intermediate band has a ratio above one, so Eq.~\eqref{eq:lrt} gives it a positive weight.
+Yet adding it to the minor band lowers the AUC.
+To see why, let $E_B = \sum_{k \in B} y_k^2$ be the energy of a band $B$.
+We define the separation of $E_B$ as the gap between its means on generated and real clips, divided by its standard deviation on real clips.
+If the axes were independent Gaussians, the standard deviation of $E_B$ would be $\sqrt{2 \sum_k m_k^2}$, where $m_k$ is the mean of $y_k^2$ on real clips.
+The measured standard deviation is much larger (Tab.~\ref{tab:noise}).
+On the intermediate band it is 11.0 times the independent prediction for the real videos of ComGenVID, and 10.4 times for VideoFeedback.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Standard deviation of the band energy over the real clips of ComGenVID, relative to the prediction for independent Gaussian axes. The mean pairwise correlation $\rho$ of $y_k^2$ explains most of the excess through $\sqrt{1 + (n-1)\rho}$.}
+\label{tab:noise}
+\begin{tabular}{lcccc}
+\toprule
+Band & $n$ & $\rho$ & $\sqrt{1+(n-1)\rho}$ & measured \\
+\midrule
+Dominant & 150 & 0.03 & 2.4 & 2.6 \\
+Intermediate & 751 & 0.10 & 8.7 & 11.0 \\
+Minor & 120 & 0.14 & 4.1 & 5.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The cause is that the squared coordinates are positively correlated across axes: a clip with unusual content deviates on many axes at once.
+If all pairs of axes have correlation $\rho$, the standard deviation of the sum grows by $\sqrt{1 + (n-1)\rho}$ over the independent case.
+This formula explains most of the excess in Tab.~\ref{tab:noise}; the rest is consistent with heavier-than-Gaussian tails of $y_k$.
+The correlation on the minor band is not smaller than on the intermediate band.
+The intermediate band suffers more because it has six times as many axes, and with correlated axes the noise does not average out.
+Figure~\ref{fig:noise} shows the result.
+Under the independent model, adding the intermediate band to the minor band would keep the separation almost unchanged (13.2 vs.\ 13.0).
+In the data, the separation drops from 2.38 to 1.14 and the AUC from 0.877 to 0.802.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/fig4_noise.pdf}
+\caption{\textbf{Correlated noise.} Separation (a) and AUC (b) of the band energy for five bands, spatial branch, mean over the 12 generators of ComGenVID and VideoFeedback at 2\,s. Light grey: separation predicted for independent axes. Only the minor band (green) keeps a useful part of its predicted separation.}
+\label{fig:noise}
+\end{figure}
+
+\paragraph{Summary.}
+The optimal weight is negative and unstable on the dominant axes, small on the intermediate axes, where correlated noise makes it harmful, and large and nearly flat on the minor axes (Fig.~\ref{fig:ratio}c). This suggests keeping only the minor band, with equal weights.
+
+% ---------------------------------------------------------------------------------------------
+\section{Method: \method{}}
+\label{sec:method}
+
+
+\method{} keeps the encoder, the whitening statistics and the two branches of STALL.
+It changes which axes are scored, how frames are aggregated in the spatial branch, and how the two branches are fused.
+Figure~\ref{fig:overview} gives an overview, and Alg.~\ref{alg:hardnb} lists the steps.
+
+\subsection{Minor-axis band}
+Let $c_K = \sum_{k<K} \lambda_k / \sum_k \lambda_k$ be the fraction of real-video variance in the first $K$ axes.
+The band starts at the smallest $K$ with $c_K \ge 0.99$.
+It ends before the eigenvalue cliff, the first axis in the tail at which $\lambda_k$ drops by more than a factor of two in one step.
+For the VATEX spatial statistics this gives $\Ns = \{901, \dots, 1020\}$ (120 axes).
+At the cliff, $\lambda_{1020} = 4.4\cdot 10^{-3}$ and $\lambda_{1021} = 3.4 \cdot 10^{-4}$; the last three axes carry almost no variance.
+For the temporal statistics the same rule gives $\Nt = \{948, \dots, 1020\}$ (73 axes).
+The 99\% threshold follows Rippel \etal~\cite{rippel2020}.
+It uses only the real-video spectrum and was not tuned on any benchmark.
+
+\subsection{Spatial energy}
+We average the frame embeddings of a clip, $\bar x = \frac{1}{T}\sum_t x_t$, and compute
+\begin{equation}
+E_{\text{spat}} = \frac{1}{\lvert \Ns \rvert} \sum_{k \in \Ns} \frac{\bigl(u_k^\top(\bar x - \mu)\bigr)^2}{\lambda_k}.
+\label{eq:espat}
+\end{equation}
+The clip mean keeps the part of the deviation that all frames share.
+For frame coordinates $y_t$ and their mean $\bar y$,
+\begin{equation}
+\frac{1}{T}\sum_t \lVert y_t \rVert^2 = \lVert \bar y \rVert^2 + \frac{1}{T}\sum_t \lVert y_t - \bar y \rVert^2 .
+\label{eq:decomp}
+\end{equation}
+The first term on the right is the shared deviation, and the second is the variation within the clip.
+On the minor band, the within-clip variation does not separate the classes: relative to real clips it is larger for 13 of 35 generators and smaller for 22, and used alone it gives a mean AUC of 0.46.
+Eq.~\eqref{eq:espat} keeps only the shared term.
+In contrast, the most typical frame used by STALL lets a single typical frame hide the deviation of the whole clip.
+
+\subsection{Temporal energy}
+With the normalized transitions $\delta_t$ and the temporal statistics of STALL,
+\begin{equation}
+E_{\text{temp}} = \max_t \frac{1}{\lvert \Nt \rvert} \sum_{k \in \Nt} \frac{\bigl(v_k^\top(\delta_t - \mu_\Delta)\bigr)^2}{\eta_k}.
+\label{eq:etemp}
+\end{equation}
+The maximum over steps is the counterpart of the minimum log-likelihood of STALL.
+We keep it because motion artifacts, such as a deforming hand, are often short, and a mean over steps dilutes them.
+Steps with $\Delta_t = 0$ are skipped, as in STALL.
+
+\subsection{Unified score}
+The final score is
+\begin{equation}
+s = \tfrac12 \log E_{\text{spat}} + \tfrac12 \log E_{\text{temp}}.
+\label{eq:score}
+\end{equation}
+A percentile rank is bounded: once a clip is less typical than almost all calibration clips, its percentile stays near its limit.
+With STALL, 37\% of generated clips fall in the most atypical 1\% of the spatial calibration scores (mean over 35 generators), so the strength of the evidence is lost exactly for the most suspicious clips.
+The log energy is unbounded, and it turns ratios into differences: doubling either energy adds the same amount to the score.
+Summing logs to combine evidence is in the spirit of Fisher's method for combining tests~\cite{fisher1932}, although we combine energies and not $p$-values.
+STALL also reports a product of percentiles~\cite{stall2026}, which is a sum of log percentiles; our fusion does not use percentiles at all, so it needs no calibration scores at test time.
+
+\begin{algorithm}[t]
+\caption{\method{} (inference). Offline, from real videos only: $\mu, u_k, \lambda_k$ and $\mu_\Delta, v_k, \eta_k$ (as in STALL), and the bands $\Ns, \Nt$ (Sec.~\ref{sec:method}).}
+\label{alg:hardnb}
+\begin{algorithmic}[1]
+\small
+\Require frames $f_1, \dots, f_T$
+\State $x_t \gets \mathrm{DINOv3}(f_t)$ for $t = 1..T$
+\State $\bar x \gets \frac{1}{T}\sum_t x_t$
+\State $E_{\text{spat}} \gets \operatorname{mean}_{k \in \Ns} \bigl(u_k^\top(\bar x - \mu)\bigr)^2 / \lambda_k$
+\For{$t = 1..T-1$ with $x_{t+1} \ne x_t$}
+  \State $\delta_t \gets (x_{t+1} - x_t) / \lVert x_{t+1} - x_t \rVert$
+  \State $e_t \gets \operatorname{mean}_{k \in \Nt} \bigl(v_k^\top(\delta_t - \mu_\Delta)\bigr)^2 / \eta_k$
+\EndFor
+\State $E_{\text{temp}} \gets \max_t e_t$
+\State \Return $\tfrac12 \log E_{\text{spat}} + \tfrac12 \log E_{\text{temp}}$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Why equal weights.}
+Inside the band the optimal weight $1 - 1/r_k$ is nearly flat (Fig.~\ref{fig:ratio}c).
+Estimating it axis by axis would need generated videos, which a training-free detector does not have.
+Equal weights need only the band, which comes from real videos.
+
+% ---------------------------------------------------------------------------------------------
+\section{Evaluations}
+\label{sec:exp}
+
+\subsection{Experimental settings}
+\label{sec:exp_setup}
+
+\paragraph{Datasets.}
+Table~\ref{tab:data} lists the data.
+We use the three benchmarks of STALL: VideoFeedback~\cite{he2024videoscore}, the test set of GenVideo~\cite{chen2024genvideo}, and ComGenVID~\cite{stall2026}.
+We call them the \emph{STALL benchmarks}.
+We used them to develop the method.
+We add four \emph{held-out} benchmarks that we did not use for any design decision: the hard test set of AEGIS~\cite{li2025aegis}, GenBuster-Bench++~\cite{wen2025busterxpp}, a subset of GenBuster-200K~\cite{wen2025busterx}, and DeepAction~\cite{bohacek2024deepaction}.
+Each generator is compared with the real videos of its own benchmark.
+All data are used for non-commercial research only and are not redistributed (GenBuster: MIT; DeepAction: CC~BY~4.0 and Pexels license; AEGIS: academic-use license, built on TIP-I2V~\cite{wang2025tipi2v} and Vript~\cite{yang2024vript}).
+
+\begin{table}[t]
+\centering
+\small
+\caption{Benchmarks. The STALL benchmarks were used to develop the method; the held-out benchmarks were not.}
+\label{tab:data}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+ & Benchmark & Gen. & Real & Generated \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{STALL}} & ComGenVID~\cite{stall2026} & 2 & 1,698 & 3,400 \\
+ & VideoFeedback~\cite{he2024videoscore} & 11 & 4,080 & 27,110 \\
+ & GenVideo~\cite{chen2024genvideo} & 10 & 1,998 & 6,965 \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{held-out}} & AEGIS~\cite{li2025aegis} & 2 & 218 & 218 \\
+ & GenBuster-Bench++~\cite{wen2025busterxpp} & 1$^\dagger$ & 1,000 & 1,000 \\
+ & GenBuster-200K (subset)~\cite{wen2025busterx} & 4 & 1,000 & 2,000 \\
+ & DeepAction~\cite{bohacek2024deepaction} & 5 & 100 & 900 \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize $^\dagger$ several generators mixed in one generated set.}
+\end{tabular}
+\end{table}
+
+\paragraph{Data curation and evaluation protocol.}
+Following STALL, we sample all videos at 8\,fps and use a 2\,s window (16 frames).
+Generators whose clips are shorter than 2\,s (Hotshot-XL, HotShot, MoonValley) are scored with a 1\,s window against 1\,s windows of the same real videos.
+We drop videos below 8\,fps, as STALL does; this removes the StableDiffusion subset of DeepAction.
+For GenVideo we draw 2,000 real MSR-VTT~\cite{xu2016msrvtt} videos with a fixed seed.
+For GenBuster-200K and DeepAction we draw 500 and 200 videos per generator with a fixed seed.
+All embeddings are computed with DINOv3 ViT-L/16 in fp32 and the official VATEX statistics of STALL.
+
+\paragraph{Metrics.}
+We report AUC and average precision (AP) per generator and average them within each benchmark.
+As in STALL, AP is computed on class-balanced subsets in which the larger class is subsampled to the size of the smaller one; we average over 20 random subsets.
+AUC does not depend on class balance, and we compute it on all clips.
+A deployed detector works at a fixed threshold, so we also report the recall of generated videos at 1\% false-positive rate (R@1\%), with the threshold set on the real videos of the benchmark.
+Confidence intervals for AUC differences come from a paired clip-level bootstrap with 1,000 resamples.
+
+\paragraph{Baselines.}
+Our main baseline is STALL, which we run with the official calibration statistics.
+Our run gives a mean AUC of 0.840 on VideoFeedback, 0.801 on GenVideo and 0.852 on ComGenVID, against 0.83, 0.80 and 0.85 reported in~\cite{stall2026}.
+For the other training-free detectors on the STALL benchmarks we quote the averages reported in~\cite{stall2026}.
+For the held-out benchmarks we compare with STALL only, the strongest training-free detector on the STALL benchmarks.
+
+\subsection{Results}
+\label{sec:exp_results}
+
+\begin{table*}[t]
+\centering
+\small
+\caption{\textbf{Zero-shot detection results.} Mean over the generators of each benchmark. Columns marked $^*$ are the averages reported in~\cite{stall2026}. STALL and \method{} are computed by us on identical clips. $\Delta$: AUC gain of \method{} over STALL with 95\% paired bootstrap interval. Best in each row in bold.}
+\label{tab:main}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l cc cc cc cc ccc ccc c}
+\toprule
+ & \multicolumn{2}{c}{AEROBLADE$^*$} & \multicolumn{2}{c}{RIGID$^*$} & \multicolumn{2}{c}{ZED$^*$} & \multicolumn{2}{c}{D3 (cos)$^*$} & \multicolumn{3}{c}{STALL} & \multicolumn{3}{c}{\method{} (ours)} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-12}\cmidrule(lr){13-15}
+Benchmark & AUC & AP & AUC & AP & AUC & AP & AUC & AP & AUC & AP & R@1\% & AUC & AP & R@1\% & $\Delta$ AUC \\
+\midrule
+VideoFeedback & 0.58 & 0.58 & 0.63 & 0.62 & 0.54 & 0.54 & 0.55 & 0.57 & 0.840 & 0.821 & 14.0 & \textbf{0.911} & \textbf{0.908} & \textbf{36.6} & +0.071 {\scriptsize [.069, .073]} \\
+GenVideo & 0.59 & 0.61 & 0.65 & 0.63 & 0.55 & 0.57 & 0.70 & 0.74 & 0.801 & 0.789 & 9.5 & \textbf{0.860} & \textbf{0.851} & \textbf{18.5} & +0.058 {\scriptsize [.053, .062]} \\
+ComGenVID & 0.69 & 0.64 & 0.57 & 0.59 & 0.55 & 0.57 & 0.73 & 0.71 & 0.852 & 0.844 & 16.8 & \textbf{0.879} & \textbf{0.874} & \textbf{21.7} & +0.026 {\scriptsize [.022, .030]} \\
+\midrule
+AEGIS & -- & -- & -- & -- & -- & -- & -- & -- & 0.607 & 0.625 & 5.1 & \textbf{0.705} & \textbf{0.733} & \textbf{19.6} & +0.099 {\scriptsize [.078, .121]} \\
+GenBuster-Bench++ & -- & -- & -- & -- & -- & -- & -- & -- & 0.783 & 0.780 & 13.0 & \textbf{0.816} & \textbf{0.819} & \textbf{17.8} & +0.033 {\scriptsize [.022, .042]} \\
+GenBuster-200K & -- & -- & -- & -- & -- & -- & -- & -- & 0.782 & 0.778 & 13.4 & \textbf{0.851} & \textbf{0.855} & \textbf{35.0} & +0.069 {\scriptsize [.062, .075]} \\
+DeepAction & -- & -- & -- & -- & -- & -- & -- & -- & 0.599 & 0.604 & 6.3 & \textbf{0.635} & \textbf{0.677} & \textbf{19.8} & +0.036 {\scriptsize [.021, .051]} \\
+\midrule
+STALL benchmarks (23 gen.) & & & & & & & & & 0.824 & 0.809 & 12.2 & \textbf{0.886} & \textbf{0.880} & \textbf{27.4} & +0.061 {\scriptsize [.059, .064]} \\
+Held-out benchmarks (12 gen.) & & & & & & & & & 0.677 & 0.680 & 9.0 & \textbf{0.734} & \textbf{0.757} & \textbf{24.7} & +0.057 {\scriptsize [.050, .065]} \\
+All (35 gen.) & & & & & & & & & 0.774 & 0.765 & 11.1 & \textbf{0.834} & \textbf{0.838} & \textbf{26.5} & +0.060 {\scriptsize [.057, .063]} \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\paragraph{Benchmark evaluations.}
+Table~\ref{tab:main} reports the results.
+\method{} improves the mean AUC on all seven benchmarks, and every benchmark-level interval excludes zero.
+Over 35 generators, the AUC rises from 0.774 to 0.834 and the AP from 0.765 to 0.838.
+The recall at 1\% false-positive rate rises from 11.1\% to 26.5\%, a factor of 2.4.
+The gain on the held-out benchmarks (+0.057) is close to that on the STALL benchmarks (+0.061), so the method does not merely fit the data used to develop it.
+
+\paragraph{Per-generator results.}
+Figure~\ref{fig:pergen} shows every generator.
+The AUC gain is significant for 30 of 35 generators.
+Four differences are not significant, and one is a small significant loss (SoRA-Clip in VideoFeedback, $-0.006$).
+AP improves for 32 of 35 generators.
+Per-generator tables are in the supplementary material.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/fig5_pergen.pdf}
+\caption{\textbf{Per-generator AUC.} Each vertical segment connects STALL (grey) and \method{} (red) for one generator. Red segments: the 95\% bootstrap interval of the gain is above zero (30 of 35).}
+\label{fig:pergen}
+\end{figure}
+
+\paragraph{Failure cases.}
+On two DeepAction generators, CogVideoX5B and Veo, both detectors are below chance (STALL 0.42 and 0.46, \method{} 0.41 and 0.43; the differences are not significant).
+Their minor-band ratios are 0.88 and 0.89 (Fig.~\ref{fig:ratio}b): these generated clips deviate \emph{less} than the real clips of DeepAction, which come from the stock-video site Pexels, on the axes that \method{} uses.
+DeepAction has only 100 real videos, so we cannot tell whether this is a property of the generators or of the real set.
+
+\subsection{Ablation study}
+\label{sec:exp_ablation}
+
+\paragraph{Components.}
+Table~\ref{tab:ablation} adds the three changes to STALL one at a time.
+The intermediate rows need percentile tables for minor-band energies, which the official VATEX statistics do not include.
+We therefore calibrate them on the real videos of the other benchmarks with the same window length; with this calibration STALL itself changes from 0.774 to 0.772, so the comparison is fair.
+The axis band gives 0.047 of the total gain of 0.060.
+The clip mean and log fusion add 0.006 each, and the 95\% intervals of both are above zero (+0.0067 [+0.0060, +0.0075] and +0.0063 [+0.0047, +0.0078]; 300 bootstrap resamples).
+Both help more at the 1\% operating point than in AUC.
+On the held-out benchmarks, log fusion does not improve the AUC over percentile fusion (0.734 vs.\ 0.735), but it removes the calibration table.
+The two smaller changes do not help on their own: applied to all axes, they lower the AUC from 0.774 to 0.761.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Adding the three changes to STALL one at a time. AUC, mean over generators; STALL b.\ and held-out as in Tab.~\ref{tab:data}.}
+\label{tab:ablation}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccc}
+\toprule
+Variant & All & STALL b. & Held-out & R@1\% \\
+\midrule
+STALL & 0.774 & 0.824 & 0.677 & 11.1 \\
++ minor band & 0.821 & 0.869 & 0.729 & 22.2 \\
++ clip mean & 0.827 & 0.875 & \textbf{0.735} & 24.6 \\
++ log fusion (\method{}) & \textbf{0.834} & \textbf{0.886} & 0.734 & \textbf{26.5} \\
+\midrule
+clip mean + log, all axes & 0.761 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Aggregation.}
+Table~\ref{tab:agg} varies one aggregation at a time, with everything else fixed to \method{}.
+In the spatial branch, the most typical frame (the STALL choice) is the worst option, below even a single middle frame; the clip mean beats it on 31 of 35 generators.
+The least typical frame is close to the clip mean on clean videos (0.833 vs.\ 0.834, not significant).
+It degrades faster under compression, however: on AEGIS re-encoded with H.264, the spatial branch alone reaches 0.597, 0.567 and 0.540 at CRF 23, 28 and 35 with the least typical frame, and 0.649, 0.626 and 0.599 with the clip mean.
+STALL also reports a mean aggregation~\cite{stall2026}, which averages per-frame log-likelihoods; it corresponds to the left-hand side of Eq.~\eqref{eq:decomp} and to the row ``mean of frame energies''.
+In the temporal branch, the maximum over steps beats the mean on 32 of 35 generators.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Aggregation over frames (spatial) and steps (temporal); all other parts as in \method{}. Mean over 35 generators.}
+\label{tab:agg}
+\begin{tabular}{llcc}
+\toprule
+Branch & Aggregation & AUC & R@1\% \\
+\midrule
+\multirow{5}{*}{spatial} & most typical frame (STALL) & 0.827 & 22.9 \\
+ & middle frame & 0.828 & 24.7 \\
+ & mean of frame energies & 0.831 & 25.5 \\
+ & least typical frame & 0.833 & 26.1 \\
+ & clip-mean embedding (ours) & \textbf{0.834} & \textbf{26.5} \\
+\midrule
+\multirow{2}{*}{temporal} & mean over steps & 0.823 & 21.4 \\
+ & max over steps (STALL, ours) & \textbf{0.834} & \textbf{26.5} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Variance threshold.}
+On the 13 generators of ComGenVID and VideoFeedback, thresholds of 95/\allowbreak 98/\allowbreak \textbf{99}/\allowbreak 99.5/\allowbreak 99.8\% start the band at axis 686/\allowbreak 831/\allowbreak \textbf{901}/\allowbreak 945/\allowbreak 981 and give 0.885/\allowbreak 0.903/\allowbreak \textbf{0.906}/\allowbreak 0.905/\allowbreak 0.896 AUC.
+Between 98\% and 99.5\% the AUC changes by at most 0.003.
+At 95\% the band includes 215 intermediate axes and the AUC drops, as Sec.~\ref{sec:analysis} predicts.
+At 99.8\% only 40 axes remain, and useful axes are lost.
+Including the three axes after the eigenvalue cliff changes the AUC from 0.9059 to 0.9055.
+
+
+The weighting inside the band matters little: a smooth band-pass weight with five constants gives 0.8330 AUC over 35 generators (hard band: 0.8336), and the unwhitened residual statistic of~\cite{jackson1979} gives 0.904 on the same 13 generators (hard band: 0.906).
+
+\paragraph{Branches.}
+On the STALL benchmarks the fused score (0.906) beats the spatial (0.877) and temporal (0.862) branches alone; on the held-out benchmarks the temporal branch alone (0.742) is slightly better than the fusion (0.734). We keep the fusion fixed to avoid tuning on test data.
+
+\subsection{Robustness and calibration}
+\label{sec:exp_robust}
+
+\paragraph{Compression and perturbations.}
+We re-encode all 436 AEGIS videos with H.264 at constant rate factor (CRF) 23, 28 and 35. \method{} stays above STALL at every level (AUC 0.705/\allowbreak 0.674/\allowbreak 0.646/\allowbreak 0.612 vs.\ 0.607/\allowbreak 0.598/\allowbreak 0.586/\allowbreak 0.551 from original to CRF 35; paired 95\% intervals of the gain exclude 0), but its R@1\% gain almost disappears from CRF 28 on (7.8\% vs.\ 7.3\%).
+With the image perturbations of STALL (JPEG, blur, crop, noise; five levels, test time only), \method{} stays 0.06--0.12 AUC above STALL in all 20 settings. Blur and crop change neither method; JPEG quality 1 and noise $\sigma{=}0.5$ lower both (\method{} 0.58/0.57, STALL 0.52/0.48).
+
+\paragraph{Calibration-set size.}
+The minor eigenvalues are the hardest to estimate. We refit the whitening on $N$ real clips of the STALL benchmarks, re-derive the band, and test on the held-out benchmarks (Tab.~\ref{tab:calib}).
+With 1,000 clips the spectrum is truncated ($N<D$), the band starts at axis 680, and \method{} is worse than STALL. From 4,000 clips on, \method{} wins in AUC and R@1\%; STALL changes little with $N$.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Calibration-set size. Whitening refit on $N$ real clips of the STALL benchmarks; mean over the 12 generators of the held-out benchmarks (mean of 3 random subsets, std $\le 0.007$ AUC). Last row: the official VATEX statistics.}
+\label{tab:calib}
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & & & \multicolumn{2}{c}{AUC} & \multicolumn{2}{c}{R@1\%} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Calib. & $N$ & band & STALL & \method{} & STALL & \method{} \\
+\midrule
+STALL b.\ reals & 1,000 & 680 & \textbf{0.708} & 0.689 & \textbf{12.3} & 6.0 \\
+ & 2,000 & 830 & 0.714 & \textbf{0.715} & \textbf{17.5} & 11.9 \\
+ & 4,000 & 886 & 0.706 & \textbf{0.723} & 14.3 & \textbf{17.3} \\
+ & 7,776 & 905 & 0.697 & \textbf{0.722} & 9.3 & \textbf{19.5} \\
+\midrule
+VATEX & 33,976 & 901 & 0.677 & \textbf{0.734} & 9.0 & \textbf{24.7} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+
+% ---------------------------------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+Over 35 generators, generated videos deviate from real ones mostly on the minor principal axes of the whitened DINOv3 space; the dominant axes carry a reversed signal and the intermediate axes add correlated noise.
+Scoring only the minor band with equal weights improves STALL on all seven benchmarks and more than doubles the recall at 1\% false-positive rate.
+
+\paragraph{Limitations.}
+\emph{(i)}~The weight analysis assumes independent Gaussian axes, which the data violate; dropping the intermediate axes rests on measurement.
+\emph{(ii)}~We do not know why generated videos deviate on the minor axes. Real videos far from VATEX also deviate there and may raise false positives.
+\emph{(iii)}~We evaluate only DINOv3 with the VATEX statistics of STALL; whether other encoders show the same minor-band deviation is open. The signal also weakens with fewer than about 2,000 calibration clips and with strong compression (Sec.~\ref{sec:exp_robust}).
+\emph{(iv)}~The minor-band ratio is lower on the held-out benchmarks (1.47 vs.\ 2.34) and may weaken as generators improve.
+
+% ---------------------------------------------------------------------------------------------
+\section*{LLM Usage Statement}
+The research question, the three changes to STALL, and the choice of experiments are the authors' own.
+We used an LLM-based coding assistant (Claude, Anthropic) as a tool for four tasks: writing and running analysis, plotting and data-preparation scripts on embeddings that we extracted; searching the literature and checking every bibliography entry against OpenAlex, Crossref or arXiv; drafting figures; and drafting and editing the text.
+The assistant did not generate any data, and no result in the paper comes from an LLM output that was not produced by code we ran.
+The authors read all code, re-checked every number against the result files, and take full responsibility for the content of the paper.
+
+{
+\small
+\bibliographystyle{ieeenat_fullname}
+\bibliography{refs}
+}
+
+\end{document}
