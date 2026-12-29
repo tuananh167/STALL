@@ -1,0 +1,35 @@
+{
+  "name": "TIDE-L24",
+  "description": "Standalone DINOv3 L24-only temporal intervention energy variant of TIDE-Core (not the 3-backbone DINOv3 L18 + CLIP L12 + SigLIP 2 TIDE-Core release).",
+  "backbone": "facebook/dinov3-vitl16-pretrain-lvd1689m layer-24 normalized CLS",
+  "embed_dim": 1024,
+  "score_direction": "higher = stronger AI-generated video evidence",
+  "reference_dataset": "Kinetics-400 (genuine videos only; zero fake labels used in parameters)",
+  "reference_split": {
+    "total_k400": 997,
+    "intervention_pairs": 120,
+    "whitening_fit": 701,
+    "calibration": 176
+  },
+  "safeguards": {
+    "eig_floor": 1e-8,
+    "direction_norm_eps": 1e-12,
+    "log_floor": 1e-12,
+    "std_eps": 1e-8
+  },
+  "params_file": "tide_l24_params.npz",
+  "params_sha256": "e8f886a01747ccdd64d4417512e5956f3096da4013d889708910f89eb1acbb10",
+  "dtype": "float64",
+  "arrays": {
+    "subspace": [1024, 120],
+    "offset": [120],
+    "energy_mean": [],
+    "energy_std": []
+  },
+  "calibration_stats": {
+    "energy_mean": 0.5139019848422376,
+    "energy_std": 0.37686703139214306,
+    "ledoit_wolf_shrinkage": 0.24812581970791084
+  },
+  "dependencies": ["numpy"]
+}
