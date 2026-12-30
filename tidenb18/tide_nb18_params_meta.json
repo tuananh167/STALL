@@ -1,0 +1,52 @@
+{
+  "name": "TideNB18",
+  "version": "1.0.0",
+  "description": "Single-backbone DINOv3 ViT-L/16 layer-18 (L18) variant of TideNB combining HardNB_0.99 normal-bundle energy with 120 frozen Wan2.1 VAE temporal-vs-framewise shift directions.",
+  "backbone": "facebook/dinov3-vitl16-pretrain-lvd1689m layer-18 CLS",
+  "embed_dim": 1024,
+  "score_direction": "higher = stronger AI-generated video evidence",
+  "epsilon": 1e-08,
+  "whiten_reg": 1e-05,
+  "diff_norm_floor": 1e-06,
+  "bank_norm_floor": 1e-08,
+  "decoder_bank_sha256": "afa3263f09d9bf0b42ba4be983f8af243475d0d5d987d46ef2cc4ea9a37d2b0a",
+  "n_bank_directions": 120,
+  "full_mode": {
+    "reference": "500 genuine GenBuster 16-frame clips (8,000 frames); do not evaluate on GenBuster dev reals",
+    "n_fit_clips": 500,
+    "n_fit_frames": 8000,
+    "n_valid_temp_steps": 7500,
+    "spatial_band_zero_based_half_open": [
+      346,
+      973
+    ],
+    "spatial_band_dim": 627,
+    "temporal_band_zero_based_half_open": [
+      804,
+      1024
+    ],
+    "temporal_band_dim": 220,
+    "bank_norm_min": 10.114330543450036,
+    "bank_norm_max": 82.10505159564504,
+    "unit_norm_max_err": 2.220446049250313e-16
+  },
+  "k400_spatial_mode": {
+    "reference": "877 genuine Kinetics-400 clips (excluding the 120 Wan2.1 intervention clips; disjoint from all benchmarks)",
+    "n_fit_clips": 877,
+    "spatial_band_zero_based_half_open": [
+      351,
+      815
+    ],
+    "spatial_band_dim": 464,
+    "bank_norm_min": 8.33430558239352,
+    "bank_norm_max": 51.959756812683146,
+    "unit_norm_max_err": 2.220446049250313e-16
+  },
+  "dtype": "float64",
+  "dependencies": [
+    "numpy"
+  ],
+  "params_file": "tide_nb18_params.npz",
+  "params_bytes": 11393134,
+  "params_sha256": "69da4fe34e1df75f804449365c47a2f503ca04fd67088afa6b401b100235bb35"
+}
