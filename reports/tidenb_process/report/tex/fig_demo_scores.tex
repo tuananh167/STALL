@@ -1,0 +1,22 @@
+% Demo clips found on this machine that can be linked to scored clips (frames: scripts/s07_demo_clips.py;
+% percentiles of all four methods: cache/s15.log, section 10).
+% Numbers: score percentile among the real clips of the same benchmark (share of reals with a lower score);
+% "chuyển động": percentile of the clip's mean step among the same reals.
+% Rows are plain paragraph lines (not a tabular) so the depth of each cell is kept and rows cannot overlap.
+\newcommand{\democell}[3]{%
+  \begin{minipage}[t]{0.49\textwidth}\centering
+  \includegraphics[width=0.97\linewidth,height=1.18cm,keepaspectratio]{figs/demo/#1.png}\par\vspace{2pt}
+  {\sffamily\scriptsize #2\par}\vspace{1pt}
+  {\sffamily\tiny\color{labelgray} phân vị điểm: #3\par}
+  \end{minipage}}
+\noindent
+\democell{MSR-VTT_6770}{\textcolor{realblue}{\textbf{Thật}} · MSR-VTT (GenVideo)}{STALL 0.02 · HardNB 0.19 · TIDE-L24 0.23 · TideNB 0.13}\hfill
+\democell{MSR-VTT_8807}{\textcolor{realblue}{\textbf{Thật}} · MSR-VTT (GenVideo)}{STALL 0.06 · HardNB 0.14 · TIDE-L24 0.20 · TideNB 0.09}\par
+\vspace{7pt}
+\noindent
+\democell{Gen2_1343}{\textcolor{fakered}{\textbf{Giả}} · Gen2 (GenVideo)}{STALL 0.73 · HardNB 0.97 · TIDE-L24 1.00 · TideNB 1.00}\hfill
+\democell{MoonValley_7796}{\textcolor{fakered}{\textbf{Giả}} · MoonValley (GenVideo, cửa sổ 1 giây)}{STALL 0.76 · HardNB 0.99 · TIDE-L24 1.00 · TideNB 1.00}\par
+\vspace{7pt}
+\noindent
+\democell{Sora_4734}{\textcolor{fakered}{\textbf{Giả}} · Sora (GenVideo)}{STALL 0.90 · HardNB 0.96 · TIDE-L24 1.00 · TideNB 1.00}\hfill
+\democell{Text2Video-Zero_21059}{\textcolor{fakered}{\textbf{Giả}} · Text2Video-Zero (VideoFeedback)}{STALL 1.00 · HardNB 1.00 · TIDE-L24 0.99 · TideNB 1.00}\par

@@ -1,17 +1,40 @@
-% The four steps of this report, in the order they were done.
-\begin{tikzpicture}[x=1cm,y=1cm]
+% The four steps of this report. Steps 1 and 2 ran one after the other; steps 3 and 4 ran side by side:
+% each hypothesis from step 2 was tested as soon as it was written down, and the last one merges the first two.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  cell/.style={rounded corners=3pt, line width=0.7pt, fill=white, align=flush left, anchor=north west,
+               font=\sffamily\scriptsize, text=labelgray, inner sep=2.5pt, minimum height=0.66cm}]
 \foreach \k/\col/\ttl/\body/\res in {
-  1/hardblue/{Bước 1 · Chọn và dựng lại}/{Xem 10 phương pháp phát hiện, chọn STALL. Dựng lại STALL, HardNB, TideNB (và chạy TIDE-L24) trên 7 bộ, 35 generator.}/{AUROC 0.774 · 0.834 · 0.864},
-  2/fakered/{Bước 2 · Trường hợp lỗi}/{Generator bị chấm sai, tỉ lệ trên từng trục và từng hướng của bank, phần bank bị cắt khỏi dải, chuyển động, nén.}/{5 nhóm lỗi, L1--L5},
-  3/ourpurple/{Bước 3 · Giả thuyết}/{Ý tưởng 1 (từ HardNB): bank cho nhánh thời gian. Ý tưởng 2 (từ TIDE-L24): đo bank trên cả không gian. Gộp lại: TideNB-K.}/{3 dự đoán P1--P3},
-  4/tidegreen/{Bước 4 · Thí nghiệm}/{Bank ngẫu nhiên, bank đối chứng, quét $\alpha$, nén CRF, chuyển động, bootstrap 500 lần.}/{AUROC 0.891 (TideNB 0.864)}}{
+  1/hardblue/{Bước 1 · Dựng lại STALL}/{Xem 10 phương pháp phát hiện, chọn STALL. Dựng lại STALL trên 7 bộ dữ liệu, 35 generator. Thử thêm ResNet-18 và MobileNetV3 (bản dựng lại).}/{AUROC 0.774 (DINOv3)},
+  2/fakered/{Bước 2 · Lỗi của STALL}/{Lỗi 1: cộng đều mọi trục nên tín hiệu bị loãng. Lỗi 2: không nhìn vào các hướng TIDE.}/{2 lỗi, 1 ý tưởng sửa}}{
   \pgfmathsetmacro{\xo}{(\k-1)*4.5}
-  \draw[rounded corners=5pt, line width=0.9pt, draw=\col, fill=white] (\xo,0) rectangle ++(4.2,2.55);
-  \fill[\col, rounded corners=5pt] (\xo,2.0) rectangle ++(4.2,0.55);
-  \fill[\col] (\xo,2.0) rectangle ++(4.2,0.25);
-  \node[font=\sffamily\bfseries\scriptsize, text=white, anchor=west] at (\xo+0.12,2.27) {\ttl};
-  \node[font=\sffamily\scriptsize, text=labelgray, align=flush left, anchor=north west, text width=3.95cm] at (\xo+0.08,1.92) {\body};
-  \node[font=\sffamily\bfseries\scriptsize, text=\col, anchor=south west] at (\xo+0.12,0.08) {\res};
+  \draw[rounded corners=5pt, line width=0.9pt, draw=\col, fill=white] (\xo,0) rectangle ++(4.2,3.2);
+  \fill[\col, rounded corners=5pt] (\xo,2.65) rectangle ++(4.2,0.55);
+  \fill[\col] (\xo,2.65) rectangle ++(4.2,0.25);
+  \node[font=\sffamily\bfseries\scriptsize, text=white, anchor=west] at (\xo+0.12,2.92) {\ttl};
+  \node[font=\sffamily\scriptsize, text=labelgray, align=flush left, anchor=north west, text width=3.8cm] at (\xo+0.08,2.56) {\body};
+  \node[font=\sffamily\bfseries\scriptsize, text=\col, anchor=south west] at (\xo+0.12,0.1) {\res};
 }
-\foreach \k in {1,2,3}{\pgfmathsetmacro{\xa}{\k*4.5-0.29}\draw[arr] (\xa,1.27) -- ++(0.27,0);}
+\draw[arr] (4.21,1.6) -- ++(0.27,0);
+\draw[arr] (8.71,1.6) -- ++(0.27,0);
+% ---------------- steps 3 and 4, side by side
+\draw[rounded corners=5pt, line width=0.9pt, draw=labelgray!70, fill=white] (9.0,0) rectangle (18.5,3.2);
+\fill[ourpurple, rounded corners=5pt] (9.0,2.65) rectangle (14.3,3.2);
+\fill[ourpurple] (9.0,2.65) rectangle (14.3,2.9);
+\fill[ourpurple] (14.0,2.65) rectangle (14.3,3.2);
+\fill[tidegreen, rounded corners=5pt] (14.3,2.65) rectangle (18.5,3.2);
+\fill[tidegreen] (14.3,2.65) rectangle (18.5,2.9);
+\fill[tidegreen] (14.3,2.65) rectangle (14.6,3.2);
+\node[font=\sffamily\bfseries\scriptsize, text=white, anchor=west] at (9.12,2.92) {Bước 3 · Cách làm};
+\node[font=\sffamily\bfseries\scriptsize, text=white, anchor=west] at (14.4,2.92) {Bước 4 · Kết quả (song song)};
+\foreach \r/\y/\hyp/\res in {
+  1/2.55/{\textbf{3.1 HardNB} (sửa lỗi 1): năng lượng trong dải trục phụ, ở cả hai nhánh}/{AUROC 0.834\\[-1pt]hơn STALL 0.060},
+  2/1.72/{\textbf{3.2 TIDE-L24} (sửa lỗi 2): năng lượng theo 120 hướng TIDE của clip}/{AUROC 0.818\\[-1pt]hơn STALL 0.045},
+  3/0.89/{\textbf{3.3 TideNB}: gộp 3.1 và 3.2 ở cả hai nhánh, làm trắng VATEX}/{AUROC \textbf{0.891}\\[-1pt]hơn STALL 0.118}}{
+  \node[cell, draw=ourpurple!70, text width=4.45cm] (h\r) at (9.5,\y) {\hyp};
+  \node[cell, draw=tidegreen!80, text width=3.15cm, font=\sffamily\bfseries\scriptsize, text=tidegreen!70!black] (e\r) at (14.85,\y) {\res};
+  \draw[sarr] (h\r.east) -- (e\r.west);
+}
+% the merge: HardNB and TIDE-L24 feed TideNB
+\draw[sarr, draw=ourpurple!80] (h1.west) -- ++(-0.24,0) |- (h3.west);
+\draw[line width=0.8pt, draw=ourpurple!80] (h2.west) -- ++(-0.24,0);
 \end{tikzpicture}

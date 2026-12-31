@@ -1,0 +1,47 @@
+% Step 2: fake/real energy ratio measured three ways (all axes as STALL, the HardNB minor band, the 120 TIDE directions),
+% and where the TIDE directions put their weight over the whitened axes. Data: scripts/s15_final_report.py.
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+\begin{groupplot}[group style={group size=2 by 2, horizontal sep=1.15cm, vertical sep=1.7cm},
+  scale only axis, width=3.05cm, height=2.95cm,
+  axis line style={labelgray}, tick style={labelgray},
+  title style={font=\sffamily\bfseries\scriptsize, align=center},
+  legend style={font=\sffamily\tiny, draw=none, fill=white, fill opacity=0.85, text opacity=1, row sep=-1pt},
+  legend cell align=left]
+% (a) spatial branch: ratio on all axes, in the band, along the TIDE directions
+\nextgroupplot[title={(a) Không gian: tỉ lệ giả/thật\\theo ba cách đo}, ymode=log, xmin=-0.2, xmax=2.2, ymin=0.7, ymax=20,
+  xtick={0,1,2}, xticklabels={{mọi\\[-2pt]trục},{dải\\[-2pt]phụ},{hướng\\[-2pt]TIDE}}, xticklabel style={align=center},
+  ylabel={tỉ lệ năng lượng giả/thật}, ytick={1,2,5,10,20}, yticklabels={1,2,5,10,20},
+  legend style={at={(0.03,0.97)}, anchor=north west}]
+\pgfplotsinvokeforeach{0,...,34}{\addplot[gray!45, line width=0.3pt, mark=*, mark size=0.5pt, forget plot] table[x=x, y=g#1] {../figdata/final_ratio_slope_spatial.dat};}
+\addplot[black, line width=1.3pt, mark=*, mark size=1.2pt] table[x=x, y=med] {../figdata/final_ratio_slope_spatial.dat};
+\addlegendentry{trung bình nhân 35 gen.}
+\draw[labelgray, dashed] (axis cs:-0.2,1) -- (axis cs:2.2,1);
+% (b) temporal branch
+\nextgroupplot[title={(b) Thời gian: tỉ lệ giả/thật\\theo ba cách đo}, ymode=log, xmin=-0.2, xmax=2.2, ymin=0.95, ymax=3,
+  xtick={0,1,2}, xticklabels={{mọi\\[-2pt]trục},{dải\\[-2pt]phụ},{hướng\\[-2pt]TIDE}}, xticklabel style={align=center},
+  ytick={1,1.5,2,2.5,3}, yticklabels={1,1.5,2,2.5,3}]
+\pgfplotsinvokeforeach{0,...,34}{\addplot[gray!45, line width=0.3pt, mark=*, mark size=0.5pt, forget plot] table[x=x, y=g#1] {../figdata/final_ratio_slope_temporal.dat};}
+\addplot[black, line width=1.3pt, mark=*, mark size=1.2pt] table[x=x, y=med] {../figdata/final_ratio_slope_temporal.dat};
+\draw[labelgray, dashed] (axis cs:-0.2,1) -- (axis cs:2.2,1);
+% (c) spatial: weight of the 120 TIDE directions on each whitened axis (1 = spread evenly)
+\nextgroupplot[title={(c) Không gian: hướng TIDE\\nằm trên những trục nào}, xmin=0, xmax=1024, ymin=0, ymax=2.6,
+  xlabel={trục chính $k$}, ylabel={trọng số so với chia đều}, xtick={1,300,600,901}, ytick={0,0.5,1,1.5,2,2.5}]
+\fill[gray!14] (axis cs:0,0) rectangle (axis cs:150,2.6);
+\fill[tidelight!45] (axis cs:901,0) rectangle (axis cs:1020,2.6);
+\addplot[tidegreen, line width=1pt] table[x=k, y=spat] {../figdata/final_tide_profile.dat};
+\draw[labelgray, dashed] (axis cs:0,1) -- (axis cs:1024,1);
+\node[font=\sffamily\tiny, text=labelgray, align=center] at (axis cs:75,2.3) {trội\\5.8\%};
+\node[font=\sffamily\tiny, text=labelgray, align=center] at (axis cs:520,2.3) {trung gian\\71.7\%};
+\node[font=\sffamily\tiny, text=tidegreen!70!black, align=center] at (axis cs:905,0.45) {dải phụ\\22.2\%};
+% (d) temporal
+\nextgroupplot[title={(d) Thời gian: hướng TIDE\\nằm trên những trục nào}, xmin=0, xmax=1023, ymin=0, ymax=2.6,
+  xlabel={trục chính $k$}, xtick={1,300,600,948}, ytick={0,0.5,1,1.5,2,2.5}]
+\fill[gray!14] (axis cs:0,0) rectangle (axis cs:150,2.6);
+\fill[tidelight!45] (axis cs:948,0) rectangle (axis cs:1020,2.6);
+\addplot[tidegreen, line width=1pt] table[x=k, y=temp] {../figdata/final_tide_profile.dat};
+\draw[labelgray, dashed] (axis cs:0,1) -- (axis cs:1023,1);
+\node[font=\sffamily\tiny, text=labelgray, align=center] at (axis cs:75,2.3) {trội\\13.2\%};
+\node[font=\sffamily\tiny, text=labelgray, align=center] at (axis cs:540,2.3) {trung gian\\75.7\%};
+\node[font=\sffamily\tiny, text=tidegreen!70!black, align=center] at (axis cs:930,0.45) {dải phụ\\11.1\%};
+\end{groupplot}
+\end{tikzpicture}

@@ -187,7 +187,7 @@ for k in sorted(gens, key=lambda k: (list(NICE).index(k[0]), k[2].lower())):
     rows.append(f"{NICE[k[0]]} & {k[2].replace('_', ' ')}{' (1 s)' if k[1] == '1s' else ''} & " + " & ".join(cells) + " \\\\")
 lines += rows[1:]
 (FIGDATA / "tables.tex").write_text("\n".join(lines), encoding="utf-8")
-(ROOT / "report" / "tex" / "tab_pergen.tex").write_text("\n".join(rows) + "\n", encoding="utf-8")
+# report/tex/tab_pergen.tex (the appendix table of the report) is written by scripts/s15_final_report.py
 
 # win counts
 print()

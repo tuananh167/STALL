@@ -1,4 +1,4 @@
-% Sweep of the mixing weight alpha of the TideNB-K formula (same alpha in both branches; TideNB-K keeps 0.5)
+% Sweep of the mixing weight alpha of the TideNB formula (same alpha in both branches; TideNB keeps 0.5)
 % and the AEGIS compression test.
 \begin{tikzpicture}[font=\sffamily\scriptsize]
 \begin{groupplot}[group style={group size=3 by 1, horizontal sep=1.3cm},
@@ -9,7 +9,7 @@
   legend cell align=left, every axis plot/.append style={mark size=1.6pt}, ymajorgrids, grid style={gray!20}]
 % (a) AUROC vs alpha
 \nextgroupplot[title={(a) AUROC theo $\alpha$}, extra x ticks={0.5}, extra x tick labels={}, extra x tick style={grid=major, major grid style={ourpurple!60, dashed}}, xmin=-0.08, xmax=1.08, ymin=0.70, ymax=0.96, xtick={0,0.25,0.5,0.75,1},
-  xticklabels={{0\\[-2pt]\tiny HardNB},0.25,{0.5\\[-2pt]\tiny TideNB-K},0.75,1}, xticklabel style={align=center},
+  xticklabels={{0\\[-2pt]\tiny HardNB},0.25,{0.5\\[-2pt]\tiny TideNB},0.75,1}, xticklabel style={align=center},
   xlabel={$\alpha$ (trọng số của bank)}, ylabel={AUROC trung bình}]
 \addplot[hardblue, mark=o, line width=0.9pt] table[x=alpha, y=stall] {../figdata/alpha.dat};
 \addplot[black, mark=*, line width=0.9pt] table[x=alpha, y=all35] {../figdata/alpha.dat};
@@ -26,9 +26,7 @@
   legend style={at={(0.03,0.03)}, anchor=south west, legend columns=2}]
 \addplot[stallgray, mark=x, line width=0.9pt] table[x=crf, y=STALL] {../figdata/crf.dat}; \addlegendentry{STALL}
 \addplot[hardblue, mark=o, line width=0.9pt] table[x=crf, y=HardNB] {../figdata/crf.dat}; \addlegendentry{HardNB}
-\addplot[tnbgreen, mark=square, line width=0.9pt] table[x=crf, y=TideNB] {../figdata/crf.dat}; \addlegendentry{TideNB}
-\addplot[spatdark, mark=triangle, line width=0.7pt, densely dashed] table[x=crf, y=Idea1] {../figdata/crf.dat}; \addlegendentry{ý tưởng 1}
-\addplot[teal, mark=pentagon, line width=0.7pt, densely dashed] table[x=crf, y=Idea2] {../figdata/crf.dat}; \addlegendentry{ý tưởng 2}
-\addplot[ourpurple, mark=diamond*, line width=0.9pt] table[x=crf, y=TideNBK] {../figdata/crf.dat}; \addlegendentry{TideNB-K}
+\addplot[tidegreen, mark=triangle, line width=0.9pt] table[x=crf, y=TIDEL24] {../figdata/crf.dat}; \addlegendentry{TIDE-L24}
+\addplot[ourpurple, mark=diamond*, line width=0.9pt] table[x=crf, y=TideNBK] {../figdata/crf.dat}; \addlegendentry{TideNB}
 \end{groupplot}
 \end{tikzpicture}

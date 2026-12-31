@@ -1,0 +1,4 @@
+backbone,table2_published,this_run_GV2s,this_run_n_gen,fitted_vatex_count,paper_vatex_count
+STALL_B0,0.81,0.8123466916502841,8,,33976
+resnet18,0.79,0.7565976592518777,8,33977.0,33976
+mobilenetv3,0.82,0.8181252125417322,8,33977.0,33976

@@ -23,7 +23,7 @@ from methods import index, load_group  # noqa: E402
 
 SC = np.load(FIGDATA / "scores.npz")
 MO = np.load(CACHE / "motion.npz")
-METHODS = ("STALL", "HardNB", "TideNB", "Idea1", "Idea2", "TideNB-K")
+METHODS = ("STALL", "HardNB", "TIDE-L24", "TideNB", "Idea1", "Idea2", "TideNB-K")
 groups = {e["src"]: e for e in index() if e["bench"] == "DA"}
 
 

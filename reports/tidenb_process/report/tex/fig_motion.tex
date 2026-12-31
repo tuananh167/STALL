@@ -1,4 +1,5 @@
-% Step 2: motion characteristics of the clips (from DINOv3 frame embeddings), methods available before step 3.
+% Step 2: motion of the clips (from DINOv3 frame embeddings) and how STALL's score depends on it.
+% Data: figdata/final_motion_groups_stall.dat, final_deepaction_pairs.dat, final_motion_corr.dat (scripts/s15_final_report.py).
 \begin{tikzpicture}[font=\sffamily\scriptsize]
 \begin{groupplot}[group style={group size=3 by 1, horizontal sep=1.35cm},
   scale only axis, height=3.0cm,
@@ -6,32 +7,27 @@
   title style={font=\sffamily\bfseries\scriptsize, align=center},
   legend style={font=\sffamily\tiny, draw=none, fill=white, fill opacity=0.85, text opacity=1, row sep=-1pt},
   legend cell align=left]
-% (a) median step of real / detected / missed generated clips (missed: TideNB score below the real median)
-\nextgroupplot[title={(a) Mức chuyển động của clip thật,\\giả bị bắt và giả bị sót (TideNB)}, width=4.0cm, ybar, bar width=7pt,
+% (a) median step of real / caught / missed generated clips (missed: STALL score below the real median)
+\nextgroupplot[title={(a) Mức chuyển động của clip thật,\\giả bị bắt và giả bị sót (STALL)}, width=4.0cm, ybar, bar width=7pt,
   xmin=-0.6, xmax=1.6, ymin=0, ymax=5.5, xtick={0,1}, xticklabels={3 bộ STALL,4 bộ mới},
   ylabel={bước trung vị $\lVert x_{t+1}-x_t\rVert$}, restrict x to domain=0:1,
   legend style={at={(0.5,0.98)}, anchor=north, legend columns=3}, nodes near coords, nodes near coords style={font=\sffamily\tiny, /pgf/number format/fixed, /pgf/number format/precision=1, /pgf/number format/fixed zerofill}]
-\addplot[fill=realblue, draw=none] table[x=x, y=real] {../figdata/motion_groups_tidenb.dat}; \addlegendentry{thật}
-\addplot[fill=tidegreen, draw=none] table[x=x, y=found] {../figdata/motion_groups_tidenb.dat}; \addlegendentry{giả, bị bắt}
-\addplot[fill=fakered, draw=none] table[x=x, y=missed] {../figdata/motion_groups_tidenb.dat}; \addlegendentry{giả, bị sót}
-% (b) DeepAction pairs with the same prompt
-\nextgroupplot[title={(b) DeepAction, cặp cùng prompt: tỉ lệ\\clip giả bị chấm giả hơn clip thật}, width=5.2cm, ybar, bar width=3.2pt,
-  xmin=-0.6, xmax=4.6, ymin=0, ymax=1.5, ytick={0,0.25,0.5,0.75,1}, xtick={0,...,4}, xticklabels from table={../figdata/deepaction_pairs2.dat}{gen},
+\addplot[fill=realblue, draw=none] table[x=x, y=real] {../figdata/final_motion_groups_stall.dat}; \addlegendentry{thật}
+\addplot[fill=tidegreen, draw=none] table[x=x, y=found] {../figdata/final_motion_groups_stall.dat}; \addlegendentry{giả, bị bắt}
+\addplot[fill=fakered, draw=none] table[x=x, y=missed] {../figdata/final_motion_groups_stall.dat}; \addlegendentry{giả, bị sót}
+% (b) DeepAction pairs with the same prompt, STALL
+\nextgroupplot[title={(b) DeepAction, cặp cùng prompt: tỉ lệ\\clip giả bị STALL chấm giả hơn clip thật}, width=5.2cm, ybar, bar width=5pt,
+  xmin=-0.6, xmax=4.6, ymin=0, ymax=1.3, ytick={0,0.25,0.5,0.75,1}, xtick={0,...,4}, xticklabels from table={../figdata/final_deepaction_pairs.dat}{gen},
   xticklabel style={rotate=20, anchor=north east, font=\sffamily\tiny}, ylabel={tỉ lệ thắng theo cặp},
   legend style={at={(0.5,1.0)}, anchor=north, legend columns=2, font=\sffamily\tiny}]
-\addplot[fill=hardblue!40, draw=none] table[x=x, y=hard_less] {../figdata/deepaction_pairs2.dat}; \addlegendentry{HardNB, giả ít động hơn}
-\addplot[fill=hardblue, draw=none] table[x=x, y=hard_more] {../figdata/deepaction_pairs2.dat}; \addlegendentry{HardNB, giả động hơn}
-\addplot[fill=tnbgreen!40, draw=none] table[x=x, y=tide_less] {../figdata/deepaction_pairs2.dat}; \addlegendentry{TideNB, ít động hơn}
-\addplot[fill=tnbgreen, draw=none] table[x=x, y=tide_more] {../figdata/deepaction_pairs2.dat}; \addlegendentry{TideNB, động hơn}
+\addplot[fill=stallgray!45, draw=none] table[x=x, y=stall_less] {../figdata/final_deepaction_pairs.dat}; \addlegendentry{giả ít động hơn thật}
+\addplot[fill=stallgray!95!black, draw=none] table[x=x, y=stall_more] {../figdata/final_deepaction_pairs.dat}; \addlegendentry{giả động hơn thật}
 \draw[labelgray, dashed] (axis cs:-0.6,0.5) -- (axis cs:4.6,0.5);
-% (c) Spearman correlation between score and motion inside each real source
-\nextgroupplot[title={(c) Tương quan giữa điểm và mức\\chuyển động trong từng nguồn thật}, width=4.6cm, ybar, bar width=2.4pt,
-  xmin=-0.6, xmax=8.6, ymin=-0.5, ymax=0.12, xtick={0,...,8}, xticklabels from table={../figdata/motion_corr.dat}{src},
-  xticklabel style={rotate=50, anchor=north east, font=\sffamily\tiny}, ylabel={Spearman (điểm, bước)},
-  legend style={at={(0.5,0.99)}, anchor=north, legend columns=3}]
-\addplot[fill=stallgray, draw=none] table[x=x, y=STALL] {../figdata/motion_corr.dat}; \addlegendentry{STALL}
-\addplot[fill=hardblue, draw=none] table[x=x, y=HardNB] {../figdata/motion_corr.dat}; \addlegendentry{HardNB}
-\addplot[fill=tnbgreen, draw=none] table[x=x, y=TideNB] {../figdata/motion_corr.dat}; \addlegendentry{TideNB}
+% (c) Spearman correlation between STALL's score and motion inside each real source
+\nextgroupplot[title={(c) Tương quan giữa điểm STALL và mức\\chuyển động trong từng nguồn thật}, width=4.6cm, ybar, bar width=6pt,
+  xmin=-0.6, xmax=8.6, ymin=-0.5, ymax=0.1, xtick={0,...,8}, xticklabels from table={../figdata/final_motion_corr.dat}{src},
+  xticklabel style={rotate=50, anchor=north east, font=\sffamily\tiny}, ylabel={Spearman (điểm, bước)}]
+\addplot[fill=stallgray, draw=none] table[x=x, y=STALL] {../figdata/final_motion_corr.dat};
 \draw[labelgray] (axis cs:-0.6,0) -- (axis cs:8.6,0);
 \end{groupplot}
 \end{tikzpicture}

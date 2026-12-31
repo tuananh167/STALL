@@ -1,0 +1,600 @@
+% Báo cáo quá trình: dựng lại STALL -> lỗi của STALL -> HardNB, TIDE-L24 và TideNB (CVPR two-column, no page limit).
+% TideNB gộp HardNB (năng lượng trong dải trục phụ, hai nhánh) với TIDE-L24 (năng lượng theo hướng TIDE), dùng phép làm trắng VATEX.
+% Build: pdflatex main && bibtex main && pdflatex main && pdflatex main && pdflatex main   (run from this folder)
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[pagenumbers]{cvpr}
+
+\usepackage[utf8]{vietnam}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{capt-of}
+\usepackage{cuted}
+\usepackage{framed}
+\usepackage{microtype}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\definecolor{quotebg}{RGB}{246,248,251}
+\definecolor{quotebar}{RGB}{54,125,189}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+\input{tex/styles.tex}
+
+\renewcommand{\figurename}{Figure}
+\renewcommand{\tablename}{Table}
+\renewcommand{\abstractname}{Abstract}
+\floatname{algorithm}{Algorithm}
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+
+% cvpr.sty uses OT1 bold fonts for headings; switch them so Vietnamese headings render in T5
+\renewcommand{\elvbf}{\fontsize{11}{13}\selectfont\bfseries}
+\renewcommand{\tenbf}{\fontsize{10}{12}\selectfont\bfseries}
+
+\makeatletter
+\def\abstract{%
+   \centerline{\large\bfseries\abstractname}%
+   \vspace*{12pt}\noindent%
+   \itshape\ignorespaces%
+}
+% rows of a table read from a file (primitive \input, so \bottomrule may follow it)
+\newcommand{\inputrows}[1]{\@@input #1 }
+\makeatother
+\raggedbottom
+\renewcommand{\topfraction}{0.85}\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\textfraction}{0.1}\renewcommand{\bottomfraction}{0.6}\renewcommand{\floatpagefraction}{0.75}\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{3}\setcounter{dbltopnumber}{3}
+
+\newenvironment{cvprquote}{%
+  \def\FrameCommand{{\color{quotebar}\vrule width 2pt}\colorbox{quotebg}}%
+  \MakeFramed{\advance\hsize-\width \FrameRestore}%
+  \small
+}{%
+  \endMakeFramed
+}
+
+% visible placeholder for a fact the author still has to supply
+\newcommand{\needs}[1]{\textcolor{red}{\textbf{[NEEDS: #1]}}}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\DeclareMathOperator{\normalize}{normalize}
+
+\setlength{\emergencystretch}{2em}
+\hfuzz=2pt
+
+\def\confName{CVPR}
+\def\confYear{2026}
+
+\title{From STALL to TideNB\\[3pt]
+{\large A process report: rebuilding the base paper, finding errors, fixing them and measuring the results}}
+
+\author{Trần Ngọc Tuấn Anh \quad Trần Minh Khoa \quad Nguyễn Anh Kiệt\\
+Nguyễn Quang Hiếu \quad Lê Hình Nhựt Thanh\\[4pt]
+31 December 2026}
+
+\begin{document}
+\renewcommand{\refname}{References}\renewcommand{\abstractname}{Abstract}
+\renewcommand{\figurename}{Figure}\renewcommand{\tablename}{Table}
+
+\twocolumn[{%
+\renewcommand\twocolumn[1][]{#1}%
+\maketitle
+\begin{center}
+\resizebox{\textwidth}{!}{\input{tex/fig_process.tex}}
+\captionof{figure}{\textbf{Bốn bước của báo cáo.} Bước 1 và bước 2 làm lần lượt. Bước 3 và bước 4 đi song song: mỗi ý tưởng sửa lỗi ở bước 2 thành một phương pháp (bước 3) và được đo ngay (bước 4); TideNB gộp hai phương pháp đầu. Các số là AUROC trung bình trên 35 generator.}
+\label{fig:process}
+\end{center}
+\vspace{0.6em}
+}]
+
+\begin{abstract}
+This report records how we went from STALL to TideNB, a training-free detector of AI-generated video (Figure~\ref{fig:process}).
+In step 1 we reviewed ten detection methods, chose STALL as the base paper, and rebuilt it on 7 datasets with 35 generators. The mean AUROC is 0.774, and on the three datasets of the STALL paper our numbers are within 0.01 of the published ones. We also ran STALL with ResNet-18 and MobileNetV3 instead of DINOv3. The paper does not publish the settings for these two backbones, so this is a rebuild with our own choices (AUROC 0.688 and 0.724).
+In step 2 we found two errors in STALL. Error 1: in the minor-axis band, fake videos have 2.12 times the energy of real videos, but STALL adds up all axes equally and sees only 1.40. Error 2: along 120 TIDE directions, taken from the difference between two ways a video VAE reconstructs real videos, the ratio reaches 5.15, but STALL does not look at these directions on their own.
+In steps 3 and 4, each fix becomes a method and is measured right away. HardNB measures energy only in the minor-axis band and reaches 0.834. TIDE-L24 measures energy along the TIDE directions and reaches 0.818. TideNB combines the two measurements in both branches, inside STALL's VATEX whitening, and reaches 0.891. It beats HardNB by 0.058 (95\% confidence interval 0.055 to 0.061), wins against HardNB on all 35 generators and against TIDE-L24 on 34. When only 1\% of real videos are flagged, TideNB catches 60.0\% of fake videos, against 11.1\% for STALL. TideNB learns nothing from fake videos, and its mixing weight $\alpha=0.5$ was fixed in advance.
+\end{abstract}
+
+\begin{cvprquote}
+\textbf{Terms used in this report}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=2pt, parsep=0pt]
+\item \textbf{Generator}: a video generation model, such as Sora, Veo or CogVideoX-5B. Each generator is compared with the real videos of the same dataset.
+\item \textbf{AUROC}: the probability that a random fake clip is scored ``more fake'' than a random real clip. 0.5 is a coin toss, 1 is perfect.
+\item \textbf{R@1\%}: the share of fake clips caught when the threshold flags exactly 1\% of real clips.
+\item \textbf{Whitening}: a linear map that gives the embeddings of real videos zero mean and identity covariance. Axis $k$ is the $k$-th principal axis, sorted by decreasing variance of real videos; the first axes are the \textbf{dominant axes}, the last ones the \textbf{minor axes}.
+\item \textbf{Minor-axis band}: axes 901--1020 (spatial branch) and 948--1020 (temporal branch), as used by HardNB.
+\item \textbf{TIDE directions}: 120 directions taken from the difference between two reconstructions of the same real video by the Wan2.1 VAE (Section~\ref{sec:tidedir}). TIDE-L24 and TideNB measure the energy of a video along these directions.
+\end{itemize}
+\end{cvprquote}
+
+\begin{figure*}[t]
+\centering
+\small
+\captionof{table}{\textbf{Mười phương pháp đã xem ở bước 1.} Mỗi cột là AUROC trung bình theo generator trên một bộ của STALL. Dấu $^*$: số do bài STALL báo cáo; chúng tôi không chạy lại các phương pháp này. D3 và STALL là số chúng tôi tự chạy trên cùng các clip; số STALL trong ngoặc là số bài STALL báo cáo. Dấu ``--'': không có số trên các bộ này.}
+\label{tab:survey}
+\resizebox{\textwidth}{!}{%
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l c l l ccc}
+\toprule
+Phương pháp & Cần huấn luyện & Đầu vào & Ý tưởng chính & VideoFeedback & GenVideo & ComGenVID \\
+\midrule
+AIGVDet~\cite{bai2024aigvdet} & có & video & học bất thường không gian--thời gian & -- & -- & -- \\
+DeMamba~\cite{chen2024genvideo} & có & video & học trên bộ GenVideo & -- & -- & -- \\
+BusterX~\cite{wen2025busterx} & có & video & mô hình ngôn ngữ đa phương thức, có giải thích & -- & -- & -- \\
+BusterX++~\cite{wen2025busterxpp} & có & ảnh, video & như BusterX, gộp nhiều loại dữ liệu & -- & -- & -- \\
+\midrule
+AEROBLADE~\cite{ricker2024aeroblade} & không & ảnh (từng khung) & sai số tái tạo của autoencoder & 0.58$^*$ & 0.59$^*$ & 0.69$^*$ \\
+RIGID~\cite{he2024rigid} & không & ảnh (từng khung) & độ bền khi bị nhiễu & 0.63$^*$ & 0.65$^*$ & 0.57$^*$ \\
+ZED~\cite{cozzolino2024zed} & không & ảnh (từng khung) & chi phí mã hóa & 0.54$^*$ & 0.55$^*$ & 0.55$^*$ \\
+Whitened CLIP~\cite{betser2025whitened} & không & ảnh & likelihood sau làm trắng & -- & -- & -- \\
+D3~\cite{zheng2025d3} & không & video & hiệu bậc hai theo thời gian & 0.539 & 0.713 & 0.735 \\
+STALL~\cite{stall2026} & không & video & likelihood sau làm trắng, hai nhánh & \best{0.840} (0.83) & \best{0.801} (0.80) & \best{0.852} (0.85) \\
+\bottomrule
+\end{tabular}}
+\end{figure*}
+
+\section{Step 1: Reviewing papers, choosing the base paper and rebuilding STALL}
+\label{sec:step1}
+
+\subsection{Methods reviewed}
+We started by reading papers on detecting AI-generated images and videos. Table~\ref{tab:survey} summarizes ten methods in two groups.
+The trained methods learn spatial and temporal traces from labelled real and fake videos~\cite{bai2024aigvdet,chen2024genvideo}. Two recent papers add a multimodal language model to detect and explain at the same time~\cite{wen2025busterx,wen2025busterxpp}. This group needs curated labelled data and often gets worse on generators that were not in the training set.
+The training-free group has three image methods, based on reconstruction error~\cite{ricker2024aeroblade}, robustness to noise~\cite{he2024rigid} or coding cost~\cite{cozzolino2024zed}; they can be applied to each frame of a video. Whitened CLIP~\cite{betser2025whitened} uses whitened CLIP embeddings as a stand-in for image likelihood. D3~\cite{zheng2025d3} is a video detector based on second-order temporal differences. STALL~\cite{stall2026} brings the whitened-likelihood idea to video, with a spatial branch and a temporal branch.
+
+\subsection{Choosing the base paper}
+We chose STALL as the base paper. The main reason is that AI video generation keeps improving, and once a watermark is removed we need another way to tell real video from AI video. STALL scores a clip from its frames alone, so it needs no watermark. Among the training-free methods in Table~\ref{tab:survey}, STALL has the highest AUROC on all three datasets (0.840, 0.801 and 0.852 in our rerun), 0.09 to 0.30 above D3. STALL only needs statistics of real videos, and the paper publishes its calibration statistics computed on VATEX~\cite{wang2019vatex}, so we could rerun it exactly as the paper does. In this step we only rebuild STALL; the methods that fix it come later, in steps 3 and 4.
+
+\subsection{How STALL works}
+\label{sec:stall}
+Figure~\ref{fig:stall} redraws STALL. A video is sampled at 8 frames per second, and a 2-second window gives $T=16$ frames. Each frame goes through DINOv3 ViT-L/16~\cite{simeoni2025dinov3}; the CLS token of layer 24 gives $x_t\in\mathbb{R}^{1024}$. We write vectors as rows, as in the code.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{\input{tex/fig_stall.tex}}
+\caption{\textbf{STALL}~\cite{stall2026}. Mỗi khung được mã hóa bằng DINOv3 (tầng 24). Nhánh không gian làm trắng từng khung, tính log-likelihood Gauss trên mọi trục và giữ khung điển hình nhất. Nhánh thời gian chuẩn hóa độ dài hiệu hai khung liên tiếp, làm trắng, tính log-likelihood và giữ bước bất thường nhất. Hai điểm được đổi thành phân vị so với các clip VATEX, lấy trung bình và đổi dấu.}
+\label{fig:stall}
+\end{figure*}
+
+The spatial branch whitens each frame with the mean $\mu_s$ and the matrix $W_{\mathrm{spat}}\in\mathbb{R}^{1024\times1024}$ computed on VATEX, then takes the Gaussian log-likelihood of the most typical frame:
+\begin{gather}
+y_t=(x_t-\mu_s)\,W_{\mathrm{spat}},\qquad s_{\mathrm{s}}=\max_t \ell(y_t),\\
+\ell(y)=-\tfrac12\bigl(d\log 2\pi+\norm{y}^2\bigr).
+\end{gather}
+The temporal branch works on length-normalized differences between consecutive frames, and keeps the most unusual step:
+\begin{gather}
+\delta_t=\frac{x_{t+1}-x_t}{\norm{x_{t+1}-x_t}},\qquad
+z_t=(\delta_t-\mu_\Delta)\,W_{\mathrm{temp}},\\
+s_{\mathrm{t}}=\min_t \ell(z_t),
+\end{gather}
+with $W_{\mathrm{temp}}\in\mathbb{R}^{1024\times1023}$. Each score is turned into a percentile $p_{\mathrm{s}},p_{\mathrm{t}}$ against 33\,976 VATEX clips, and the final score is $-\tfrac12(p_{\mathrm{s}}+p_{\mathrm{t}})$. A higher score means the clip looks more fake.
+
+\subsection{Data and metrics}
+\label{sec:data}
+We use exactly the data of the HardNB paper (Table~\ref{tab:data}): the three STALL datasets, VideoFeedback~\cite{he2024videoscore}, the GenVideo test set~\cite{chen2024genvideo} and ComGenVID~\cite{stall2026}, plus four new datasets: the hard split of AEGIS~\cite{li2025aegis}, GenBuster-Bench++~\cite{wen2025busterxpp}, a subset of GenBuster-200K~\cite{wen2025busterx} and DeepAction~\cite{bohacek2024deepaction}.
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{\textbf{Bảy bộ dữ liệu} (số lượng lấy từ bài HardNB). Mỗi generator được so với video thật của cùng bộ.}
+\label{tab:data}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+ & Bộ & Gen. & Thật & Giả \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{STALL}} & ComGenVID & 2 & 1\,698 & 3\,400 \\
+ & VideoFeedback & 11 & 4\,080 & 27\,110 \\
+ & GenVideo & 10 & 1\,998 & 6\,965 \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{bộ mới}} & AEGIS & 2 & 218 & 218 \\
+ & GenBuster-Bench++ & 1$^\dagger$ & 1\,000 & 1\,000 \\
+ & GenBuster-200K (tập con) & 4 & 1\,000 & 2\,000 \\
+ & DeepAction & 5 & 100 & 900 \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize $^\dagger$ nhiều generator trộn trong một tập giả.}
+\end{tabular}
+\end{table}
+
+\paragraph{Clip sampling.}
+As in STALL, every video is sampled at 8 frames per second with a 2-second window (16 frames). Three generators have clips shorter than 2 seconds (Hotshot-XL, HotShot, MoonValley); they are scored with a 1-second window and compared with the 1-second windows of the same real videos. Videos below 8 frames per second are dropped, as STALL does; this removes the StableDiffusion set of DeepAction. For GenVideo we take 2\,000 real MSR-VTT videos~\cite{xu2016msrvtt} with a fixed seed, of which 1\,998 are usable. For GenBuster-200K and DeepAction we take at most 500 and 200 videos per generator. The main embedding is DINOv3 ViT-L/16, scored with STALL's official VATEX statistics; only TIDE-L24 in Section~\ref{sec:l24} uses its own parameters.
+
+\paragraph{Metrics.}
+AUROC is computed for each generator against the real videos of the same dataset and window (ties handled), then averaged within each dataset. R@1\% sets the threshold at the 99th percentile of the real-video scores. Confidence intervals come from a paired bootstrap at clip level with 500 resamples; generators of one dataset share the resampled real clips.
+
+\subsection{Results of the STALL rebuild}
+\label{sec:repro}
+Table~\ref{tab:repro} compares our rerun with the numbers published by STALL. On the three STALL datasets our numbers are within 0.01 (0.840, 0.801 and 0.852 against 0.83, 0.80 and 0.85; the paper reports two digits). The STALL paper has no numbers on the four new datasets; there STALL is clearly lower, 0.677 on average, and only 0.599 on DeepAction. Over 35 generators the mean AUROC is 0.774 and R@1\% is 11.1\%.
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{\textbf{Dựng lại STALL} (DINOv3, AUROC trung bình theo generator). ``Bài'': số bài STALL công bố; ``CT'': số chúng tôi chạy lại. Bài không có số trên bốn bộ mới.}
+\label{tab:repro}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{l c cc}
+\toprule
+Bộ & Gen. & Bài & CT \\
+\midrule
+VideoFeedback & 11 & 0.83 & 0.840 \\
+GenVideo & 10 & 0.80 & 0.801 \\
+ComGenVID & 2 & 0.85 & 0.852 \\
+AEGIS & 2 & -- & 0.607 \\
+GenBuster++ & 1 & -- & 0.783 \\
+GenBuster-200K & 4 & -- & 0.782 \\
+DeepAction & 5 & -- & 0.599 \\
+\midrule
+3 bộ STALL & 23 & -- & 0.824 \\
+4 bộ mới & 12 & -- & 0.677 \\
+Cả 35 generator & 35 & -- & 0.774 \\
+\midrule
+R@1\%, cả 35 (\%) & 35 & -- & 11.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{STALL with other backbones (a rebuild)}
+\label{sec:backbones}
+The STALL paper has a table that compares backbones (its Table~2), in which ResNet-18 and MobileNetV3 give AUROC close to DINOv3 on GenVideo. To see whether this holds on all seven datasets, we ran STALL with those two backbones in a Kaggle notebook (folder \texttt{kaggle\_backbones/}). This is only a rebuild and differs from what the paper did. The paper only publishes VATEX calibration statistics for DINOv3 and does not state the settings for the other backbones: which weights, where the features are taken, how frames are preprocessed. So we made our own choices. ResNet-18 uses the torchvision ImageNet weights (\texttt{IMAGENET1K\_V1}) without the classification layer, giving a 512-dimensional vector. MobileNetV3 is \texttt{mobilenetv3\_large\_100} from timm with its pretrained weights, without the classification layer, giving a 1280-dimensional vector. Both use the same 224-pixel image transform as DINOv3. The PCA whitening and reference log-likelihood were refitted the STALL way on 33\,977 readable VATEX clips (the paper uses 33\,976), and then scored with the exact STALL formula on the same clips and 35 generators. The DINOv3 column of the notebook matches our numbers on every generator (largest difference $1.1\times10^{-16}$).
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{\textbf{STALL với ba backbone} (AUROC trung bình theo generator). DINOv3 dùng thống kê VATEX chính thức của STALL. ResNet-18 và MobileNetV3 là bản dựng lại: trọng số, đặc trưng và thống kê VATEX do chúng tôi tự chọn và tự khớp, vì bài không công bố. Hai dòng cuối so với Bảng~2 của bài STALL trên 8 generator của GenVideo có cửa sổ 2 giây. Số đậm: cao nhất mỗi dòng.}
+\label{tab:backbones}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l c ccc}
+\toprule
+Bộ & Gen. & DINOv3 & ResNet-18 & MobileNetV3 \\
+\midrule
+VideoFeedback & 11 & \best{0.840} & 0.710 & 0.751 \\
+GenVideo & 10 & 0.801 & 0.752 & \best{0.821} \\
+ComGenVID & 2 & \best{0.852} & 0.706 & 0.769 \\
+AEGIS & 2 & 0.607 & 0.681 & \best{0.714} \\
+GenBuster++ & 1 & \best{0.783} & 0.640 & 0.655 \\
+GenBuster-200K & 4 & \best{0.782} & 0.504 & 0.651 \\
+DeepAction & 5 & 0.599 & \best{0.663} & 0.527 \\
+\midrule
+3 bộ STALL & 23 & \best{0.824} & 0.728 & 0.783 \\
+4 bộ mới & 12 & \best{0.677} & 0.611 & 0.610 \\
+Cả 35 generator & 35 & \best{0.774} & 0.688 & 0.724 \\
+\midrule
+\multicolumn{5}{l}{\emph{GenVideo, 8 generator, cửa sổ 2 giây}} \\
+\quad bài STALL (Bảng 2) & 8 & 0.81 & 0.79 & 0.82 \\
+\quad chúng tôi & 8 & 0.812 & 0.757 & 0.818 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:backbones} gives the results. On the part closest to the paper's table, the 8 GenVideo generators with a 2-second window, we get 0.812 with DINOv3, 0.757 with ResNet-18 and 0.818 with MobileNetV3, against 0.81, 0.79 and 0.82 in the paper. DINOv3 and MobileNetV3 match. ResNet-18 is 0.033 lower; we do not know whether the gap comes from the choices above or from our GenVideo clip set differing from the one the paper used.
+Over 35 generators, ResNet-18 reaches 0.688 and MobileNetV3 0.724, both below DINOv3 (0.774). The ranking changes with the dataset. MobileNetV3 beats DINOv3 on GenVideo (0.821 against 0.801) and AEGIS (0.714 against 0.607); ResNet-18 beats DINOv3 on AEGIS (0.681) and DeepAction (0.663 against 0.599). On VideoFeedback, ComGenVID and the two GenBuster sets both are well below DINOv3; ResNet-18 reaches only 0.504 on GenBuster-200K. On CogVideoX-5B and Veo of DeepAction, the two generators DINOv3 scores below 0.5, ResNet-18 reaches 0.586 and 0.670. Appendix~\ref{app:bbpergen} has the numbers per generator.
+Since DINOv3 is best over 35 generators and is the only backbone with official statistics, all later steps use DINOv3 layer 24 with STALL's VATEX statistics.
+
+% =====================================================================================
+\section{Step 2: Two errors of STALL}
+\label{sec:step2}
+After rebuilding STALL, we looked for where it measures the wrong thing. Both errors below are about where STALL looks inside the embedding.
+
+To talk about them we need one notion: energy. After VATEX whitening, every axis of a real-video embedding has about the same average energy (squared coordinate). If a fake video differs from real videos, its energy on some axes, or along some directions, moves away from that level. We measure this with the \emph{fake/real energy ratio}: above 1 means fake videos have more energy than real ones.
+
+\subsection{Error 1: STALL adds up all axes equally, so the signal is diluted}
+\label{sec:ratio}
+STALL's score is $-\frac12\norm{y}^2$ plus a constant, that is, the total energy over all 1024 axes, each with the same weight. This only works well if fake videos differ from real ones evenly on every axis. To check, we compute the energy ratio on each whitened axis, $r_k=\mathbb{E}_{\text{fake}}[y_k^2]/\mathbb{E}_{\text{real}}[y_k^2]$. In the spatial branch, $y=\bar y=\frac1T\sum_t y_t$ is the mean of the whitened frames; in the temporal branch, $y=z_t$ for every step. Figure~\ref{fig:ratio} plots $\log r_k$ for the 35 generators.
+
+\begin{figure}[!htb]
+\centering
+\resizebox{\columnwidth}{!}{\input{tex/fig_ratio.tex}}
+\caption{\textbf{Tỉ lệ năng lượng giả/thật trên từng trục} ($\log r_k$, làm trơn trên 25 trục liên tiếp). Đường xám: từng generator; đường đen: trung vị của 35 generator. Vùng xám: các trục trội; vùng xanh: dải trục phụ của HardNB. Trên 0 nghĩa là trên trục đó video giả có nhiều năng lượng hơn video thật.}
+\label{fig:ratio}
+\end{figure}
+
+Fake videos do not differ evenly. On the first 150 axes (the dominant axes), fake videos even have less energy than real ones: the geometric mean ratio over 35 generators in the spatial branch is 0.88. Towards the last axes the ratio keeps rising. In the band 901--1020, fake videos have 2.12 times the energy of real videos. But summed over all 1024 axes, the ratio drops to 1.40, because the surplus on the last axes is cancelled by the deficit on the dominant axes. The temporal branch behaves the same way: 1.12 over all axes and 1.45 in the band 948--1020. For 33 of the 35 generators, the ratio in the minor-axis band is larger than over the whole space.
+
+In other words, the signal that separates real from fake is already in the embedding, but STALL mixes it with many axes that carry no signal, so it gets diluted.
+
+\subsection{Error 2: STALL does not look along the directions that carry the signal}
+\label{sec:tidedir}
+The minor-axis band is chosen from real videos only: it is the set of axes on which real videos vary little. It knows nothing about how fake videos are made. The TIDE idea~\cite{tran2026tide} goes the other way: it takes directions from a video VAE itself, that is, it asks in which direction encoding the whole clip at once moves the embedding.
+
+Concretely, we take 120 real clips from Kinetics-400~\cite{kay2017kinetics} and reconstruct each clip with the Wan2.1 VAE~\cite{wan2025wan} in two ways: encoding the whole clip in one pass (joint) and encoding each frame on its own (framewise). The DINOv3 layer-24 embeddings of the two reconstructions are $x^{\mathrm{J}}_i$ and $x^{\mathrm{F}}_i$. The difference $\delta_i=x^{\mathrm{J}}_i-x^{\mathrm{F}}_i$, called the TIDE difference, is what encoding the whole clip changes compared with encoding each frame. We pass these differences through STALL's VATEX whitening and normalize their length, for $i=1,\dots,120$:
+\begin{gather}
+\tilde d_i=\normalize(\delta_i W_{\mathrm{spat}})\in\mathbb{R}^{1024},\\
+\tilde e_i=\normalize(\delta_i W_{\mathrm{temp}})\in\mathbb{R}^{1023}.
+\end{gather}
+If an embedding is shifted by a small amount along $\delta_i$, its whitened coordinates shift along $\delta_i W$; that is why we project as above. The energy along the TIDE directions is $\tilde T=\frac{1}{120}\sum_i(\bar y\cdot\tilde d_i)^2$ in the spatial branch and $\tilde T_t=\frac{1}{120}\sum_i(z_t\cdot\tilde e_i)^2$ for each step in the temporal branch.
+
+\begin{figure}[!htb]
+\centering
+\resizebox{\columnwidth}{!}{\input{tex/fig_tidedir.tex}}
+\caption{\textbf{Tín hiệu theo hướng TIDE.} (a), (b)~Tỉ lệ năng lượng giả/thật đo theo ba cách: trên mọi trục (như STALL), trong dải trục phụ, và theo 120 hướng TIDE. Mỗi đường xám là một generator; đường đen là trung bình nhân của 35 generator. (c), (d)~Trọng số của 120 hướng TIDE trên từng trục đã làm trắng, so với mức chia đều (1 = chia đều, làm trơn trên 25 trục). Vùng xám: 150 trục trội; vùng xanh: dải trục phụ. Số trong hình là phần trăm trọng số của mỗi vùng.}
+\label{fig:tidedir}
+\end{figure}
+
+Along the TIDE directions, fake videos differ from real ones the most (Figure~\ref{fig:tidedir}a,b). In the spatial branch the geometric mean ratio is 5.15, against 2.12 in the minor-axis band and 1.40 over all axes, and it is larger than the band ratio for all 35 generators. In the temporal branch the ratio is 1.89, against 1.45 and 1.12, and larger than the band ratio for 34 of the 35 generators.
+
+Most of these directions are not in the minor-axis band (Figure~\ref{fig:tidedir}c,d). In the spatial branch, the 150 dominant axes hold only 5.8\% of the weight of the directions, the middle axes 151--900 hold 71.7\%, and the band holds 22.2\%. In the temporal branch the band holds 11.1\%. So about 78\% and 89\% of the weight of the TIDE directions lies outside the band. STALL does not look along any direction on its own, so the signal along these directions is also summed together with every other direction.
+
+\subsection{Ideas to fix the two errors}
+\label{sec:fail2idea}
+\paragraph{Fixing error 1: measure only in the minor-axis band.}
+If the signal sits on the last axes, drop the dominant axes and measure energy only in the minor-axis band. The fake/real ratio is then 2.12 instead of 1.40 in the spatial branch, and 1.45 instead of 1.12 in the temporal branch. This is HardNB (Section~\ref{sec:hardnb}).
+
+\paragraph{Fixing error 2: measure along the TIDE directions.}
+If some directions separate real from fake even better than the band, measure energy along those directions instead of along axes. This is TIDE-L24 (Section~\ref{sec:l24}).
+
+\paragraph{Combining the two.}
+The two measurements look at different parts of the embedding, since about 78\% of the weight of the TIDE directions lies outside the band. HardNB has two branches, while TIDE-L24 only has the spatial branch, even though error 2 is present in the temporal branch too (ratio 1.89). So we measure both kinds of energy in both branches, inside STALL's VATEX whitening. This is TideNB (Section~\ref{sec:tidenb}).
+
+% =====================================================================================
+\section{Steps 3 and 4: Three methods and their results}
+\label{sec:step3}
+Each idea from step 2 becomes a method. For each method, the \emph{how it works} part (step 3) explains how it scores a clip, and the \emph{results} part (step 4) reports the numbers on the same data and metrics as in Section~\ref{sec:data}. All three methods are training-free: no parameter is learned from fake videos.
+
+
+% -------------------------------------------------------------------------------------
+\subsection{HardNB}
+\label{sec:hardnb}
+\paragraph{How it works (step 3).}
+HardNB, our own paper (draft in \texttt{reports/paper\_hardnb}), is the fix for error 1. It keeps STALL's encoder, whitening and two branches, and changes the blocks marked with red stars in Figure~\ref{fig:hardnb}. The spatial branch averages the frames before scoring, $\bar y=\frac1T\sum_t y_t$. Each branch looks only at a minor-axis band: $\mathcal{N}=\{901,\dots,1020\}$ (120 axes) and $\mathcal{N}_\Delta=\{948,\dots,1020\}$ (73 axes). Inside the band, the score is the mean energy:
+\begin{equation}
+H=\frac{1}{|\mathcal{N}|}\sum_{k\in\mathcal{N}}\bar y_k^{\,2},\qquad
+H_t=\frac{1}{|\mathcal{N}_\Delta|}\sum_{k\in\mathcal{N}_\Delta} z_{t,k}^{2}.
+\end{equation}
+The temporal branch keeps the step with the largest energy, and the two branches are combined with logs:
+\begin{equation}
+S_{\mathrm{HardNB}}=\tfrac12\log H+\tfrac12\log\max_t H_t .
+\label{eq:hardnb}
+\end{equation}
+
+\paragraph{Results (step 4).}
+HardNB reaches a mean AUROC of 0.834 over 35 generators, 0.060 above STALL (95\% confidence interval 0.056 to 0.064), and beats STALL on 31 generators. On the four new datasets the gain is 0.057 [0.047, 0.068]. Our numbers match the HardNB paper on all seven datasets to the third digit. R@1\% rises from 11.1\% to 26.5\%. The temporal branch of HardNB is still weak on a few recent generators, for example MoonValley: the AUROC of $H_t$ is 0.604, while that of $H$ is 0.980.
+
+\begin{strip}\begin{minipage}{\textwidth}
+\centering
+\resizebox{\textwidth}{!}{\input{tex/fig_hardnb.tex}}
+\captionof{figure}{\textbf{HardNB}, vẽ lại theo hình trong bài HardNB. Sao đỏ đánh dấu các khối HardNB đổi so với STALL: lấy trung bình khung ở nhánh không gian, chỉ giữ dải trục phụ ở mỗi nhánh, chấm bằng năng lượng trung bình trong dải, giữ bước có năng lượng lớn nhất, và gộp hai nhánh bằng log. Các khối khác giữ như STALL.}
+\label{fig:hardnb}
+\end{minipage}\vspace{6pt}
+\end{strip}
+
+\clearpage
+% -------------------------------------------------------------------------------------
+\subsection{TIDE-L24}
+\label{sec:l24}
+\paragraph{How it works (step 3).}
+TIDE-L24 is the fix for error 2. It lives in the group's \texttt{TideCoreDinoL24} branch (commit \texttt{2c3d2a3a}) and implements the TIDE idea~\cite{tran2026tide} with DINOv3 layer 24 only. TIDE-L24 averages the frames, $\bar x=\frac1T\sum_t x_t$ (without VATEX whitening), projects onto 120 TIDE directions whitened with a Ledoit-Wolf estimate fitted on 701 real Kinetics-400 clips, subtracts a fixed offset $o_i$, and takes the log of the mean energy:
+\begin{equation}
+S_{\mathrm{L24}}=\frac{1}{\sigma}\Bigl[\log\Bigl(\frac{1}{120}\sum_{i}(\bar x\cdot s_i-o_i)^2\Bigr)-m\Bigr],
+\end{equation}
+where $s_i$ is column $i$ of the $1024\times120$ projection matrix in the parameter file, and $m=0.514$ and $\sigma=0.377$ come from 176 other real clips. TIDE-L24 does not use the minor-axis band and has no temporal branch (Figure~\ref{fig:l24}). We ran it with the code and parameters of that branch.
+
+\paragraph{Results (step 4).}
+TIDE-L24 reaches 0.818 over 35 generators, 0.045 above STALL [0.037, 0.053], and beats STALL on 24 generators. Its R@1\% is 36.0\%, higher than HardNB (26.5\%). Against HardNB, however, it is 0.015 lower [0.007, 0.022] and wins on only 14 generators. On GenVideo alone it reaches 0.893, against 0.860 for HardNB.
+
+\begin{strip}\begin{minipage}{\textwidth}
+\centering
+\resizebox{\textwidth}{!}{\input{tex/fig_l24.tex}}
+\captionof{figure}{\textbf{TIDE-L24}, vẽ theo code của nhánh \texttt{TideCoreDinoL24}. Chỉ có một nhánh: lấy trung bình embedding DINOv3 tầng 24 của các khung (chưa qua phép làm trắng VATEX), chiếu lên 120 hướng TIDE đã làm trắng bằng Ledoit-Wolf trên 701 clip thật của Kinetics-400, trừ độ lệch $o_i$, lấy năng lượng trung bình, rồi lấy log và chuẩn hóa bằng $m$, $\sigma$. Màu xanh lá: các phần đến từ TIDE.}
+\label{fig:l24}
+\end{minipage}\vspace{6pt}
+\end{strip}
+
+\clearpage
+% -------------------------------------------------------------------------------------
+\subsection{TideNB: combining HardNB and TIDE-L24}
+\label{sec:tidenb}
+\paragraph{How it works (step 3).}
+TideNB combines the two fixes. Table~\ref{tab:components} compares each of its parts with STALL, HardNB and TIDE-L24, and Figure~\ref{fig:tidenbk} draws the whole method. The two banks $\tilde d_i$ and $\tilde e_i$ are the VATEX-whitened TIDE directions of Section~\ref{sec:tidedir}, keeping all 1024 and 1023 axes, as TIDE-L24 keeps the whole space. \begin{strip}\begin{minipage}{\textwidth}
+\centering
+{\small
+\captionof{table}{\textbf{Từng thành phần của STALL, HardNB, TIDE-L24 và TideNB.} TideNB lấy dải và công thức hai nhánh của HardNB, lấy năng lượng theo hướng TIDE trên cả không gian của TIDE-L24, và đặt cả hai vào phép làm trắng VATEX của STALL.}
+\label{tab:components}
+\resizebox{\textwidth}{!}{%
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l l l l l}
+\toprule
+Thành phần & STALL & HardNB & TIDE-L24 & TideNB (báo cáo này) \\
+\midrule
+Làm trắng & VATEX & VATEX & Ledoit-Wolf, 701 clip Kinetics-400 & VATEX \\
+Nhánh không gian chấm bằng & log-likelihood trên mọi trục, từng khung & $H$: năng lượng trong dải 901--1020 của $\bar y$ & năng lượng theo 120 hướng TIDE của $\bar x$ & $\frac12H+\frac12\tilde T$ ($\tilde T$: 120 hướng TIDE, cả 1024 trục) \\
+Nhánh thời gian chấm bằng & log-likelihood trên mọi trục, từng bước & $H_t$: năng lượng trong dải 948--1020 & không có nhánh thời gian & $\frac12H_t+\frac12\tilde T_t$ ($\tilde T_t$: 120 hướng TIDE, cả 1023 trục) \\
+Gộp theo khung / bước & max / min log-likelihood & trung bình khung / max theo bước & trung bình khung & như HardNB \\
+Gộp hai nhánh & trung bình phân vị so với VATEX & $\frac12\log+\frac12\log$ & một nhánh, chuẩn hóa theo clip thật & $\frac12\log+\frac12\log$ \\
+\bottomrule
+\end{tabular}}
+}
+\vspace{8pt}
+\resizebox{\textwidth}{!}{\input{tex/fig_tidenbk.tex}}
+\captionof{figure}{\textbf{TideNB.} (a)~Bank được dựng một lần từ 120 clip thật của Kinetics-400. Mỗi clip được tái tạo bằng VAE của Wan2.1 theo hai cách (mã hóa cả clip, mã hóa từng khung) và đưa qua DINOv3 tầng 24; hiệu TIDE $\delta_i$ được làm trắng bằng $W_{\mathrm{spat}}$ hoặc $W_{\mathrm{temp}}$ của VATEX rồi chuẩn hóa, giữ đủ 1024 hoặc 1023 trục. (b)~Chấm một video. Mỗi nhánh có hai phần: năng lượng $H$ hoặc $H_t$ trong dải trục phụ của HardNB (cam, xanh dương), và năng lượng $\tilde T$ hoặc $\tilde T_t$ theo hướng TIDE trên cả không gian như TIDE-L24 (xanh lá). Hai phần được trộn một nửa một nửa, nhánh thời gian giữ bước lớn nhất, và hai nhánh được gộp bằng log như HardNB. Sao tím đánh dấu phần không có ở HardNB và TIDE-L24: làm trắng hiệu TIDE bằng VATEX, năng lượng theo hướng TIDE cho từng bước ở nhánh thời gian, và phép trộn hai loại năng lượng.}
+\label{fig:tidenbk}
+\end{minipage}\vspace{6pt}
+\end{strip}
+
+In each branch, TideNB mixes HardNB's band energy with the energy along the TIDE directions, half and half:
+\begin{gather}
+Q=\tfrac12 H+\tfrac12 \tilde T,\qquad Q_t=\tfrac12 H_t+\tfrac12 \tilde T_t,\\
+S_{\mathrm{TideNB}}=\tfrac12\log Q+\tfrac12\log\max_t Q_t .
+\label{eq:tidenb}
+\end{gather}
+Algorithm~\ref{alg:tidenb} gives the scoring of one clip.
+
+\begin{algorithm}[!htb]
+\caption{Chấm điểm một clip bằng TideNB}
+\label{alg:tidenb}
+\small
+\begin{algorithmic}[1]
+\Require embedding $x_1,\dots,x_T$ (DINOv3, tầng 24); $\mu_s,W_{\mathrm{spat}},\mu_\Delta,W_{\mathrm{temp}}$ (VATEX); dải $\mathcal{N},\mathcal{N}_\Delta$; bank $\tilde D\in\mathbb{R}^{120\times1024}$, $\tilde E\in\mathbb{R}^{120\times1023}$
+\Ensure điểm $S$ (càng cao càng giống video giả)
+\State $\bar y\gets\frac1T\sum_t (x_t-\mu_s)W_{\mathrm{spat}}$
+\State $H\gets\frac{1}{|\mathcal{N}|}\sum_{k\in\mathcal{N}}\bar y_k^2$;\quad $\tilde T\gets\frac{1}{120}\norm{\bar y\tilde D^{\top}}^2$
+\State $m\gets-\infty$
+\For{$t=1,\dots,T-1$}
+  \State $\Delta\gets x_{t+1}-x_t$; \textbf{if} $\norm{\Delta}\le10^{-6}$ \textbf{then} bỏ qua bước này
+  \State $z\gets(\Delta/\norm{\Delta}-\mu_\Delta)W_{\mathrm{temp}}$
+  \State $m\gets\max\bigl(m,\ \frac12\cdot\frac{1}{|\mathcal{N}_\Delta|}\sum_{k\in\mathcal{N}_\Delta}z_k^2+\frac12\cdot\frac{1}{120}\norm{z\tilde E^{\top}}^2\bigr)$
+\EndFor
+\State $\ell_t\gets\log\max(m,\epsilon)$ nếu có bước hợp lệ, ngược lại $\ell_t\gets0$
+\State \Return $S=\frac12\log(\frac12H+\frac12\tilde T+\epsilon)+\frac12\ell_t$\quad ($\epsilon=10^{-8}$)
+\end{algorithmic}
+\end{algorithm}
+
+The energy of one branch can be written as a family. With $y$ the whitened vector of that branch and $\tilde D$ a bank of $M$ directions with unit-length rows,
+\begin{equation}
+\begin{split}
+E_\alpha(y)&=y\Bigl[(1-\alpha)\frac{P_{\mathcal{N}}}{|\mathcal{N}|}+\alpha\,\frac{\tilde D^{\top}\tilde D}{M}\Bigr]y^{\top}\\
+&=(1-\alpha)\,H+\alpha\,\tilde T ,
+\end{split}
+\label{eq:family}
+\end{equation}
+where $P_{\mathcal{N}}$ is the diagonal matrix that keeps only the band axes. $\alpha=0$ is HardNB, $\alpha=1$ uses only the TIDE directions, and TideNB uses $\alpha=0.5$ in both branches. The value $\alpha=0.5$ is the default that was already fixed in the code of the \texttt{codex/tidenb} branch; we did not tune it on the evaluation data. The two banks are computed once. Each clip costs only 120 extra dot products in the spatial branch and 120 per step in the temporal branch, which is tiny next to running DINOv3.
+
+\paragraph{Results (step 4).}
+TideNB is best on all seven datasets (Table~\ref{tab:main}). Over 35 generators its mean AUROC is 0.891, against 0.834 for HardNB, 0.818 for TIDE-L24 and 0.774 for STALL. On the four new datasets it is 0.801, against 0.734 for HardNB. R@1\% is 60.0\% over 35 generators and 44.9\% on the four new datasets (Table~\ref{tab:r1}).
+
+\begin{table}[!htb]
+\centering
+\caption{\textbf{AUROC trung bình theo generator.} ``Gen.'': số generator. Số đậm: cao nhất mỗi dòng.}
+\label{tab:main}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l c cccc}
+\toprule
+Bộ & Gen. & STALL & HardNB & TIDE-L24 & TideNB \\
+\midrule
+VideoFeedback & 11 & 0.840 & 0.911 & 0.882 & \best{0.956} \\
+GenVideo & 10 & 0.801 & 0.860 & 0.893 & \best{0.927} \\
+ComGenVID & 2 & 0.852 & 0.879 & 0.794 & \best{0.902} \\
+AEGIS & 2 & 0.607 & 0.705 & 0.683 & \best{0.763} \\
+GenBuster++ & 1 & 0.783 & 0.816 & 0.744 & \best{0.863} \\
+GenBuster-200K & 4 & 0.782 & 0.851 & 0.833 & \best{0.929} \\
+DeepAction & 5 & 0.599 & 0.635 & 0.595 & \best{0.702} \\
+\midrule
+3 bộ STALL & 23 & 0.824 & 0.886 & 0.879 & \best{0.939} \\
+4 bộ mới & 12 & 0.677 & 0.734 & 0.702 & \best{0.801} \\
+Cả 35 & 35 & 0.774 & 0.834 & 0.818 & \best{0.891} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[!htb]
+\centering
+\caption{\textbf{R@1\% (\%)}: tỉ lệ clip giả bị bắt khi chỉ 1\% clip thật bị báo nhầm (ngưỡng đặt riêng cho từng bộ), trung bình theo generator.}
+\label{tab:r1}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l cccc}
+\toprule
+Nhóm & STALL & HardNB & TIDE-L24 & TideNB \\
+\midrule
+3 bộ STALL (23 gen.) & 12.2 & 27.4 & 42.9 & \best{67.8} \\
+4 bộ mới (12 gen.) & 9.0 & 24.7 & 22.9 & \best{44.9} \\
+Cả 35 generator & 11.1 & 26.5 & 36.0 & \best{60.0} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[!htb]
+\centering
+\caption{\textbf{Chênh lệch AUROC với khoảng tin cậy 95\%} (bootstrap ghép cặp, 500 lần). Cột cuối: số generator mà phương pháp đầu thắng phương pháp sau.}
+\label{tab:boot}
+\resizebox{\columnwidth}{!}{%
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l cc c}
+\toprule
+So sánh & Cả 35 & 4 bộ mới & Thắng \\
+\midrule
+HardNB $-$ STALL & $+0.060$ {\scriptsize[.056, .064]} & $+0.057$ {\scriptsize[.047, .068]} & 31/35 \\
+TIDE-L24 $-$ STALL & $+0.045$ {\scriptsize[.037, .053]} & $+0.025$ {\scriptsize[.005, .047]} & 24/35 \\
+TIDE-L24 $-$ HardNB & $-0.015$ {\scriptsize[$-$.022, $-$.007]} & $-0.032$ {\scriptsize[$-$.050, $-$.011]} & 14/35 \\
+\midrule
+TideNB $-$ HardNB & $+0.058$ {\scriptsize[.055, .061]} & $+0.067$ {\scriptsize[.060, .075]} & 35/35 \\
+TideNB $-$ TIDE-L24 & $+0.073$ {\scriptsize[.066, .080]} & $+0.100$ {\scriptsize[.078, .118]} & 34/35 \\
+TideNB $-$ STALL & $+0.118$ {\scriptsize[.113, .123]} & $+0.125$ {\scriptsize[.112, .137]} & 35/35 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:boot} gives confidence intervals for the differences. TideNB beats HardNB by 0.058 [0.055, 0.061] and wins on all 35 generators. It beats TIDE-L24 by 0.073 [0.066, 0.080] and wins on 34 generators; TIDE-L24 is only slightly ahead on WildScrape of GenVideo (0.8194 against 0.8185). Against STALL, TideNB wins on all 35 generators. Figure~\ref{fig:pergen} plots the AUROC of every generator.
+
+\begin{figure*}[t]
+\centering
+\input{tex/fig_pergen.tex}
+\caption{\textbf{AUROC của từng generator}, xếp theo STALL. Tiền tố là bộ dữ liệu (DA: DeepAction, GBm: GenBuster-200K, GB++: GenBuster-Bench++, GV: GenVideo, VF: VideoFeedback, CGV: ComGenVID). TideNB (hình thoi tím) cao hơn HardNB ở mọi generator. Hai generator ngoài cùng bên trái, CogVideoX-5B và Veo của DeepAction, vẫn dưới 0.5 với cả bốn phương pháp.}
+\label{fig:pergen}
+\end{figure*}
+
+\begin{figure}[!htb]
+\centering
+\resizebox{\columnwidth}{!}{\input{tex/fig_alpha_ab.tex}}
+\caption{\textbf{Quét $\alpha$} (dùng chung cho hai nhánh trong công thức TideNB). (a)~AUROC trung bình; (b)~R@1\%. $\alpha=0$ là HardNB, $\alpha=0.5$ (vạch tím) là TideNB. Đây chỉ là phép kiểm tra độ nhạy; TideNB không chọn $\alpha$ theo đường này.}
+\label{fig:alpha}
+\end{figure}
+
+To make sure the gain comes from the TIDE directions themselves, we replaced the 120 TIDE directions with 120 random unit directions (5 times). AUROC then drops to 0.820 to 0.822, below HardNB. If $\alpha$ is set to 0, 0.25, 0.5, 0.75 and 1, the AUROC is 0.834, 0.874, 0.891, 0.900 and 0.905 (Figure~\ref{fig:alpha}). We still keep $\alpha=0.5$, because picking $\alpha$ from this curve would mean choosing it with the labels of the very datasets we report on.
+
+\begin{figure*}[t]
+\centering
+\input{tex/fig_demo_scores.tex}
+\caption{\textbf{Sáu clip mẫu có trên máy} (bốn khung trong cửa sổ đầu: 2 giây, khung cách nhau 0.5 giây; MoonValley dùng cửa sổ 1 giây). Dưới mỗi clip là phân vị điểm của từng phương pháp so với clip thật cùng bộ (1.00 nghĩa là điểm cao hơn mọi clip thật).}
+\label{fig:demo}
+\end{figure*}
+
+Figure~\ref{fig:demo} shows six sample clips that we have on our machine (two real MSR-VTT clips and four fake clips from GenVideo and VideoFeedback). The sample is small and easy: all 9 fake clips on the machine score above at least 73\% of real clips under STALL, so the figure is only an illustration. The three fake clips that STALL scores lowest are the goldfish of Gen2 (percentile 0.73), the MoonValley clip (0.76) and the two mammoths of Sora (0.90); TideNB moves all three to 1.00. The two real clips have TideNB percentiles of 0.13 and 0.09, so they are still scored as more real than most other real clips.
+
+
+{
+\small
+\setlength{\bibsep}{0pt plus 1pt}
+\bibliographystyle{ieeenat_fullname}
+\bibliography{refs}
+}
+
+\clearpage
+\appendix
+\onecolumn
+\section{AUROC of every generator}
+\label{app:pergen}
+\begin{center}
+\small
+\captionof{table}{\textbf{AUROC của 35 generator.} Số đậm: cao nhất mỗi dòng. Ba generator có cửa sổ 1 giây được ghi chú trong tên.}
+\label{tab:pergen}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{ll cccc}
+\toprule
+Bộ & Generator & STALL & HardNB & TIDE-L24 & TideNB \\
+\midrule
+\inputrows{tex/tab_pergen.tex}
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+\section{STALL with three backbones, per generator}
+\label{app:bbpergen}
+\begin{center}
+\small
+\captionof{table}{\textbf{AUROC của STALL với DINOv3 (thống kê chính thức), ResNet-18 và MobileNetV3 (bản dựng lại, Mục~\ref{sec:backbones}).} Số đậm: cao nhất mỗi dòng.}
+\label{tab:bbpergen}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{ll ccc}
+\toprule
+Bộ & Generator & DINOv3 & ResNet-18 & MobileNetV3 \\
+\midrule
+\inputrows{tex/tab_backbones.tex}
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}

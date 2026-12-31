@@ -1,0 +1,5 @@
+x group stat real found missed
+0 STALL step 3.851 2.657 3.912
+1 heldout step 2.599 2.280 3.051
+2 STALL drift 7.384 5.019 6.780
+3 heldout drift 5.133 4.520 5.734

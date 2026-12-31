@@ -1,6 +1,6 @@
-% TideNB-K in one figure. (a) The TIDE bank, built once from 120 real Kinetics-400 clips.
-% (b) Scoring one video. Orange/blue bars: HardNB minor bands; green: TIDE bank over the whole whitened space;
-% purple stars: changes with respect to TideNB.
+% TideNB in one figure. (a) The TIDE bank, built once from 120 real Kinetics-400 clips.
+% (b) Scoring one video. Orange/blue bars: HardNB minor bands; green: TIDE directions over the whole whitened space
+% (as in TIDE-L24); purple stars: parts that are in neither HardNB nor TIDE-L24.
 \begin{tikzpicture}[x=1cm,y=1cm,
   box/.style={rounded corners=3pt, line width=0.8pt, align=center, font=\sffamily\scriptsize, text=labelgray, inner sep=3pt},
   sumbox/.style={rounded corners=3pt, line width=0.8pt, draw=labelgray, fill=white, font=\sffamily\scriptsize, text=labelgray, inner sep=3pt, minimum height=0.55cm}]
@@ -67,7 +67,6 @@
 % lower path: TIDE bank over the whole whitened space
 \spectrum{8.35}{9.55}{3.72}{0.65}{18}{18}{spatlight}{tidegreen!65}
 \node[sublbl, font=\sffamily\bfseries\scriptsize] at (8.95,3.45) {cả 1024 trục};
-\node[ours] at (9.85,3.47) {};
 \draw[sarr] (9.6,4.05) -- (9.85,4.05);
 \bankicon{9.9}{3.65}{tidegreen}
 \node[sublbl, font=\sffamily\scriptsize] at (10.35,4.68) {bank $\tilde d_i$};
@@ -78,6 +77,7 @@
 \draw[sarr] (11.66,4.05) to[out=0,in=-150] (ss.south west);
 \draw[sarr] (ss.east) -- (13.75,4.85);
 \node[lbl, font=\sffamily\scriptsize, anchor=west] at (13.8,4.85) {$s_{\mathrm{s}}=\log(\cdot)$};
+\node[ours] at ([xshift=-1pt,yshift=-1pt]ss.north east) {};
 % ---------------- temporal branch
 \diffs{5.95}{1.45}{templight}
 \node[lbl] at (5.95,2.3) {Hiệu hai\\khung};
@@ -107,6 +107,7 @@
 \draw[sarr] (10.78,2.2) to[out=0,in=150] (ts.north west);
 \draw[sarr] (11.7,0.72) to[out=0,in=-150] (ts.south west);
 \draw[sarr] (ts.east) -- (13.5,1.45);
+\node[ours] at ([xshift=-1pt,yshift=-1pt]ts.north east) {};
 \tri{13.55}{1.45}{0.72}{tempdark}{max}
 \node[lbl] at (13.9,0.55) {Max theo\\bước};
 \draw[sarr] (14.3,1.45) -- (14.45,1.45);
@@ -129,9 +130,9 @@
 \node[font=\sffamily\bfseries\tiny, text=fakered] at (19.87,2.5) {GIẢ};
 \fill[spatdark] (16.2,1.12) rectangle ++(0.2,0.2);
 \fill[tempdark] (16.42,1.12) rectangle ++(0.2,0.2);
-\node[sublbl, font=\sffamily\scriptsize, anchor=west] at (16.7,1.22) {dải trục phụ (như HardNB)};
+\node[sublbl, font=\sffamily\scriptsize, anchor=west] at (16.7,1.22) {dải trục phụ (từ HardNB)};
 \fill[tidegreen] (16.31,0.7) rectangle ++(0.2,0.2);
-\node[sublbl, font=\sffamily\scriptsize, anchor=west] at (16.7,0.8) {bank TIDE trên cả không gian};
+\node[sublbl, font=\sffamily\scriptsize, anchor=west] at (16.7,0.8) {hướng TIDE (từ TIDE-L24)};
 \node[ours] at (16.41,0.38) {};
-\node[sublbl, font=\sffamily\scriptsize, anchor=west] at (16.7,0.38) {đổi so với TideNB};
+\node[sublbl, font=\sffamily\scriptsize, anchor=west] at (16.7,0.38) {mới ở TideNB};
 \end{tikzpicture}

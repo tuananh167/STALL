@@ -1,6 +1,6 @@
 % Per-axis ratio r_k (log), smoothed over 25 axes; data from scripts/s03_failures.py.
 \begin{tikzpicture}[font=\sffamily\scriptsize]
-\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.45cm},
+\begin{groupplot}[group style={group size=1 by 2, vertical sep=1.9cm},
   scale only axis, width=7.0cm, height=3.3cm,
   ymin=-1.35, ymax=2.75,
   ylabel={$\log r_k$}, axis line style={labelgray}, tick style={labelgray},
@@ -15,10 +15,6 @@
 \pgfplotsinvokeforeach{0,...,34}{\addplot[gray!45, line width=0.3pt, forget plot] table[x=k, y=g#1] {../figdata/ratio_spatial.dat};}
 \addplot[black, line width=1.4pt] table[x=k, y=med] {../figdata/ratio_spatial.dat};
 \addlegendentry{trung vị 35 generator}
-\addplot[fakered, line width=1pt] table[x=k, y=g5] {../figdata/ratio_spatial.dat};
-\addlegendentry{DeepAction CogVideoX-5B}
-\addplot[fakered, line width=1pt, dashed] table[x=k, y=g7] {../figdata/ratio_spatial.dat};
-\addlegendentry{DeepAction Veo}
 \draw[labelgray, dashed, line width=0.5pt] (axis cs:0,0) -- (axis cs:1023,0);
 \node[font=\sffamily\bfseries\tiny, text=labelgray] at (axis cs:75,2.5) {trội};
 \node[font=\sffamily\bfseries\tiny, text=labelgray] at (axis cs:525,2.5) {trung gian};
@@ -30,8 +26,6 @@
 \fill[tidelight!45] (axis cs:948,-1.35) rectangle (axis cs:1020,2.75);
 \pgfplotsinvokeforeach{0,...,34}{\addplot[gray!45, line width=0.3pt, forget plot] table[x=k, y=g#1] {../figdata/ratio_temporal.dat};}
 \addplot[black, line width=1.4pt, forget plot] table[x=k, y=med] {../figdata/ratio_temporal.dat};
-\addplot[fakered, line width=1pt, forget plot] table[x=k, y=g5] {../figdata/ratio_temporal.dat};
-\addplot[fakered, line width=1pt, dashed, forget plot] table[x=k, y=g7] {../figdata/ratio_temporal.dat};
 \draw[labelgray, dashed, line width=0.5pt] (axis cs:0,0) -- (axis cs:1022,0);
 \node[font=\sffamily\bfseries\tiny, text=labelgray] at (axis cs:75,2.5) {trội};
 \node[font=\sffamily\bfseries\tiny, text=labelgray] at (axis cs:540,2.5) {trung gian};

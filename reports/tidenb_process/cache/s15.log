@@ -1,0 +1,318 @@
+
+====================================================================================================
+1. macro AUROC / R@1% per benchmark and group
+====================================================================================================
+method                        VF      GV     CGV   AEGIS    GBPP  GBMINI      DA STALL_bench     heldout       all35   R@1%: STALL_bench     heldout       all35
+STALL                      0.840   0.801   0.852   0.607   0.783   0.782   0.599      0.8242      0.6766      0.7736               12.2         9.0        11.1
+HardNB                     0.911   0.860   0.879   0.705   0.816   0.851   0.635      0.8857      0.7338      0.8336               27.4        24.7        26.5
+TIDE-L24                   0.882   0.893   0.794   0.683   0.744   0.833   0.595      0.8790      0.7016      0.8182               42.9        22.9        36.0
+TideNB-K                   0.956   0.927   0.902   0.763   0.863   0.929   0.702      0.9385      0.8011      0.8914               67.8        44.9        60.0
+Idea2                      0.940   0.901   0.885   0.732   0.837   0.894   0.677      0.9179      0.7719      0.8678               55.4        37.8        49.4
+HardNB+TIDEfull_temp       0.944   0.907   0.899   0.745   0.851   0.910   0.674      0.9239      0.7792      0.8743               50.5        35.8        45.4
+Idea1                      0.948   0.913   0.899   0.753   0.854   0.911   0.689      0.9282      0.7877      0.8800               62.2        42.0        55.3
+TideNB-K_spatctrl          0.942   0.917   0.889   0.767   0.841   0.916   0.690      0.9266      0.7909      0.8801               59.2        40.1        52.7
+rand0_TideNB-K             0.892   0.854   0.873   0.697   0.803   0.830   0.620      0.8738      0.7182      0.8205               22.6        16.9        20.6
+rand1_TideNB-K             0.894   0.855   0.875   0.698   0.802   0.835   0.624      0.8752      0.7214      0.8224               22.4        18.9        21.2
+rand2_TideNB-K             0.894   0.857   0.874   0.695   0.803   0.829   0.620      0.8762      0.7171      0.8216               24.3        18.4        22.3
+rand3_TideNB-K             0.896   0.858   0.876   0.689   0.802   0.831   0.612      0.8778      0.7136      0.8215               22.7        16.7        20.7
+rand4_TideNB-K             0.893   0.853   0.875   0.695   0.799   0.831   0.617      0.8743      0.7162      0.8201               21.3        17.0        19.8
+Kalpha0.0                  0.911   0.860   0.879   0.705   0.816   0.851   0.635      0.8857      0.7338      0.8336               27.4        24.7        26.5
+Kalpha0.25                 0.945   0.907   0.894   0.738   0.848   0.906   0.680      0.9239      0.7792      0.8743               56.5        41.0        51.2
+Kalpha0.75                 0.961   0.937   0.906   0.777   0.869   0.940   0.715      0.9457      0.8134      0.9004               72.4        46.5        63.5
+Kalpha1.0                  0.962   0.944   0.905   0.785   0.870   0.946   0.727      0.9488      0.8214      0.9051               74.8        48.2        65.7
+HardNB_spat                0.878   0.857   0.870   0.669   0.764   0.817   0.537      0.8681      0.6712      0.8006               23.9        11.6        19.7
+K_spat                     0.925   0.910   0.881   0.711   0.811   0.887   0.617      0.9147      0.7389      0.8544               53.2        30.6        45.5
+TIDEfull_spat_only         0.935   0.925   0.875   0.729   0.824   0.906   0.657      0.9253      0.7663      0.8708               62.4        37.7        53.9
+TIDE_spat_only             0.929   0.911   0.887   0.735   0.825   0.897   0.635      0.9175      0.7547      0.8617               57.2        36.8        50.2
+HardNB_temp                0.875   0.752   0.787   0.669   0.811   0.818   0.696      0.8141      0.7415      0.7892               11.5        19.7        14.3
+K_temp                     0.940   0.854   0.836   0.749   0.855   0.908   0.742      0.8935      0.8081      0.8642               47.1        34.4        42.7
+TIDEfull_temp_only         0.949   0.896   0.849   0.787   0.854   0.929   0.754      0.9176      0.8261      0.8862               63.7        33.9        53.5
+TIDE_temp_only             0.935   0.856   0.840   0.739   0.843   0.897   0.741      0.8924      0.8013      0.8612               47.7        34.5        43.2
+random banks, TideNB formula, all35: 0.820 .. 0.822
+   STALL_bench: 0.874 .. 0.878
+   heldout: 0.714 .. 0.721
+   AEGIS: 0.689 .. 0.698
+
+====================================================================================================
+2. per-generator wins (35 generators)
+====================================================================================================
+HardNB                 vs STALL                 : wins 31/35  mean +0.0600  min -0.0290 (DA/Veo)  max +0.2217 (GV/MoonValley)
+TIDE-L24               vs STALL                 : wins 24/35  mean +0.0446  min -0.0877 (CGV/Sora)  max +0.2642 (GV/MoonValley)
+TIDE-L24               vs HardNB                : wins 14/35  mean -0.0154  min -0.1076 (CGV/Sora)  max +0.0690 (GV/ModelScope)
+TideNB-K               vs HardNB                : wins 35/35  mean +0.0578  min +0.0092 (VF/VideoCrafter2)  max +0.1123 (GBMINI/ltxvideo)
+TideNB-K               vs TIDE-L24              : wins 34/35  mean +0.0732  min -0.0008 (GV/WildScrape)  max +0.1776 (DA/RunwayML)
+TideNB-K               vs STALL                 : wins 35/35  mean +0.1178  min +0.0219 (VF/SoRA-Clip)  max +0.2710 (GV/MoonValley)
+Idea2                  vs HardNB                : wins 35/35  mean +0.0342  min +0.0045 (CGV/Sora)  max +0.0790 (GBMINI/ltxvideo)
+HardNB+TIDEfull_temp   vs HardNB                : wins 35/35  mean +0.0407  min +0.0065 (VF/VideoCrafter2)  max +0.0806 (GBMINI/hunyuanvideo)
+TideNB-K               vs Idea2                 : wins 35/35  mean +0.0236  min +0.0012 (GBMINI/easyanimate)  max +0.0564 (GBMINI/hunyuanvideo)
+TideNB-K               vs HardNB+TIDEfull_temp  : wins 35/35  mean +0.0171  min +0.0022 (CGV/Sora)  max +0.0476 (DA/Veo)
+HardNB+TIDEfull_temp   vs Idea2                 : wins 24/35  mean +0.0065  min -0.0404 (DA/Veo)  max +0.0340 (GBMINI/hunyuanvideo)
+TideNB-K               vs Idea1                 : wins 34/35  mean +0.0114  min -0.0001 (GBMINI/easyanimate)  max +0.0291 (GBMINI/ltxvideo)
+TideNB-K               vs TideNB-K_spatctrl     : wins 32/35  mean +0.0113  min -0.0240 (AEGIS/kling)  max +0.0344 (DA/VideoPoet)
+HardNB below STALL at: [('DA', 'CogVideoX5B', 0.422, 0.408), ('DA', 'Veo', 0.459, 0.43), ('GV', 'Sora', 0.797, 0.777), ('VF', 'SoRA-Clip', 0.831, 0.825)]
+TIDE-L24 above HardNB at: [('DA', 'Veo', 0.43, 0.471), ('GBMINI', 'ltxvideo', 0.828, 0.866), ('GV', 'HotShot', 0.819, 0.834), ('GV', 'MoonValley', 0.947, 0.99), ('GV', 'Crafter', 0.888, 0.929), ('GV', 'Gen2', 0.96, 0.975), ('GV', 'ModelScope', 0.815, 0.884), ('GV', 'MorphStudio', 0.89, 0.918), ('GV', 'Show_1', 0.837, 0.867), ('GV', 'Sora', 0.777, 0.836), ('GV', 'WildScrape', 0.776, 0.819), ('VF', 'LVDM', 0.963, 0.974), ('VF', 'Pika', 0.908, 0.911), ('VF', 'ZeroScope-576w', 0.875, 0.894)]
+TIDE-L24 below STALL at: [('CGV', 'Sora', 0.84, 0.753), ('CGV', 'VEO3', 0.865, 0.835), ('DA', 'CogVideoX5B', 0.422, 0.381), ('DA', 'VideoPoet', 0.66, 0.614), ('GBMINI', 'cogvideox', 0.811, 0.78), ('GBMINI', 'hunyuanvideo', 0.716, 0.71), ('GBPP', 'GenBusterPP_Mix', 0.783, 0.744), ('VF', 'LaVie-base', 0.823, 0.806), ('VF', 'ModelScope', 0.822, 0.788), ('VF', 'SoRA-Clip', 0.831, 0.797), ('VF', 'Text2Video-Zero', 0.836, 0.782)]
+TideNB below TIDE-L24 at: [('GV', 'WildScrape', 0.8194, 0.8185)]
+TideNB below HardNB+TIDE temporal at: []
+AUROC < 0.5 with STALL                 : [('DA', 'CogVideoX5B', 0.422), ('DA', 'Veo', 0.459)]
+AUROC < 0.5 with HardNB                : [('DA', 'CogVideoX5B', 0.408), ('DA', 'Veo', 0.43)]
+AUROC < 0.5 with TIDE-L24              : [('DA', 'CogVideoX5B', 0.381), ('DA', 'Veo', 0.471)]
+AUROC < 0.5 with TideNB-K              : [('DA', 'CogVideoX5B', 0.455), ('DA', 'Veo', 0.492)]
+AUROC < 0.5 with Idea2                 : [('DA', 'CogVideoX5B', 0.444), ('DA', 'Veo', 0.485)]
+AUROC < 0.5 with HardNB+TIDEfull_temp  : [('DA', 'CogVideoX5B', 0.423), ('DA', 'Veo', 0.445)]
+gap H - H_t vs gain HardNB+TIDEfull_temp - HardNB: Spearman -0.115; 8 weakest temporal branches gain 0.0367, other 27 0.0419
+gap H - H_t vs gain TideNB-K - HardNB: Spearman -0.256; 8 weakest temporal branches gain 0.0531, other 27 0.0592
+gap H - H_t vs gain K_temp - HardNB_temp: Spearman +0.421; 8 weakest temporal branches gain 0.0923, other 27 0.0699
+  8 weakest temporal branches: [('GV', 'MoonValley', np.float64(0.377)), ('GV', 'Sora', np.float64(0.169)), ('GV', 'WildScrape', np.float64(0.142)), ('GV', 'Gen2', np.float64(0.139)), ('GBMINI', 'easyanimate', np.float64(0.113)), ('CGV', 'VEO3', np.float64(0.109)), ('AEGIS', 'kling', np.float64(0.106)), ('GV', 'ModelScope', np.float64(0.069))]
+  AEGIS kling        H 0.740  H_t 0.634  (H_t+T~_t)/2 0.769  T~_t 0.821 | HardNB 0.743  +TIDE temporal 0.807  TideNB 0.830
+  GV MoonValley   H 0.980  H_t 0.604  (H_t+T~_t)/2 0.696  T~_t 0.783 | HardNB 0.947  +TIDE temporal 0.970  TideNB 0.997
+  GV Sora         H 0.808  H_t 0.639  (H_t+T~_t)/2 0.762  T~_t 0.824 | HardNB 0.777  +TIDE temporal 0.829  TideNB 0.846
+  GV WildScrape   H 0.795  H_t 0.652  (H_t+T~_t)/2 0.723  T~_t 0.769 | HardNB 0.776  +TIDE temporal 0.805  TideNB 0.819
+  VideoFeedback   TIDE-L24 - HardNB = -0.029
+  GenVideo        TIDE-L24 - HardNB = +0.034
+  ComGenVID       TIDE-L24 - HardNB = -0.085
+  AEGIS           TIDE-L24 - HardNB = -0.023
+  GenBuster++     TIDE-L24 - HardNB = -0.072
+  GenBuster-200K  TIDE-L24 - HardNB = -0.018
+  DeepAction      TIDE-L24 - HardNB = -0.040
+Pika R@1%: {'STALL': 10.0, 'HardNB': 32.0, 'TIDE-L24': 46.3, 'TideNB-K': 80.0}
+
+====================================================================================================
+3. STALL by branch and the hardest generators for STALL
+====================================================================================================
+check: STALL rebuilt from the feature cache = s02 STALL, max |diff| 0.00e+00
+  STALL_bench  STALL 0.824  spatial only 0.801  temporal only 0.804
+  heldout      STALL 0.677  spatial only 0.602  temporal only 0.702
+  all35        STALL 0.774  spatial only 0.733  temporal only 0.769
+generator                          STALL _STALL_spat _STALL_temp      HardNB    TIDE-L24    TideNB-K HardNB_spat TIDEfull_sp HardNB_temp TIDEfull_te
+DA CogVideoX5B                     0.422       0.324       0.500       0.408       0.381       0.455       0.315       0.402       0.551       0.590
+DA Veo                             0.459       0.392       0.519       0.430       0.471       0.492       0.364       0.528       0.535       0.569
+AEGIS kling                        0.606       0.658       0.572       0.743       0.740       0.830       0.740       0.824       0.634       0.821
+AEGIS sora                         0.607       0.598       0.602       0.667       0.626       0.695       0.597       0.635       0.703       0.754
+DA VideoPoet                       0.660       0.541       0.687       0.684       0.614       0.743       0.548       0.626       0.745       0.805
+DA RunwayML                        0.705       0.553       0.761       0.802       0.721       0.898       0.708       0.870       0.811       0.899
+GBMINI hunyuanvideo                0.716       0.657       0.726       0.759       0.710       0.862       0.734       0.828       0.733       0.899
+GV MoonValley (1 s)                0.726       0.895       0.637       0.947       0.990       0.997       0.980       0.998       0.604       0.783
+GV WildScrape                      0.728       0.752       0.675       0.776       0.819       0.819       0.795       0.837       0.652       0.769
+DA BDAnimateDiffLightning          0.747       0.614       0.786       0.852       0.790       0.923       0.749       0.861       0.837       0.908
+GBMINI ltxvideo                    0.764       0.638       0.823       0.828       0.866       0.941       0.777       0.929       0.840       0.962
+GV ModelScope                      0.778       0.754       0.751       0.815       0.884       0.917       0.812       0.923       0.743       0.924
+GV MoonValley (1 s)                0.726       0.895       0.637       0.947       0.990       0.997       0.980       0.998       0.604       0.783
+mean 35                            0.774       0.733       0.769       0.834       0.818       0.891       0.801       0.871       0.789       0.886
+
+====================================================================================================
+4. fake/real energy ratios: all axes, HardNB band, TIDE directions (whole space)
+====================================================================================================
+check vs s03 (rH, rHt): max relative diff 2.65e-09
+  spatial, all 1024 axes             geo-mean over 35 gens  1.404   min 0.828  max 1.855
+  spatial, first 150 axes            geo-mean over 35 gens  0.879   min 0.657  max 1.233
+  spatial, HardNB band (H)           geo-mean over 35 gens  2.117   min 0.823  max 4.191
+  spatial, TIDE directions (T~)      geo-mean over 35 gens  5.149   min 0.883  max 16.323
+  temporal, all 1023 axes            geo-mean over 35 gens  1.115   min 1.000  max 1.177
+  temporal, HardNB band (H_t)        geo-mean over 35 gens  1.450   min 1.097  max 1.813
+  temporal, TIDE directions (T~_t)   geo-mean over 35 gens  1.894   min 1.098  max 2.744
+  T~ > H at 35/35 generators; T~_t > H_t at 34/35; H > all-axes at 33/35
+  CogVideoX5B  all 0.83  band H 0.82  TIDE 0.88 | temporal all 1.00  band 1.15  TIDE 1.10
+  Veo          all 0.90  band H 0.83  TIDE 1.11 | temporal all 1.01  band 1.10  TIDE 1.16
+  slope files: CogVideoX-5B is column g5, Veo is g7; 'med' is the geometric mean over the 35 generators
+
+====================================================================================================
+5. where the TIDE directions put their weight (VATEX whitening)
+====================================================================================================
+  spatial  bank (120, 1024): band holds 22.2% of the weight on 11.7% of the axes; axes before the band 77.5%, after it 0.3%; first 150 axes 5.8%, axes 151..901 71.7%
+           trace 1.000, top eigenvalue 0.071, 35 eigen-directions hold half the trace, mean |cos| 0.059
+  temporal bank (120, 1023): band holds 11.1% of the weight on 7.1% of the axes; axes before the band 88.8%, after it 0.0%; first 150 axes 13.2%, axes 151..948 75.7%
+           trace 1.000, top eigenvalue 0.068, 36 eigen-directions hold half the trace, mean |cos| 0.055
+
+====================================================================================================
+6. motion of real / caught / missed generated clips (missed = STALL score below the real median)
+====================================================================================================
+  reference STALL
+     step  STALL    real 3.851  caught 2.657  missed 3.912
+     step  heldout  real 2.599  caught 2.280  missed 3.051
+     drift STALL    real 7.384  caught 5.019  missed 6.780
+     drift heldout  real 5.133  caught 4.520  missed 5.734
+     smooth STALL    real 1.615  caught 1.609  missed 1.628
+     smooth heldout  real 1.556  caught 1.563  missed 1.576
+     coher  STALL    real -0.276  caught -0.265  missed -0.309
+     coher  heldout  real -0.193  caught -0.210  missed -0.224
+     static STALL    real 0.000  caught 0.000  missed 0.000
+     static heldout  real 0.000  caught 0.000  missed 0.000
+     motion-only AUROC (low step = generated): mean 0.599; corr with STALL AUROC over generators +0.243
+  reference TideNB-K
+     step  STALL    real 3.851  caught 2.647  missed 4.271
+     step  heldout  real 2.599  caught 2.289  missed 3.066
+     drift STALL    real 7.384  caught 5.050  missed 6.922
+     drift heldout  real 5.133  caught 4.570  missed 5.997
+     smooth STALL    real 1.615  caught 1.612  missed 1.626
+     smooth heldout  real 1.556  caught 1.565  missed 1.579
+     coher  STALL    real -0.276  caught -0.267  missed -0.310
+     coher  heldout  real -0.193  caught -0.210  missed -0.229
+     static STALL    real 0.000  caught 0.000  missed 0.000
+     static heldout  real 0.000  caught 0.000  missed 0.000
+     motion-only AUROC (low step = generated): mean 0.599; corr with TideNB-K AUROC over generators +0.276
+  clip-runs with at least one frozen step: 698 of 57765; largest frozen fraction 1.00
+
+====================================================================================================
+7. Spearman(score, mean step) inside the real sources
+====================================================================================================
+check vs motion_corr.csv: max |diff| 0.00e+00
+  STALL     mean -0.282  range -0.387 .. -0.169  (9 sources)
+  HardNB    mean -0.322  range -0.423 .. -0.225  (9 sources)
+  TIDE-L24  mean -0.320  range -0.381 .. -0.213  (9 sources)
+  TideNB-K  mean -0.322  range -0.419 .. -0.237  (9 sources)
+
+====================================================================================================
+8. real-vs-real shift: mean |AUROC - 0.5| over the pairs of 2 s real sources
+====================================================================================================
+  STALL                  0.1215 over 36 pairs   (s02: 0.1215)
+  HardNB                 0.0973 over 36 pairs   (s02: 0.0973)
+  TIDE-L24               0.1001 over 36 pairs
+  TideNB-K               0.0985 over 36 pairs   (s02: 0.0985)
+  Idea2                  0.0941 over 36 pairs   (s02: 0.0941)
+  HardNB+TIDEfull_temp   0.1024 over 36 pairs
+  Idea1                  0.0945 over 36 pairs   (s02: 0.0945)
+  largest for STALL: [(0.341, 'AEGIS/dvf', 'DA/Pexels'), (0.341, 'AEGIS/dvf', 'CGV/MSVD'), (0.297, 'AEGIS/dvf', 'GV/MSR-VTT')]
+  largest for TideNB-K: [(0.287, 'AEGIS/dvf', 'CGV/MSVD'), (0.266, 'AEGIS/dvf', 'VF/DiDeMo'), (0.246, 'AEGIS/dvf', 'VF/Panda70M')]
+
+====================================================================================================
+9. DeepAction, same-prompt pairs
+====================================================================================================
+  BDAnimateDiffLightning   moves more 0.355  step ratio 0.77 | STALL: all 0.780 less 0.822 more 0.704 rho +0.45  HardNB: all 0.890 less 0.922 more 0.831 rho +0.41  TIDE-L24: all 0.830 less 0.876 more 0.746 rho +0.16  TideNB-K: all 0.950 less 0.961 more 0.930 rho +0.42
+  CogVideoX5B              moves more 0.755  step ratio 1.32 | STALL: all 0.450 less 0.612 more 0.397 rho +0.26  HardNB: all 0.425 less 0.571 more 0.377 rho +0.24  TIDE-L24: all 0.395 less 0.367 more 0.404 rho +0.28  TideNB-K: all 0.495 less 0.612 more 0.457 rho +0.24
+  RunwayML                 moves more 0.585  step ratio 1.17 | STALL: all 0.735 less 0.855 more 0.650 rho +0.27  HardNB: all 0.800 less 0.928 more 0.709 rho +0.18  TIDE-L24: all 0.685 less 0.795 more 0.607 rho +0.06  TideNB-K: all 0.900 less 0.952 more 0.863 rho +0.07
+  Veo                      moves more 0.450  step ratio 0.91 | STALL: all 0.410 less 0.509 more 0.289 rho +0.35  HardNB: all 0.440 less 0.582 more 0.267 rho +0.28  TIDE-L24: all 0.460 less 0.455 more 0.467 rho +0.22  TideNB-K: all 0.510 less 0.600 more 0.400 rho +0.28
+  VideoPoet                moves more 0.555  step ratio 1.06 | STALL: all 0.720 less 0.888 more 0.586 rho +0.39  HardNB: all 0.720 less 0.865 more 0.604 rho +0.35  TIDE-L24: all 0.650 less 0.775 more 0.550 rho +0.13  TideNB-K: all 0.780 less 0.899 more 0.685 rho +0.20
+  CogVideoX5B  missed  CogVideoX5B/40/e.mp4   STALL 0.00 HardNB 0.00 TIDE-L24 0.03 TideNB-K 0.00  | real STALL 0.17 HardNB 0.18 TIDE-L24 0.16 TideNB-K 0.21
+  CogVideoX5B  missed  CogVideoX5B/86/b.mp4   STALL 0.03 HardNB 0.00 TIDE-L24 0.08 TideNB-K 0.05  | real STALL 0.12 HardNB 0.09 TIDE-L24 0.20 TideNB-K 0.13
+  CogVideoX5B  missed  CogVideoX5B/44/c.mp4   STALL 0.00 HardNB 0.00 TIDE-L24 0.00 TideNB-K 0.00  | real STALL 0.75 HardNB 0.53 TIDE-L24 0.62 TideNB-K 0.52
+  CogVideoX5B  caught  CogVideoX5B/12/e.mp4   STALL 0.87 HardNB 0.95 TIDE-L24 0.78 TideNB-K 1.00  | real STALL 0.66 HardNB 0.68 TIDE-L24 0.46 TideNB-K 0.68
+  Veo          missed  Veo/58/a.mp4           STALL 0.02 HardNB 0.00 TIDE-L24 0.08 TideNB-K 0.00  | real STALL 0.19 HardNB 0.21 TIDE-L24 0.15 TideNB-K 0.18
+  Veo          missed  Veo/86/a.mp4           STALL 0.03 HardNB 0.07 TIDE-L24 0.17 TideNB-K 0.05  | real STALL 0.12 HardNB 0.09 TIDE-L24 0.20 TideNB-K 0.13
+  Veo          missed  Veo/85/a.mp4           STALL 0.02 HardNB 0.04 TIDE-L24 0.19 TideNB-K 0.09  | real STALL 0.01 HardNB 0.00 TIDE-L24 0.06 TideNB-K 0.02
+  Veo          caught  Veo/14/a.mp4           STALL 0.93 HardNB 1.00 TIDE-L24 0.88 TideNB-K 1.00  | real STALL 0.89 HardNB 0.93 TIDE-L24 0.57 TideNB-K 0.95
+  STALL     six missed clips: highest percentile 0.030
+  HardNB    six missed clips: highest percentile 0.070
+  TIDE-L24  six missed clips: highest percentile 0.190
+  TideNB-K  six missed clips: highest percentile 0.090
+
+====================================================================================================
+10. sample clips on disk: score percentile among the reals of the same benchmark
+====================================================================================================
+  GV/Gen2/1087     STALL 0.94  HardNB 1.00  TIDE-L24 0.99  TideNB-K 1.00  | motion pct 0.06
+  GV/Gen2/1822     STALL 1.00  HardNB 1.00  TIDE-L24 1.00  TideNB-K 1.00  | motion pct 0.03
+  GV/Gen2/1343     STALL 0.73  HardNB 0.97  TIDE-L24 1.00  TideNB-K 1.00  | motion pct 0.24
+  GV/Sora/4734     STALL 0.90  HardNB 0.96  TIDE-L24 1.00  TideNB-K 1.00  | motion pct 0.16
+  GV/HotShot/7450     STALL 1.00  HardNB 1.00  TIDE-L24 1.00  TideNB-K 1.00  | motion pct 0.39
+  GV/MoonValley/7796     STALL 0.76  HardNB 0.99  TIDE-L24 1.00  TideNB-K 1.00  | motion pct 0.12
+  VF/Text2Video-Zero/21059    STALL 1.00  HardNB 1.00  TIDE-L24 0.99  TideNB-K 1.00  | motion pct 0.96
+  VF/ModelScope/28865    STALL 1.00  HardNB 1.00  TIDE-L24 1.00  TideNB-K 1.00  | motion pct 0.17
+  VF/VideoCrafter2/26490    STALL 1.00  HardNB 1.00  TIDE-L24 1.00  TideNB-K 1.00  | motion pct 0.04
+  GV/MSR-VTT/6770     STALL 0.02  HardNB 0.19  TIDE-L24 0.23  TideNB-K 0.13  | motion pct 0.89
+  GV/MSR-VTT/8807     STALL 0.06  HardNB 0.14  TIDE-L24 0.20  TideNB-K 0.09  | motion pct 0.67
+
+====================================================================================================
+11. per-generator data (sorted by STALL) and appendix table
+====================================================================================================
+  wrote 35 rows
+
+====================================================================================================
+12. STALL with other backbones (kaggle_backbones/, rebuilt calibration)
+====================================================================================================
+check: notebook DINOv3 column = our STALL, max |diff| 1.11e-16
+  VideoFeedback   (11)  STALL_B0 0.840  resnet18 0.710  mobilenetv3 0.751
+  GenVideo        (10)  STALL_B0 0.801  resnet18 0.752  mobilenetv3 0.821
+  ComGenVID       ( 2)  STALL_B0 0.852  resnet18 0.706  mobilenetv3 0.769
+  AEGIS           ( 2)  STALL_B0 0.607  resnet18 0.681  mobilenetv3 0.714
+  GenBuster++     ( 1)  STALL_B0 0.783  resnet18 0.640  mobilenetv3 0.655
+  GenBuster-200K  ( 4)  STALL_B0 0.782  resnet18 0.504  mobilenetv3 0.651
+  DeepAction      ( 5)  STALL_B0 0.599  resnet18 0.663  mobilenetv3 0.527
+  STALL_bench     (23)  STALL_B0 0.824  resnet18 0.728  mobilenetv3 0.783
+  heldout         (12)  STALL_B0 0.677  resnet18 0.611  mobilenetv3 0.610
+  all35           (35)  STALL_B0 0.774  resnet18 0.688  mobilenetv3 0.724
+  GenVideo 2 s (8 gens):  STALL_B0 0.8123  resnet18 0.7566  mobilenetv3 0.8181
+  resnet18 above DINOv3 at 6/35: [('AEGIS', 'kling', 0.723, 0.606), ('AEGIS', 'sora', 0.638, 0.607), ('DA', 'CogVideoX5B', 0.586, 0.422), ('DA', 'Veo', 0.67, 0.459), ('DA', 'VideoPoet', 0.748, 0.66), ('GV', 'MoonValley', 0.768, 0.726)]
+  mobilenetv3 above DINOv3 at 8/35: [('AEGIS', 'kling', 0.752, 0.606), ('AEGIS', 'sora', 0.676, 0.607), ('DA', 'Veo', 0.491, 0.459), ('GV', 'MoonValley', 0.892, 0.726), ('GV', 'ModelScope', 0.843, 0.778), ('GV', 'MorphStudio', 0.832, 0.829), ('GV', 'Sora', 0.895, 0.797), ('GV', 'WildScrape', 0.734, 0.728)]
+  table 2: {'backbone': 'STALL_B0', 'table2_published': '0.81', 'this_run_GV2s': '0.8123466916502841', 'this_run_n_gen': '8', 'fitted_vatex_count': '', 'paper_vatex_count': '33976'}
+  table 2: {'backbone': 'resnet18', 'table2_published': '0.79', 'this_run_GV2s': '0.7565976592518777', 'this_run_n_gen': '8', 'fitted_vatex_count': '33977.0', 'paper_vatex_count': '33976'}
+  table 2: {'backbone': 'mobilenetv3', 'table2_published': '0.82', 'this_run_GV2s': '0.8181252125417322', 'this_run_n_gen': '8', 'fitted_vatex_count': '33977.0', 'paper_vatex_count': '33976'}
+
+====================================================================================================
+13. AEGIS re-compressed, alpha sweep, motion terciles
+====================================================================================================
+  STALL                   AEGIS 0.6067  AEGIScrf23 0.5984  AEGIScrf28 0.5855  AEGIScrf35 0.5510
+  HardNB                  AEGIS 0.7053  AEGIScrf23 0.6743  AEGIScrf28 0.6462  AEGIScrf35 0.6119
+  TIDE-L24                AEGIS 0.6828  AEGIScrf23 0.6645  AEGIScrf28 0.6382  AEGIScrf35 0.6183
+  TideNB-K                AEGIS 0.7625  AEGIScrf23 0.7372  AEGIScrf28 0.6924  AEGIScrf35 0.6324
+  Idea2                   AEGIS 0.7320  AEGIScrf23 0.6969  AEGIScrf28 0.6605  AEGIScrf35 0.6230
+  HardNB+TIDEfull_temp    AEGIS 0.7453  AEGIScrf23 0.7222  AEGIScrf28 0.6828  AEGIScrf35 0.6240
+  Idea1                   AEGIS 0.7532  AEGIScrf23 0.7297  AEGIScrf28 0.6878  AEGIScrf35 0.6376
+  TideNB-K_spatctrl       AEGIS 0.7673  AEGIScrf23 0.7433  AEGIScrf28 0.7018  AEGIScrf35 0.6335
+  HardNB_spat             AEGIS 0.6688  AEGIScrf23 0.6490  AEGIScrf28 0.6258  AEGIScrf35 0.5985
+  K_spat                  AEGIS 0.7109  AEGIScrf23 0.6908  AEGIScrf28 0.6490  AEGIScrf35 0.6171
+  HardNB_temp             AEGIS 0.6687  AEGIScrf23 0.6307  AEGIScrf28 0.6116  AEGIScrf35 0.5764
+  K_temp                  AEGIS 0.7487  AEGIScrf23 0.7198  AEGIScrf28 0.6853  AEGIScrf35 0.5912
+  Q_temp                  AEGIS 0.7176  AEGIScrf23 0.6989  AEGIScrf28 0.6660  AEGIScrf35 0.6070
+  alpha 0.00: AUROC 0.8857 / 0.7338 / 0.8336   R@1% 27.4 / 24.7 / 26.5
+  alpha 0.25: AUROC 0.9239 / 0.7792 / 0.8743   R@1% 56.5 / 41.0 / 51.2
+  alpha 0.50: AUROC 0.9385 / 0.8011 / 0.8914   R@1% 67.8 / 44.9 / 60.0
+  alpha 0.75: AUROC 0.9457 / 0.8134 / 0.9004   R@1% 72.4 / 46.5 / 63.5
+  alpha 1.00: AUROC 0.9488 / 0.8214 / 0.9051   R@1% 74.8 / 48.2 / 65.7
+  terciles STALL     low 0.7688  mid 0.7627  high 0.7469   drop low-high +0.0219
+  terciles HardNB    low 0.8370  mid 0.8293  high 0.8076   drop low-high +0.0294
+  terciles TIDE-L24  low 0.8045  mid 0.8102  high 0.8119   drop low-high -0.0075
+  terciles TideNB-K  low 0.8936  mid 0.8858  high 0.8757   drop low-high +0.0180
+
+====================================================================================================
+14. paired clip-level bootstrap, 500 resamples (pools and generators in sorted order)
+====================================================================================================
+check: point AUROC = per_generator.csv, max |diff| 0.00e+00
+   100 resamples, 14 s
+   200 resamples, 26 s
+   300 resamples, 38 s
+   400 resamples, 48 s
+   500 resamples, 58 s
+  STALL_bench  HardNB                 - STALL                  +0.0615 [+0.0581, +0.0645]  wins 21/23
+  STALL_bench  TIDE-L24               - STALL                  +0.0548 [+0.0501, +0.0595]  wins 17/23
+  STALL_bench  TIDE-L24               - HardNB                 -0.0067 [-0.0105, -0.0030]  wins 12/23
+  STALL_bench  TideNB-K               - HardNB                 +0.0528 [+0.0504, +0.0554]  wins 23/23
+  STALL_bench  TideNB-K               - TIDE-L24               +0.0595 [+0.0564, +0.0628]  wins 22/23
+  STALL_bench  TideNB-K               - STALL                  +0.1143 [+0.1103, +0.1185]  wins 23/23
+  STALL_bench  Idea2                  - HardNB                 +0.0321 [+0.0308, +0.0337]  wins 23/23
+  STALL_bench  HardNB+TIDEfull_temp   - HardNB                 +0.0382 [+0.0365, +0.0402]  wins 23/23
+  STALL_bench  TideNB-K               - Idea2                  +0.0207 [+0.0194, +0.0221]  wins 23/23
+  STALL_bench  TideNB-K               - HardNB+TIDEfull_temp   +0.0146 [+0.0136, +0.0156]  wins 23/23
+  STALL_bench  Idea1                  - TideNB-K               -0.0104 [-0.0116, -0.0093]  wins 0/23
+  STALL_bench  TideNB-K_spatctrl      - TideNB-K               -0.0119 [-0.0130, -0.0109]  wins 0/23
+  STALL_bench  K_spat                 - HardNB_spat            +0.0466 [+0.0448, +0.0487]  wins 23/23
+  STALL_bench  K_temp                 - HardNB_temp            +0.0794 [+0.0761, +0.0829]  wins 23/23
+  heldout      HardNB                 - STALL                  +0.0572 [+0.0467, +0.0679]  wins 10/12
+  heldout      TIDE-L24               - STALL                  +0.0250 [+0.0053, +0.0470]  wins 7/12
+  heldout      TIDE-L24               - HardNB                 -0.0322 [-0.0504, -0.0109]  wins 2/12
+  heldout      TideNB-K               - HardNB                 +0.0674 [+0.0597, +0.0753]  wins 12/12
+  heldout      TideNB-K               - TIDE-L24               +0.0995 [+0.0785, +0.1181]  wins 12/12
+  heldout      TideNB-K               - STALL                  +0.1246 [+0.1116, +0.1374]  wins 12/12
+  heldout      Idea2                  - HardNB                 +0.0381 [+0.0341, +0.0427]  wins 12/12
+  heldout      HardNB+TIDEfull_temp   - HardNB                 +0.0454 [+0.0400, +0.0520]  wins 12/12
+  heldout      TideNB-K               - Idea2                  +0.0292 [+0.0240, +0.0351]  wins 12/12
+  heldout      TideNB-K               - HardNB+TIDEfull_temp   +0.0219 [+0.0185, +0.0255]  wins 12/12
+  heldout      Idea1                  - TideNB-K               -0.0135 [-0.0182, -0.0085]  wins 1/12
+  heldout      TideNB-K_spatctrl      - TideNB-K               -0.0103 [-0.0166, -0.0039]  wins 3/12
+  heldout      K_spat                 - HardNB_spat            +0.0677 [+0.0613, +0.0754]  wins 12/12
+  heldout      K_temp                 - HardNB_temp            +0.0667 [+0.0572, +0.0775]  wins 12/12
+  all35        HardNB                 - STALL                  +0.0600 [+0.0560, +0.0641]  wins 31/35
+  all35        TIDE-L24               - STALL                  +0.0446 [+0.0367, +0.0531]  wins 24/35
+  all35        TIDE-L24               - HardNB                 -0.0154 [-0.0221, -0.0074]  wins 14/35
+  all35        TideNB-K               - HardNB                 +0.0578 [+0.0547, +0.0611]  wins 35/35
+  all35        TideNB-K               - TIDE-L24               +0.0732 [+0.0656, +0.0802]  wins 34/35
+  all35        TideNB-K               - STALL                  +0.1178 [+0.1129, +0.1232]  wins 35/35
+  all35        Idea2                  - HardNB                 +0.0342 [+0.0324, +0.0361]  wins 35/35
+  all35        HardNB+TIDEfull_temp   - HardNB                 +0.0407 [+0.0383, +0.0435]  wins 35/35
+  all35        TideNB-K               - Idea2                  +0.0236 [+0.0217, +0.0259]  wins 35/35
+  all35        TideNB-K               - HardNB+TIDEfull_temp   +0.0171 [+0.0157, +0.0185]  wins 35/35
+  all35        Idea1                  - TideNB-K               -0.0114 [-0.0131, -0.0098]  wins 1/35
+  all35        TideNB-K_spatctrl      - TideNB-K               -0.0113 [-0.0136, -0.0092]  wins 3/35
+  all35        K_spat                 - HardNB_spat            +0.0538 [+0.0512, +0.0569]  wins 35/35
+  all35        K_temp                 - HardNB_temp            +0.0750 [+0.0713, +0.0796]  wins 35/35
+
+real shift used in the figure: STALL 0.1215  HardNB 0.0973  TIDE-L24 0.1001  TideNB-K 0.0985
