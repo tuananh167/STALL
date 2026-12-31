@@ -1,0 +1,20 @@
+generator                pairs moves+ stepR |    STALL   HardNB   TideNB    Idea1    Idea2 TideNB-K | rho(HardNB, TideNB-K)
+BDAnimateDiffLightning     200   0.35  0.77 |    0.780    0.890    0.925    0.935    0.935    0.950 | +0.41 +0.42
+CogVideoX5B                200   0.76  1.32 |    0.450    0.425    0.450    0.450    0.460    0.495 | +0.24 +0.24
+RunwayML                   200   0.58  1.17 |    0.735    0.800    0.880    0.905    0.840    0.900 | +0.18 +0.07
+Veo                        100   0.45  0.91 |    0.410    0.440    0.480    0.480    0.510    0.510 | +0.28 +0.28
+VideoPoet                  200   0.56  1.06 |    0.720    0.720    0.730    0.765    0.745    0.780 | +0.35 +0.20
+
+unpaired AUROC for reference
+BDAnimateDiffLightning     0.747    0.852    0.888    0.912    0.893    0.923
+CogVideoX5B                0.422    0.408    0.424    0.437    0.444    0.455
+RunwayML                   0.705    0.802    0.869    0.894    0.859    0.898
+Veo                        0.459    0.430    0.469    0.474    0.485    0.492
+VideoPoet                  0.660    0.684    0.698    0.730    0.705    0.743
+
+paired win rate when the generated clip moves less | more than its real clip (HardNB, TideNB-K)
+BDAnimateDiffLightning   HardNB 0.922 | 0.831    TideNB-K 0.961 | 0.930
+CogVideoX5B              HardNB 0.571 | 0.377    TideNB-K 0.612 | 0.457
+RunwayML                 HardNB 0.928 | 0.709    TideNB-K 0.952 | 0.863
+Veo                      HardNB 0.582 | 0.267    TideNB-K 0.600 | 0.400
+VideoPoet                HardNB 0.865 | 0.604    TideNB-K 0.899 | 0.685

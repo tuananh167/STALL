@@ -1,0 +1,12 @@
+CogVideoX5B: rule applied to TideNB-K would pick missed ['CogVideoX5B/44/c.mp4', 'CogVideoX5B/86/e.mp4', 'CogVideoX5B/7/e.mp4'], caught CogVideoX5B/13/d.mp4 (not watched)
+Veo: rule applied to TideNB-K would pick missed ['Veo/1/a.mp4', 'Veo/90/a.mp4', 'Veo/36/a.mp4'], caught Veo/14/a.mp4 (not watched)
+score percentiles among the 100 real Pexels clips (0 = below every real clip, 1 = above every real clip)
+gen         kind    file                     STALL HardNB TideNB  K    motion | real file          K    motion | prompt
+CogVideoX5B missed  CogVideoX5B/40/e.mp4      0.00   0.00   0.00  0.00   0.99 | Pexels/40/a.mp4    0.21   0.67 | A person doing sit-ups.
+CogVideoX5B missed  CogVideoX5B/86/b.mp4      0.03   0.00   0.00  0.05   1.00 | Pexels/86/a.mp4    0.13   0.90 | A person performing a simple magic trick.
+CogVideoX5B missed  CogVideoX5B/44/c.mp4      0.00   0.00   0.00  0.00   1.00 | Pexels/44/a.mp4    0.52   0.98 | A person playing catch in the backyard.
+CogVideoX5B caught  CogVideoX5B/12/e.mp4      0.87   0.95   0.99  1.00   0.35 | Pexels/12/a.mp4    0.68   0.02 | A person reading a book in a cozy chair.
+Veo         missed  Veo/58/a.mp4              0.02   0.00   0.00  0.00   0.68 | Pexels/58/a.mp4    0.18   0.47 | A person building a model.
+Veo         missed  Veo/86/a.mp4              0.03   0.07   0.06  0.05   0.85 | Pexels/86/a.mp4    0.13   0.90 | A person performing a simple magic trick.
+Veo         missed  Veo/85/a.mp4              0.02   0.04   0.03  0.09   0.85 | Pexels/85/a.mp4    0.02   0.78 | A person playing a sport in the backyard.
+Veo         caught  Veo/14/a.mp4              0.93   1.00   1.00  1.00   0.00 | Pexels/14/a.mp4    0.95   0.00 | A person meditating in a quiet room.

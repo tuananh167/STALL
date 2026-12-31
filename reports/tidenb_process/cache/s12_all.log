@@ -1,0 +1,77 @@
+computing energies from the raw embeddings (once)
+  VF     2s DiDeMo                   n=1861
+  VF     2s Panda70M                 n=2219
+  VF     2s AnimateDiff              n=992
+  VF     2s Fast-SVD                 n=959
+  VF     2s LaVie-base               n=2789
+  VF     2s LVDM                     n=2973
+  VF     2s ModelScope               n=3772
+  VF     2s Pika                     n=1906
+  VF     2s SoRA-Clip                n=898
+  VF     2s Text2Video-Zero          n=4519
+  VF     2s VideoCrafter2            n=3543
+  VF     2s ZeroScope-576w           n=2022
+  VF     1s DiDeMo                   n=1861
+  VF     1s Panda70M                 n=2219
+  VF     1s Hotshot-XL               n=2737
+  CGV    2s MSVD                     n=1698
+  CGV    2s Sora                     n=1700
+  CGV    2s VEO3                     n=1700
+  GV     2s Crafter                  n=188
+  GV     2s Gen2                     n=1380
+  GV     1s HotShot                  n=700
+  GV     2s Lavie                    n=1400
+  GV     2s ModelScope               n=700
+  GV     1s MoonValley               n=626
+  GV     2s MorphStudio              n=700
+  GV     1s MSR-VTT                  n=1998
+  GV     2s MSR-VTT                  n=1998
+  GV     2s Show_1                   n=700
+  GV     2s Sora                     n=56
+  GV     2s WildScrape               n=515
+  AEGIS  2s dvf                      n=109
+  AEGIS  2s kling                    n=111
+  AEGIS  2s sora                     n=107
+  AEGIS  2s youtube                  n=109
+  GBPP   2s GenBusterPP_Mix          n=1000
+  GBPP   2s GenBusterPP_Real         n=1000
+  GBMINI 2s GenBuster_Real           n=1000
+  GBMINI 2s cogvideox                n=500
+  GBMINI 2s easyanimate              n=500
+  GBMINI 2s hunyuanvideo             n=500
+  GBMINI 2s ltxvideo                 n=500
+  DA     2s BDAnimateDiffLightning   n=200
+  DA     2s CogVideoX5B              n=200
+  DA     2s Pexels                   n=100
+  DA     2s RunwayML                 n=200
+  DA     2s Veo                      n=100
+  DA     2s VideoPoet                n=200
+  AEGIScrf23 2s dvf                      n=109
+  AEGIScrf23 2s kling                    n=111
+  AEGIScrf23 2s sora                     n=107
+  AEGIScrf23 2s youtube                  n=109
+  AEGIScrf28 2s dvf                      n=109
+  AEGIScrf28 2s kling                    n=111
+  AEGIScrf28 2s sora                     n=107
+  AEGIScrf28 2s youtube                  n=109
+  AEGIScrf35 2s dvf                      n=109
+  AEGIScrf35 2s kling                    n=111
+  AEGIScrf35 2s sora                     n=107
+  AEGIScrf35 2s youtube                  n=109
+largest difference with step 2 scores (HardNB, TideNB, Idea1): 3.17e-08
+
+split = all: 35 generators from VF, GV, CGV, AEGIS, GBPP, GBMINI, DA
+method           VF       GV      CGV    AEGIS     GBPP   GBMINI       DA    macro    R@1%  wins/TideNB
+HardNB       0.9109   0.8595   0.8785   0.7053   0.8157   0.8507   0.6352   0.8336    26.5        0/35
+TideNB       0.9357   0.8959   0.8882   0.7360   0.8379   0.8886   0.6696   0.8640    48.2        0/35
+TIDE-L24     0.8816   0.8932   0.7936   0.6828   0.7439   0.8332   0.5954   0.8182    36.0        4/35
+Idea1        0.9476   0.9126   0.8992   0.7532   0.8543   0.9110   0.6894   0.8800    55.3       35/35
+Idea2        0.9396   0.9006   0.8848   0.7320   0.8373   0.8941   0.6771   0.8678    49.4       25/35
+TideNB-K     0.9558   0.9269   0.9020   0.7625   0.8630   0.9285   0.7023   0.8914    60.0       35/35
+
+boot all: TideNB-K - TideNB  +0.0274 [+0.0253, +0.0295]
+boot all: Idea1   - TideNB  +0.0160 [+0.0145, +0.0175]
+boot all: Idea2   - TideNB  +0.0038 [+0.0025, +0.0053]
+boot all: TideNB-K - Idea1   +0.0114 [+0.0097, +0.0133]
+boot all: TideNB-K - HardNB  +0.0578 [+0.0548, +0.0608]
+decision: macro TideNB-K 0.8914 vs TideNB 0.8640 (interval [+0.0253, +0.0295]) -> keep TideNB-K

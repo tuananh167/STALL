@@ -1,0 +1,101 @@
+alpha sweep (macro AUROC: STALL bench / held-out / all 35)
+  alpha=0.00  0.8857  0.7338  0.8336
+  alpha=0.25  0.9239  0.7792  0.8743
+  alpha=0.50  0.9385  0.8011  0.8914
+  alpha=0.75  0.9457  0.8134  0.9004
+  alpha=1.00  0.9488  0.8214  0.9051
+
+compression (AEGIS macro AUROC)
+  AEGIS       STALL=0.607  HardNB=0.705  TideNB=0.736  TIDE-L24=0.683  Idea1=0.753  Idea2=0.732  TideNB-K=0.763
+  AEGIScrf23  STALL=0.598  HardNB=0.674  TideNB=0.702  TIDE-L24=0.664  Idea1=0.730  Idea2=0.697  TideNB-K=0.737
+  AEGIScrf28  STALL=0.586  HardNB=0.646  TideNB=0.662  TIDE-L24=0.638  Idea1=0.688  Idea2=0.660  TideNB-K=0.692
+  AEGIScrf35  STALL=0.551  HardNB=0.612  TideNB=0.624  TIDE-L24=0.618  Idea1=0.638  Idea2=0.623  TideNB-K=0.632
+
+AUROC inside motion terciles of the reals (macro over generators with >=10 fakes in the tercile)
+  STALL      thấp: 0.769 (n=35)  vừa: 0.763 (n=35)  cao: 0.747 (n=33)
+  HardNB     thấp: 0.837 (n=35)  vừa: 0.829 (n=35)  cao: 0.808 (n=33)
+  TideNB     thấp: 0.869 (n=35)  vừa: 0.857 (n=35)  cao: 0.843 (n=33)
+  TIDE-L24   thấp: 0.804 (n=35)  vừa: 0.810 (n=35)  cao: 0.812 (n=33)
+  Idea1      thấp: 0.888 (n=35)  vừa: 0.873 (n=35)  cao: 0.858 (n=33)
+  Idea2      thấp: 0.869 (n=35)  vừa: 0.863 (n=35)  cao: 0.852 (n=33)
+  TideNB-K   thấp: 0.894 (n=35)  vừa: 0.886 (n=35)  cao: 0.876 (n=33)
+  share of generated clips in the low-motion tercile of the reals: median 0.48 (1/3 = no shift)
+
+Spearman(score, mean step) inside real sources (2 s)
+  AEGIS  dvf                  n=  109  STALL=-0.27  HardNB=-0.29  TideNB=-0.28  Idea1=-0.26  TideNB-K=-0.28
+  AEGIS  youtube              n=  109  STALL=-0.26  HardNB=-0.34  TideNB=-0.32  Idea1=-0.32  TideNB-K=-0.36
+  CGV    MSVD                 n= 1698  STALL=-0.17  HardNB=-0.24  TideNB=-0.23  Idea1=-0.23  TideNB-K=-0.25
+  DA     Pexels               n=  100  STALL=-0.39  HardNB=-0.37  TideNB=-0.36  Idea1=-0.31  TideNB-K=-0.36
+  GBMINI GenBuster_Real       n= 1000  STALL=-0.28  HardNB=-0.30  TideNB=-0.29  Idea1=-0.29  TideNB-K=-0.29
+  GBPP   GenBusterPP_Real     n= 1000  STALL=-0.39  HardNB=-0.42  TideNB=-0.42  Idea1=-0.43  TideNB-K=-0.42
+  GV     MSR-VTT              n= 1998  STALL=-0.32  HardNB=-0.36  TideNB=-0.35  Idea1=-0.35  TideNB-K=-0.37
+  VF     DiDeMo               n= 1861  STALL=-0.18  HardNB=-0.23  TideNB=-0.22  Idea1=-0.22  TideNB-K=-0.24
+  VF     Panda70M             n= 2219  STALL=-0.30  HardNB=-0.35  TideNB=-0.35  Idea1=-0.35  TideNB-K=-0.35
+  mean: STALL=-0.282  HardNB=-0.322  TideNB=-0.313  Idea1=-0.309  TideNB-K=-0.322
+
+TideNB   vs HardNB : wins 35/35, mean +0.0304, worst +0.0033 (VF/SoRA-Clip), best +0.0672
+Idea1    vs TideNB : wins 35/35, mean +0.0160, worst +0.0010 (GBMINI/easyanimate), best +0.0335
+Idea2    vs TideNB : wins 25/35, mean +0.0038, worst -0.0155 (AEGIS/kling), best +0.0211
+TideNB-K vs TideNB : wins 35/35, mean +0.0274, worst +0.0009 (GBMINI/easyanimate), best +0.0546
+TideNB-K vs Idea1  : wins 34/35, mean +0.0114, worst -0.0001 (GBMINI/easyanimate), best +0.0291
+TideNB-K vs Idea2  : wins 35/35, mean +0.0236, worst +0.0012 (GBMINI/easyanimate), best +0.0564
+TideNB-K vs HardNB : wins 35/35, mean +0.0578, worst +0.0092 (VF/VideoCrafter2), best +0.1123
+R@1% all35 STALL    11.1   AUROC<0.5: ['CogVideoX5B', 'Veo']
+R@1% all35 HardNB   26.5   AUROC<0.5: ['CogVideoX5B', 'Veo']
+R@1% all35 TideNB   48.2   AUROC<0.5: ['CogVideoX5B', 'Veo']
+R@1% all35 TIDE-L24 36.0   AUROC<0.5: ['CogVideoX5B', 'Veo']
+R@1% all35 Idea1    55.3   AUROC<0.5: ['CogVideoX5B', 'Veo']
+R@1% all35 Idea2    49.4   AUROC<0.5: ['CogVideoX5B', 'Veo']
+R@1% all35 TideNB-K 60.0   AUROC<0.5: ['CogVideoX5B', 'Veo']
+
+boot all35        HardNB             - STALL        +0.0600 [+0.0558, +0.0643]  P(<=0)=0.000
+boot all35        TideNB             - HardNB       +0.0304 [+0.0283, +0.0325]  P(<=0)=0.000
+boot all35        TideNB             - STALL        +0.0904 [+0.0857, +0.0956]  P(<=0)=0.000
+boot all35        HardNB+TIDEtemp    - HardNB       +0.0295 [+0.0277, +0.0315]  P(<=0)=0.000
+boot all35        TideNB_full        - HardNB       +0.0464 [+0.0436, +0.0493]  P(<=0)=0.000
+boot all35        TideNB_spat        - HardNB_spat  +0.0487 [+0.0452, +0.0517]  P(<=0)=0.000
+boot all35        TideNB_full_spatctrl - TideNB_full  -0.0021 [-0.0038, -0.0004]  P(<=0)=1.000
+boot all35        Idea1              - TideNB       +0.0160 [+0.0146, +0.0176]  P(<=0)=0.000
+boot all35        Idea2              - TideNB       +0.0038 [+0.0023, +0.0053]  P(<=0)=0.000
+boot all35        TideNB-K           - TideNB       +0.0274 [+0.0252, +0.0295]  P(<=0)=0.000
+boot all35        TideNB-K           - Idea1        +0.0114 [+0.0097, +0.0131]  P(<=0)=0.000
+boot all35        TideNB-K           - Idea2        +0.0236 [+0.0216, +0.0256]  P(<=0)=0.000
+boot all35        TideNB-K           - HardNB       +0.0578 [+0.0547, +0.0610]  P(<=0)=0.000
+boot all35        TideNB-K           - STALL        +0.1178 [+0.1124, +0.1237]  P(<=0)=0.000
+boot all35        TideNB-K_spatctrl  - TideNB-K     -0.0113 [-0.0138, -0.0093]  P(<=0)=1.000
+boot all35        K_spat             - TideNB_spat  +0.0052 [+0.0029, +0.0076]  P(<=0)=0.000
+boot all35        K_temp             - HardNB_temp  +0.0750 [+0.0711, +0.0791]  P(<=0)=0.000
+boot STALL_bench  HardNB             - STALL        +0.0615 [+0.0582, +0.0643]  P(<=0)=0.000
+boot STALL_bench  TideNB             - HardNB       +0.0285 [+0.0271, +0.0299]  P(<=0)=0.000
+boot STALL_bench  TideNB             - STALL        +0.0900 [+0.0861, +0.0934]  P(<=0)=0.000
+boot STALL_bench  HardNB+TIDEtemp    - HardNB       +0.0273 [+0.0260, +0.0286]  P(<=0)=0.000
+boot STALL_bench  TideNB_full        - HardNB       +0.0424 [+0.0404, +0.0444]  P(<=0)=0.000
+boot STALL_bench  TideNB_spat        - HardNB_spat  +0.0413 [+0.0394, +0.0430]  P(<=0)=0.000
+boot STALL_bench  TideNB_full_spatctrl - TideNB_full  -0.0021 [-0.0029, -0.0013]  P(<=0)=1.000
+boot STALL_bench  Idea1              - TideNB       +0.0139 [+0.0131, +0.0148]  P(<=0)=0.000
+boot STALL_bench  Idea2              - TideNB       +0.0036 [+0.0029, +0.0042]  P(<=0)=0.000
+boot STALL_bench  TideNB-K           - TideNB       +0.0243 [+0.0226, +0.0261]  P(<=0)=0.000
+boot STALL_bench  TideNB-K           - Idea1        +0.0104 [+0.0093, +0.0115]  P(<=0)=0.000
+boot STALL_bench  TideNB-K           - Idea2        +0.0207 [+0.0194, +0.0221]  P(<=0)=0.000
+boot STALL_bench  TideNB-K           - HardNB       +0.0528 [+0.0504, +0.0555]  P(<=0)=0.000
+boot STALL_bench  TideNB-K           - STALL        +0.1143 [+0.1099, +0.1183]  P(<=0)=0.000
+boot STALL_bench  TideNB-K_spatctrl  - TideNB-K     -0.0119 [-0.0130, -0.0109]  P(<=0)=1.000
+boot STALL_bench  K_spat             - TideNB_spat  +0.0053 [+0.0044, +0.0063]  P(<=0)=0.000
+boot STALL_bench  K_temp             - HardNB_temp  +0.0794 [+0.0760, +0.0830]  P(<=0)=0.000
+boot heldout      HardNB             - STALL        +0.0572 [+0.0465, +0.0693]  P(<=0)=0.000
+boot heldout      TideNB             - HardNB       +0.0339 [+0.0288, +0.0388]  P(<=0)=0.000
+boot heldout      TideNB             - STALL        +0.0911 [+0.0784, +0.1043]  P(<=0)=0.000
+boot heldout      HardNB+TIDEtemp    - HardNB       +0.0338 [+0.0291, +0.0386]  P(<=0)=0.000
+boot heldout      TideNB_full        - HardNB       +0.0539 [+0.0469, +0.0616]  P(<=0)=0.000
+boot heldout      TideNB_spat        - HardNB_spat  +0.0628 [+0.0545, +0.0717]  P(<=0)=0.000
+boot heldout      TideNB_full_spatctrl - TideNB_full  -0.0023 [-0.0072, +0.0028]  P(<=0)=0.804
+boot heldout      Idea1              - TideNB       +0.0200 [+0.0162, +0.0239]  P(<=0)=0.000
+boot heldout      Idea2              - TideNB       +0.0042 [+0.0004, +0.0080]  P(<=0)=0.016
+boot heldout      TideNB-K           - TideNB       +0.0335 [+0.0280, +0.0386]  P(<=0)=0.000
+boot heldout      TideNB-K           - Idea1        +0.0135 [+0.0090, +0.0181]  P(<=0)=0.000
+boot heldout      TideNB-K           - Idea2        +0.0292 [+0.0240, +0.0345]  P(<=0)=0.000
+boot heldout      TideNB-K           - HardNB       +0.0674 [+0.0597, +0.0752]  P(<=0)=0.000
+boot heldout      TideNB-K           - STALL        +0.1246 [+0.1101, +0.1392]  P(<=0)=0.000
+boot heldout      TideNB-K_spatctrl  - TideNB-K     -0.0103 [-0.0165, -0.0043]  P(<=0)=1.000
+boot heldout      K_spat             - TideNB_spat  +0.0049 [-0.0011, +0.0111]  P(<=0)=0.060
+boot heldout      K_temp             - HardNB_temp  +0.0667 [+0.0571, +0.0765]  P(<=0)=0.000

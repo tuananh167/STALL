@@ -1,0 +1,45 @@
+% STALL pipeline (Vietnamese labels). Drawn at 1:1, about 19.9 cm wide; scaled to \textwidth.
+\begin{tikzpicture}[x=1cm,y=1cm]
+\pipelineleft
+\panels
+% ---------------- spatial branch
+\fbars{5.65}{4.6}{4}{spatlight}
+\node[lbl] at (5.97,5.5) {Từng\\khung};
+\draw[sarr] (6.4,4.6) -- (6.8,4.6);
+\slab{6.9}{4.18}{0.85}{spatdark}
+\node[lbl] at (7.07,5.5) {Làm trắng\\(VATEX)};
+\draw[sarr] (7.45,4.6) -- (7.85,4.6);
+\spectrum{7.95}{9.25}{4.22}{0.8}{20}{0}{spatlight}{spatlight}
+\node[lbl] at (8.6,5.5) {Mọi trục\\(1024)};
+\draw[sarr] (9.4,4.6) -- (9.85,4.6);
+\bell{9.9}{4.2}{spatdark}
+\node[lbl] at (10.32,5.5) {Log-lik.\\từng khung};
+\draw[sarr] (10.9,4.6) -- (11.35,4.6);
+\tri{11.4}{4.6}{0.75}{spatdark}{max}
+\node[lbl] at (11.75,5.5) {Max theo\\khung};
+\draw[sarr] (12.3,4.6) -- (13.9,4.6);
+\node[lbl, font=\sffamily\bfseries\small] at (14.3,4.6) {$p_{\mathrm{s}}$};
+\node[lbl] at (14.3,5.5) {Phân vị\\(VATEX)};
+% ---------------- temporal branch
+\diffs{5.95}{1.4}{templight}
+\node[lbl] at (5.95,2.3) {Hiệu hai\\khung};
+\draw[sarr] (6.4,1.4) -- (6.8,1.4);
+\unitcircle{7.25}{1.4}{tempdark}
+\node[lbl] at (7.25,2.3) {Chuẩn hóa\\độ dài};
+\draw[sarr] (7.7,1.4) -- (8.15,1.4);
+\slab{8.25}{0.98}{0.85}{tempdark}
+\node[lbl] at (8.42,2.3) {Làm\\trắng};
+\draw[sarr] (8.75,1.4) -- (9.15,1.4);
+\spectrum{9.25}{10.45}{1.02}{0.8}{18}{0}{templight}{templight}
+\node[lbl] at (9.85,2.3) {Mọi trục\\(1023)};
+\draw[sarr] (10.6,1.4) -- (11.0,1.4);
+\bell{11.05}{1.0}{tempdark}
+\node[lbl] at (11.47,2.3) {Log-lik.\\từng bước};
+\draw[sarr] (12.05,1.4) -- (12.45,1.4);
+\tri{12.5}{1.4}{0.7}{tempdark}{min}
+\node[lbl] at (12.85,2.3) {Min theo\\bước};
+\draw[sarr] (13.35,1.4) -- (13.9,1.4);
+\node[lbl, font=\sffamily\bfseries\small] at (14.3,1.4) {$p_{\mathrm{t}}$};
+\node[lbl] at (14.3,2.3) {Phân vị\\(VATEX)};
+\pipelineright{Trung bình\\hai phân vị}{\small$-\tfrac12(p_{\mathrm{s}}{+}p_{\mathrm{t}})$}
+\end{tikzpicture}

@@ -1,0 +1,46 @@
+P1: Spearman(gap H_s-H_t, Idea1-TideNB) = -0.322 ; mean gain +0.0160
+   GV/WildScrape H_s-H_t +0.142  Idea1-TideNB +0.0098  TideNB-K-TideNB +0.0247
+   GV/Sora       H_s-H_t +0.169  Idea1-TideNB +0.0250  TideNB-K-TideNB +0.0522
+   AEGIS/kling      H_s-H_t +0.106  Idea1-TideNB +0.0260  TideNB-K-TideNB +0.0353
+   GV/MoonValley H_s-H_t +0.377  Idea1-TideNB +0.0023  TideNB-K-TideNB +0.0042
+   8 largest gaps: mean Idea1-TideNB +0.0135 vs other 27 +0.0167
+
+weakest by TideNB:
+   DA     CogVideoX5B            0.422 0.408 0.424 0.437 0.444 0.455
+   DA     Veo                    0.459 0.430 0.469 0.474 0.485 0.492
+   AEGIS  sora                   0.607 0.667 0.677 0.685 0.684 0.695
+   DA     VideoPoet              0.660 0.684 0.698 0.730 0.705 0.743
+   GV     WildScrape             0.728 0.776 0.794 0.804 0.799 0.819
+   GV     Sora                   0.797 0.777 0.794 0.819 0.804 0.846
+   AEGIS  kling                  0.606 0.743 0.795 0.821 0.780 0.830
+   GBMINI hunyuanvideo           0.716 0.759 0.807 0.840 0.805 0.862
+   VF     SoRA-Clip              0.831 0.825 0.828 0.836 0.842 0.853
+   GBPP   GenBusterPP_Mix        0.783 0.816 0.838 0.854 0.837 0.863
+   GV     MoonValley             0.726 0.947 0.993 0.995 0.990 0.997
+
+motion step with TideNB as reference (missed = below the real median):
+   step  STALL    real 3.851  found 2.638  missed 4.011
+   step  heldout  real 2.599  found 2.285  missed 3.076
+   drift STALL    real 7.384  found 5.050  missed 6.723
+   drift heldout  real 5.133  found 4.550  missed 5.724
+   motion-only AUROC (low step = generated): mean 0.599 over 35 generators; corr with TideNB AUROC +0.313
+
+DeepAction pairs (HardNB / TideNB / TideNB-K: all, less, more)
+x gen moves_more hard_less hard_more tide_less tide_more full_less full_more hard_all tide_all full_all
+0 AnimateDiff-L 0.355 0.922 0.831 0.946 0.887 0.961 0.930 0.890 0.925 0.950
+1 CogVideoX-5B 0.755 0.571 0.377 0.592 0.404 0.612 0.457 0.425 0.450 0.495
+2 RunwayML 0.585 0.928 0.709 0.940 0.838 0.952 0.863 0.800 0.880 0.900
+3 Veo 0.450 0.582 0.267 0.600 0.333 0.600 0.400 0.440 0.480 0.510
+4 VideoPoet 0.555 0.865 0.604 0.843 0.640 0.899 0.685 0.720 0.730 0.780
+
+Spearman(score, step) inside real sources
+x src n STALL HardNB TideNB Idea1 Full
+0 AEGIS-dvf 109 -0.268 -0.289 -0.280 -0.260 -0.277
+1 AEGIS-YT 109 -0.259 -0.345 -0.323 -0.324 -0.356
+2 MSVD 1698 -0.169 -0.239 -0.228 -0.235 -0.249
+3 DA-Pexels 100 -0.387 -0.367 -0.357 -0.310 -0.360
+4 GBmini 1000 -0.280 -0.298 -0.289 -0.294 -0.287
+5 GB++ 1000 -0.386 -0.423 -0.419 -0.432 -0.419
+6 MSR-VTT 1998 -0.317 -0.360 -0.352 -0.355 -0.366
+7 DiDeMo 1861 -0.178 -0.225 -0.218 -0.222 -0.237
+8 Panda70M 2219 -0.298 -0.350 -0.348 -0.351 -0.350

@@ -1,0 +1,24 @@
+% DeepAction clips we looked at (scripts/s11_deepaction_pick.py; frames from scripts/s13_deepaction_frames.py).
+% Left: generated clip; right: the real Pexels clip of the same prompt. Four frames spread over the whole clip.
+% Numbers: percentile among the 100 real Pexels clips (score of TideNB-K; mean frame step for motion).
+\newcommand{\dacell}[3]{%
+  \begin{minipage}[t]{0.49\textwidth}\centering
+  \includegraphics[width=0.97\linewidth,height=1.25cm,keepaspectratio]{figs/deepaction/#1.png}\par\vspace{2pt}
+  {\sffamily\scriptsize #2\par}\vspace{1pt}
+  {\sffamily\tiny\color{labelgray} #3\par}
+  \end{minipage}}
+\noindent
+\dacell{CogVideoX5B_44_c}{\textcolor{fakered}{\textbf{Giả, bị sót}} · CogVideoX-5B · prompt 44: chơi ném bắt ngoài sân}{phân vị điểm TideNB-K 0.00 · phân vị chuyển động 1.00}\hfill
+\dacell{Pexels_44_a}{\textcolor{realblue}{\textbf{Thật}} · Pexels · prompt 44}{phân vị điểm TideNB-K 0.52 · phân vị chuyển động 0.98}\par
+\vspace{6pt}
+\noindent
+\dacell{Veo_58_a}{\textcolor{fakered}{\textbf{Giả, bị sót}} · Veo · prompt 58: lắp mô hình}{phân vị điểm TideNB-K 0.00 · phân vị chuyển động 0.68}\hfill
+\dacell{Pexels_58_a}{\textcolor{realblue}{\textbf{Thật}} · Pexels · prompt 58}{phân vị điểm TideNB-K 0.18 · phân vị chuyển động 0.47}\par
+\vspace{6pt}
+\noindent
+\dacell{CogVideoX5B_12_e}{\textcolor{fakered}{\textbf{Giả, bị bắt}} · CogVideoX-5B · prompt 12: đọc sách trên ghế}{phân vị điểm TideNB-K 1.00 · phân vị chuyển động 0.35}\hfill
+\dacell{Pexels_12_a}{\textcolor{realblue}{\textbf{Thật}} · Pexels · prompt 12}{phân vị điểm TideNB-K 0.68 · phân vị chuyển động 0.02}\par
+\vspace{6pt}
+\noindent
+\dacell{Veo_14_a}{\textcolor{fakered}{\textbf{Giả, bị bắt}} · Veo · prompt 14: ngồi thiền trong phòng yên tĩnh}{phân vị điểm TideNB-K 1.00 · phân vị chuyển động 0.00}\hfill
+\dacell{Pexels_14_a}{\textcolor{realblue}{\textbf{Thật}} · Pexels · prompt 14}{phân vị điểm TideNB-K 0.95 · phân vị chuyển động 0.00}\par

@@ -1,0 +1,135 @@
+CGV MSVD 1 (1698, 16, 1024)
+CGV Sora 0 (1700, 16, 1024)
+CGV VEO3 0 (1700, 16, 1024)
+  VF2s/annotated/AnimateDiff: (992, 16, 1024)
+VF2s AnimateDiff 0 (992, 16, 1024)
+  VF2s/annotated/Fast-SVD: (959, 16, 1024)
+VF2s Fast-SVD 0 (959, 16, 1024)
+  VF2s/annotated/LaVie-base: (2789, 16, 1024)
+VF2s LaVie-base 0 (2789, 16, 1024)
+  VF2s/annotated/LVDM: (2973, 16, 1024)
+VF2s LVDM 0 (2973, 16, 1024)
+  VF2s/annotated/ModelScope: (3772, 16, 1024)
+VF2s ModelScope 0 (3772, 16, 1024)
+  VF2s/annotated/Pika: (1906, 16, 1024)
+VF2s Pika 0 (1906, 16, 1024)
+  VF2s/annotated/SoRA-Clip: (898, 16, 1024)
+VF2s SoRA-Clip 0 (898, 16, 1024)
+  VF2s/annotated/Text2Video-Zero: (4519, 16, 1024)
+VF2s Text2Video-Zero 0 (4519, 16, 1024)
+  VF2s/annotated/VideoCrafter2: (3543, 16, 1024)
+VF2s VideoCrafter2 0 (3543, 16, 1024)
+  VF2s/annotated/ZeroScope-576w: (2022, 16, 1024)
+VF2s ZeroScope-576w 0 (2022, 16, 1024)
+  VF2s/real/DiDeMo: (1861, 16, 1024)
+VF2s DiDeMo 1 (1861, 16, 1024)
+  VF2s/real/Panda70M: (2219, 16, 1024)
+VF2s Panda70M 1 (2219, 16, 1024)
+  VF1s/annotated/Hotshot-XL: (2737, 8, 1024)
+VF1s Hotshot-XL 0 (2737, 8, 1024)
+  VF1s/real/DiDeMo: (1861, 8, 1024)
+VF1s DiDeMo 1 (1861, 8, 1024)
+  VF1s/real/Panda70M: (2219, 8, 1024)
+VF1s Panda70M 1 (2219, 8, 1024)
+AEGIS dvf 1 (109, 16, 1024)
+AEGIS kling 0 (111, 16, 1024)
+AEGIS sora 0 (107, 16, 1024)
+AEGIS youtube 1 (109, 16, 1024)
+GBPP GenBusterPP_Mix 0 (1000, 16, 1024)
+GBPP GenBusterPP_Real 1 (1000, 16, 1024)
+GBMINI GenBuster_Real 1 (1000, 16, 1024)
+GBMINI cogvideox 0 (500, 16, 1024)
+GBMINI easyanimate 0 (500, 16, 1024)
+GBMINI hunyuanvideo 0 (500, 16, 1024)
+GBMINI ltxvideo 0 (500, 16, 1024)
+DEEPACTION BDAnimateDiffLightning 0 (200, 16, 1024)
+DEEPACTION CogVideoX5B 0 (200, 16, 1024)
+DEEPACTION Pexels 1 (100, 16, 1024)
+DEEPACTION RunwayML 0 (200, 16, 1024)
+DEEPACTION Veo 0 (100, 16, 1024)
+DEEPACTION VideoPoet 0 (200, 16, 1024)
+GV2s Crafter 0 (188, 16, 1024)
+GV2s Gen2 0 (1380, 16, 1024)
+GV1s HotShot 0 (700, 8, 1024)
+GV2s Lavie 0 (1400, 16, 1024)
+GV2s ModelScope 0 (700, 16, 1024)
+GV1s MoonValley 0 (626, 8, 1024)
+GV2s MorphStudio 0 (700, 16, 1024)
+GV1s MSR-VTT 1 (1998, 8, 1024)
+GV2s MSR-VTT 1 (1998, 16, 1024)
+GV2s Show_1 0 (700, 16, 1024)
+GV2s Sora 0 (56, 16, 1024)
+GV2s WildScrape 0 (515, 16, 1024)
+               D3_l2_auc  D3_l2_ap  D3_l2_r1  D3_cos_auc  D3_cos_ap  D3_cos_r1  B0_auc  B0_ap   B0_r1  HardNB_0.99_auc  HardNB_0.99_ap  HardNB_0.99_r1
+bench                                                                                                                                                 
+AEGIS              0.677     0.718     0.000       0.728      0.753      0.000   0.607  0.601   5.056            0.705           0.689          19.622
+ComGenVID          0.734     0.705    12.206       0.735      0.715     12.206   0.852  0.858  16.824            0.879           0.880          21.706
+DEEPACTION         0.463     0.502     0.800       0.469      0.505      0.300   0.599  0.592   6.300            0.635           0.618          19.800
+GBMINI             0.677     0.644    13.000       0.664      0.629     18.350   0.782  0.785  13.450            0.851           0.847          35.000
+GBPP               0.498     0.475     1.200       0.475      0.460      1.900   0.783  0.763  13.000            0.816           0.804          17.800
+GenVideo           0.725     0.755     2.301       0.713      0.745      0.533   0.801  0.792   9.458            0.860           0.858          18.478
+VideoFeedback      0.494     0.536     1.838       0.539      0.564      1.796   0.840  0.854  13.951            0.911           0.912          36.609
+       D3_l2_auc  D3_l2_ap  D3_l2_r1  D3_cos_auc  D3_cos_ap  D3_cos_r1  B0_auc  B0_ap   B0_r1  HardNB_0.99_auc  HardNB_0.99_ap  HardNB_0.99_r1
+old                                                                                                                                           
+False      0.573     0.583     4.767       0.578      0.584      6.400   0.677  0.672   9.034            0.734           0.721           24.67
+True       0.616     0.646     2.941       0.632      0.656      2.152   0.824  0.827  12.247            0.886           0.886           27.43
+D3_l2_auc           0.601
+D3_l2_ap            0.624
+D3_l2_r1            3.567
+D3_cos_auc          0.613
+D3_cos_ap           0.631
+D3_cos_r1           3.608
+B0_auc              0.774
+B0_ap               0.774
+B0_r1              11.146
+HardNB_0.99_auc     0.834
+HardNB_0.99_ap      0.829
+HardNB_0.99_r1     26.484
+D3_l2 HardNB better AUC on 33 STALL better 28
+D3_cos HardNB better AUC on 31 STALL better 28
+ComGenVID {'B0-D3_l2': '[+0.102, +0.134]', 'HardNB_0.99-D3_l2': '[+0.129, +0.159]', 'B0-D3_cos': '[+0.102, +0.134]', 'HardNB_0.99-D3_cos': '[+0.128, +0.158]'}
+VideoFeedback {'B0-D3_l2': '[+0.337, +0.354]', 'HardNB_0.99-D3_l2': '[+0.408, +0.424]', 'B0-D3_cos': '[+0.293, +0.309]', 'HardNB_0.99-D3_cos': '[+0.365, +0.379]'}
+AEGIS {'B0-D3_l2': '[-0.133, -0.003]', 'HardNB_0.99-D3_l2': '[-0.031, +0.091]', 'B0-D3_cos': '[-0.182, -0.063]', 'HardNB_0.99-D3_cos': '[-0.079, +0.031]'}
+GBPP {'B0-D3_l2': '[+0.258, +0.309]', 'HardNB_0.99-D3_l2': '[+0.292, +0.340]', 'B0-D3_cos': '[+0.283, +0.330]', 'HardNB_0.99-D3_cos': '[+0.318, +0.362]'}
+GBMINI {'B0-D3_l2': '[+0.085, +0.126]', 'HardNB_0.99-D3_l2': '[+0.156, +0.194]', 'B0-D3_cos': '[+0.099, +0.137]', 'HardNB_0.99-D3_cos': '[+0.171, +0.205]'}
+DEEPACTION {'B0-D3_l2': '[+0.073, +0.199]', 'HardNB_0.99-D3_l2': '[+0.108, +0.237]', 'B0-D3_cos': '[+0.071, +0.192]', 'HardNB_0.99-D3_cos': '[+0.107, +0.226]'}
+GenVideo {'B0-D3_l2': '[+0.062, +0.092]', 'HardNB_0.99-D3_l2': '[+0.121, +0.149]', 'B0-D3_cos': '[+0.074, +0.103]', 'HardNB_0.99-D3_cos': '[+0.133, +0.160]'}
+STALL {'B0-D3_l2': '[+0.201, +0.216]', 'HardNB_0.99-D3_l2': '[+0.263, +0.278]', 'B0-D3_cos': '[+0.185, +0.200]', 'HardNB_0.99-D3_cos': '[+0.247, +0.261]'}
+HELD {'B0-D3_l2': '[+0.074, +0.133]', 'HardNB_0.99-D3_l2': '[+0.133, +0.189]', 'B0-D3_cos': '[+0.070, +0.125]', 'HardNB_0.99-D3_cos': '[+0.129, +0.182]'}
+ALL {'B0-D3_l2': '[+0.160, +0.184]', 'HardNB_0.99-D3_l2': '[+0.220, +0.243]', 'B0-D3_cos': '[+0.149, +0.172]', 'HardNB_0.99-D3_cos': '[+0.209, +0.231]'}
+            bench                     gen  D3_cos_auc  D3_l2_auc  B0_auc  HardNB_0.99_auc
+0       ComGenVID                    Sora       0.675      0.683   0.840            0.860
+1       ComGenVID                    VEO3       0.795      0.785   0.865            0.897
+2   VideoFeedback             AnimateDiff       0.591      0.431   0.846            0.962
+3   VideoFeedback                Fast-SVD       0.782      0.753   0.884            0.954
+4   VideoFeedback              LaVie-base       0.483      0.478   0.823            0.901
+5   VideoFeedback                    LVDM       0.299      0.364   0.875            0.963
+6   VideoFeedback              ModelScope       0.413      0.456   0.822            0.866
+7   VideoFeedback                    Pika       0.806      0.810   0.798            0.908
+8   VideoFeedback               SoRA-Clip       0.645      0.512   0.831            0.825
+9   VideoFeedback         Text2Video-Zero       0.210      0.120   0.836            0.881
+10  VideoFeedback           VideoCrafter2       0.788      0.655   0.937            0.988
+11  VideoFeedback          ZeroScope-576w       0.314      0.257   0.787            0.875
+12  VideoFeedback              Hotshot-XL       0.594      0.602   0.799            0.896
+13          AEGIS                   kling       0.767      0.730   0.606            0.743
+14          AEGIS                    sora       0.689      0.625   0.607            0.667
+15           GBPP         GenBusterPP_Mix       0.475      0.498   0.783            0.816
+16         GBMINI               cogvideox       0.545      0.576   0.811            0.832
+17         GBMINI             easyanimate       0.788      0.769   0.838            0.984
+18         GBMINI            hunyuanvideo       0.833      0.821   0.716            0.759
+19         GBMINI                ltxvideo       0.489      0.540   0.764            0.828
+20     DEEPACTION  BDAnimateDiffLightning       0.585      0.566   0.747            0.852
+21     DEEPACTION             CogVideoX5B       0.276      0.282   0.422            0.408
+22     DEEPACTION                RunwayML       0.471      0.494   0.705            0.802
+23     DEEPACTION                     Veo       0.537      0.514   0.459            0.430
+24     DEEPACTION               VideoPoet       0.477      0.459   0.660            0.684
+25       GenVideo                 Crafter       0.793      0.808   0.815            0.888
+26       GenVideo                    Gen2       0.899      0.898   0.879            0.960
+27       GenVideo                 HotShot       0.536      0.559   0.789            0.819
+28       GenVideo                   Lavie       0.674      0.674   0.853            0.887
+29       GenVideo              ModelScope       0.610      0.638   0.778            0.815
+30       GenVideo              MoonValley       0.818      0.819   0.726            0.947
+31       GenVideo             MorphStudio       0.649      0.667   0.829            0.890
+32       GenVideo                  Show_1       0.751      0.758   0.821            0.837
+33       GenVideo                    Sora       0.735      0.757   0.797            0.777
+34       GenVideo              WildScrape       0.667      0.676   0.728            0.776

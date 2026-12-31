@@ -1,0 +1,137 @@
+% TideNB-K in one figure. (a) The TIDE bank, built once from 120 real Kinetics-400 clips.
+% (b) Scoring one video. Orange/blue bars: HardNB minor bands; green: TIDE bank over the whole whitened space;
+% purple stars: changes with respect to TideNB.
+\begin{tikzpicture}[x=1cm,y=1cm,
+  box/.style={rounded corners=3pt, line width=0.8pt, align=center, font=\sffamily\scriptsize, text=labelgray, inner sep=3pt},
+  sumbox/.style={rounded corners=3pt, line width=0.8pt, draw=labelgray, fill=white, font=\sffamily\scriptsize, text=labelgray, inner sep=3pt, minimum height=0.55cm}]
+% =============================== (a) bank, built once ===============================
+\draw[rounded corners=7pt, line width=0.8pt, draw=gray!55, fill=gray!5] (0,6.95) rectangle (20.1,10.75);
+\node[ttl, anchor=west] at (0.15,10.45) {(a) Dựng bank TIDE một lần, chỉ từ video thật};
+\foreach \dy in {0.0,0.22,0.44}{
+  \fill[embdark!85] (0.2+\dy*0.4,7.55+\dy) rectangle ++(1.25,0.85);
+  \foreach \px in {0.22,0.47,...,1.3} {\fill[white] (0.2+\dy*0.4+\px-0.05,7.6+\dy) rectangle ++(0.08,0.07);
+                                        \fill[white] (0.2+\dy*0.4+\px-0.05,8.31+\dy) rectangle ++(0.08,0.07);}
+  \fill[encgray] (0.3+\dy*0.4,7.72+\dy) rectangle ++(1.05,0.52);}
+\node[lbl] at (1.0,9.45) {120 clip thật\\Kinetics-400};
+\draw[arr] (1.9,8.6) to[out=40,in=180] (2.45,9.45);
+\draw[arr] (1.9,8.2) to[out=-30,in=180] (2.45,8.05);
+\node[box, draw=tempdark, fill=tempfill, minimum width=2.2cm, minimum height=0.78cm] (vj) at (3.6,9.45) {Wan2.1 VAE\\mã hóa cả clip};
+\node[box, draw=spatdark, fill=spatfill, minimum width=2.2cm, minimum height=0.78cm] (vf) at (3.6,8.05) {Wan2.1 VAE\\từng khung riêng};
+\node[box, fill=encgray, minimum width=1.45cm, minimum height=0.6cm] (dj) at (5.85,9.45) {DINOv3 L24};
+\node[box, fill=encgray, minimum width=1.45cm, minimum height=0.6cm] (df) at (5.85,8.05) {DINOv3 L24};
+\draw[sarr] (vj.east) -- (dj.west);
+\draw[sarr] (vf.east) -- (df.west);
+\node[font=\sffamily\small, text=labelgray] (xj) at (7.2,9.45) {$x^{\mathrm{J}}_i$};
+\node[font=\sffamily\small, text=labelgray] (xf) at (7.2,8.05) {$x^{\mathrm{F}}_i$};
+\draw[sarr] (dj.east) -- (xj.west);
+\draw[sarr] (df.east) -- (xf.west);
+\node[circle, draw=labelgray, line width=0.8pt, minimum size=0.42cm, inner sep=0pt, font=\sffamily\bfseries] (mn) at (8.05,8.75) {$-$};
+\draw[sarr] (xj.east) to[out=0,in=90] (mn.north);
+\draw[sarr] (xf.east) to[out=0,in=-90] (mn.south);
+\node[font=\sffamily\scriptsize, text=labelgray, align=center] (dl) at (9.3,8.75) {$\delta_i=x^{\mathrm{J}}_i-x^{\mathrm{F}}_i$\\[-1pt]{\tiny (hiệu TIDE)}};
+\draw[sarr] (mn.east) -- (dl.west);
+\node[box, draw=spatline, fill=spatfill, minimum width=3.6cm, minimum height=0.8cm] (ms) at (12.55,9.45) {$\times W_{\mathrm{spat}}$ (VATEX)\\giữ cả 1024 trục, chuẩn hóa};
+\node[box, draw=templine, fill=tempfill, minimum width=3.6cm, minimum height=0.8cm] (mt) at (12.55,8.05) {$\times W_{\mathrm{temp}}$ (VATEX)\\giữ cả 1023 trục, chuẩn hóa};
+\draw[sarr] (dl.east) to[out=25,in=180] (ms.west);
+\draw[sarr] (dl.east) to[out=-25,in=180] (mt.west);
+\node[ours] at (14.45,9.95) {};
+\node[ours] at (14.45,8.55) {};
+\bankicon{15.05}{9.05}{tidegreen}
+\bankicon{15.05}{7.65}{tidegreen}
+\draw[sarr] (ms.east) -- (15.0,9.45);
+\draw[sarr] (mt.east) -- (15.0,8.05);
+\node[font=\sffamily\scriptsize, text=labelgray, align=left, anchor=west] at (16.1,9.45) {$\tilde d_1,\dots,\tilde d_{120}\in\mathbb{R}^{1024}$:\\bank của nhánh không gian};
+\node[font=\sffamily\scriptsize, text=labelgray, align=left, anchor=west] at (16.1,8.05) {$\tilde e_1,\dots,\tilde e_{120}\in\mathbb{R}^{1023}$:\\bank của nhánh thời gian};
+% =============================== (b) scoring one video ===============================
+\node[ttl, anchor=west] at (0.1,6.62) {(b) Chấm điểm một video};
+\pipelineleft
+\draw[rounded corners=7pt, line width=0.9pt, draw=spatline, fill=spatfill] (5.35,3.2) rectangle (15.95,6.55);
+\draw[rounded corners=7pt, line width=0.9pt, draw=templine, fill=tempfill] (5.35,0) rectangle (15.95,2.95);
+\node[ttl, anchor=north west] at (5.45,6.5) {Nhánh không gian};
+\node[ttl, anchor=north west] at (5.45,2.9) {Nhánh thời gian};
+% ---------------- spatial branch
+\fbars{5.6}{4.85}{4}{spatlight}
+\draw[-{Stealth[length=1.2mm]}, line width=0.7pt, spatdark] (6.29,4.85) -- (6.47,4.85);
+\fill[spatdark] (6.52,4.5) rectangle ++(0.14,0.7);
+\node[lbl] at (6.13,5.72) {Trung bình\\clip};
+\draw[sarr] (6.8,4.85) -- (7.15,4.85);
+\slab{7.25}{4.43}{0.85}{spatdark}
+\node[lbl] at (7.42,5.72) {Làm\\trắng};
+\draw[sarr] (7.65,4.97) to[out=60,in=180] (8.3,5.62);
+\draw[sarr] (7.65,4.73) to[out=-60,in=180] (8.3,4.05);
+% upper path: HardNB band energy
+\spectrum{8.35}{9.55}{5.3}{0.65}{18}{3}{spatlight}{spatdark}
+\node[sublbl, font=\sffamily\bfseries\scriptsize] at (9.75,6.22) {dải phụ 901--1020};
+\draw[sarr] (9.6,5.62) -- (9.98,5.62);
+\tri{10.05}{5.62}{0.62}{spatdark}{$H$}
+% lower path: TIDE bank over the whole whitened space
+\spectrum{8.35}{9.55}{3.72}{0.65}{18}{18}{spatlight}{tidegreen!65}
+\node[sublbl, font=\sffamily\bfseries\scriptsize] at (8.95,3.45) {cả 1024 trục};
+\node[ours] at (9.85,3.47) {};
+\draw[sarr] (9.6,4.05) -- (9.85,4.05);
+\bankicon{9.9}{3.65}{tidegreen}
+\node[sublbl, font=\sffamily\scriptsize] at (10.35,4.68) {bank $\tilde d_i$};
+\draw[sarr] (10.82,4.05) -- (10.98,4.05);
+\tri{11.02}{4.05}{0.62}{tidegreen}{$\tilde T$}
+\node[sumbox] (ss) at (12.7,4.85) {$\tfrac12H+\tfrac12\tilde T$};
+\draw[sarr] (10.7,5.62) to[out=0,in=150] (ss.north west);
+\draw[sarr] (11.66,4.05) to[out=0,in=-150] (ss.south west);
+\draw[sarr] (ss.east) -- (13.75,4.85);
+\node[lbl, font=\sffamily\scriptsize, anchor=west] at (13.8,4.85) {$s_{\mathrm{s}}=\log(\cdot)$};
+% ---------------- temporal branch
+\diffs{5.95}{1.45}{templight}
+\node[lbl] at (5.95,2.3) {Hiệu hai\\khung};
+\draw[sarr] (6.4,1.45) -- (6.7,1.45);
+\unitcircle{7.1}{1.45}{tempdark}
+\node[lbl] at (7.1,0.55) {Chuẩn hóa\\độ dài};
+\draw[sarr] (7.5,1.45) -- (7.75,1.45);
+\slab{7.85}{1.03}{0.85}{tempdark}
+\node[lbl] at (8.0,2.3) {Làm\\trắng};
+\draw[sarr] (8.25,1.57) to[out=60,in=180] (8.7,2.2);
+\draw[sarr] (8.25,1.33) to[out=-60,in=180] (8.7,0.72);
+% upper path: HardNB band energy of each step
+\spectrum{8.75}{9.75}{1.93}{0.55}{15}{3}{templight}{tempdark}
+\node[sublbl, font=\sffamily\bfseries\scriptsize] at (9.7,2.72) {dải phụ 948--1020};
+\draw[sarr] (9.8,2.2) -- (10.05,2.2);
+\tri{10.1}{2.2}{0.66}{tempdark}{$H_t$}
+% lower path: TIDE bank over the whole whitened space, for each step
+\spectrum{8.75}{9.75}{0.42}{0.55}{15}{15}{templight}{tidegreen!65}
+\node[sublbl, font=\sffamily\bfseries\scriptsize] at (9.25,0.17) {cả 1023 trục};
+\draw[sarr] (9.78,0.72) -- (9.92,0.72);
+\bankicon{9.95}{0.32}{tidegreen}
+\node[ours] at (10.91,1.18) {};
+\node[sublbl, font=\sffamily\scriptsize] at (10.4,1.35) {bank $\tilde e_i$};
+\draw[sarr] (10.87,0.72) -- (11.0,0.72);
+\tri{11.02}{0.72}{0.66}{tidegreen}{$\tilde T_t$}
+\node[sumbox] (ts) at (12.6,1.45) {$\tfrac12H_t+\tfrac12\tilde T_t$};
+\draw[sarr] (10.78,2.2) to[out=0,in=150] (ts.north west);
+\draw[sarr] (11.7,0.72) to[out=0,in=-150] (ts.south west);
+\draw[sarr] (ts.east) -- (13.5,1.45);
+\tri{13.55}{1.45}{0.72}{tempdark}{max}
+\node[lbl] at (13.9,0.55) {Max theo\\bước};
+\draw[sarr] (14.3,1.45) -- (14.45,1.45);
+\node[lbl, font=\sffamily\scriptsize, anchor=west] at (14.47,1.45) {$s_{\mathrm{t}}=\log(\cdot)$};
+% ---------------- fusion, gauge and legend
+\draw[arr] (16.0,4.55) to[bend left=22] (16.45,3.45);
+\draw[arr] (16.0,1.35) to[bend right=22] (16.45,2.45);
+\draw[rounded corners=5pt, line width=0.9pt, draw=labelgray!80, fill=fusgray] (16.45,1.95) rectangle (18.55,3.95);
+\node[lbl] at (17.5,4.35) {Gộp log};
+\node[align=center, text=labelgray, font=\sffamily] at (17.5,2.95) {$S=\tfrac12 s_{\mathrm{s}}$\\[2pt]$+\,\tfrac12 s_{\mathrm{t}}$};
+\draw[arr] (18.6,2.95) -- (18.8,2.95);
+\foreach \i/\gc in {0/tidegreen,1/tidegreen!75!yellow,2/tidegreen!50!yellow,3/tidegreen!25!yellow,4/yellow!80!orange,
+                    5/orange!60!yellow,6/orange,7/fakered!55!orange,8/fakered!80!orange,9/fakered}{
+  \pgfmathsetmacro{\aa}{180-18*\i}\pgfmathsetmacro{\bb}{180-18*(\i+1)}
+  \fill[\gc] (19.45,2.75) ++(\aa:0.58) arc[start angle=\aa, end angle=\bb, radius=0.58] -- ++(\bb+180:0.2)
+    arc[start angle=\bb, end angle=\aa, radius=0.38] -- cycle;}
+\draw[line width=1.2pt, labelgray] (19.45,2.75) -- ++(38:0.5);
+\fill[labelgray] (19.45,2.75) circle (0.07);
+\node[font=\sffamily\bfseries\tiny, text=tidegreen] at (19.05,2.5) {THẬT};
+\node[font=\sffamily\bfseries\tiny, text=fakered] at (19.87,2.5) {GIẢ};
+\fill[spatdark] (16.2,1.12) rectangle ++(0.2,0.2);
+\fill[tempdark] (16.42,1.12) rectangle ++(0.2,0.2);
+\node[sublbl, font=\sffamily\scriptsize, anchor=west] at (16.7,1.22) {dải trục phụ (như HardNB)};
+\fill[tidegreen] (16.31,0.7) rectangle ++(0.2,0.2);
+\node[sublbl, font=\sffamily\scriptsize, anchor=west] at (16.7,0.8) {bank TIDE trên cả không gian};
+\node[ours] at (16.41,0.38) {};
+\node[sublbl, font=\sffamily\scriptsize, anchor=west] at (16.7,0.38) {đổi so với TideNB};
+\end{tikzpicture}

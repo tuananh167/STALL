@@ -1,0 +1,34 @@
+% Step 4: does TideNB-K change the motion and source effects found in step 2?
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+\begin{groupplot}[group style={group size=3 by 1, horizontal sep=1.35cm},
+  scale only axis, height=3.0cm,
+  axis line style={labelgray}, tick style={labelgray},
+  title style={font=\sffamily\bfseries\scriptsize, align=center},
+  legend style={font=\sffamily\tiny, draw=none, fill=white, fill opacity=0.85, text opacity=1, row sep=-1pt},
+  legend cell align=left]
+% (a) AUROC inside motion terciles of the reals
+\nextgroupplot[title={(a) AUROC khi so trong\\cùng mức chuyển động}, width=4.1cm, xmin=-0.25, xmax=2.25, ymin=0.73, ymax=0.92,
+  xtick={0,1,2}, xticklabels={thấp,vừa,cao}, xlabel={mức chuyển động (chia ba theo clip thật)}, ylabel={AUROC trung bình},
+  legend style={at={(0.03,0.03)}, anchor=south west}, every axis plot/.append style={mark size=1.6pt}]
+\addplot[stallgray, mark=x, line width=0.9pt] table[x=t, y=STALL] {../figdata/motion_tercile.dat}; \addlegendentry{STALL}
+\addplot[hardblue, mark=o, line width=0.9pt] table[x=t, y=HardNB] {../figdata/motion_tercile.dat}; \addlegendentry{HardNB}
+\addplot[tnbgreen, mark=square, line width=0.9pt] table[x=t, y=TideNB] {../figdata/motion_tercile.dat}; \addlegendentry{TideNB}
+\addplot[ourpurple, mark=diamond*, line width=0.9pt] table[x=t, y=TideNBK] {../figdata/motion_tercile.dat}; \addlegendentry{TideNB-K}
+% (b) DeepAction pairs: TideNB vs TideNB-K
+\nextgroupplot[title={(b) DeepAction, cặp cùng prompt:\\TideNB so với TideNB-K}, width=5.2cm, ybar, bar width=3.2pt,
+  xmin=-0.6, xmax=4.6, ymin=0, ymax=1.5, ytick={0,0.25,0.5,0.75,1}, xtick={0,...,4}, xticklabels from table={../figdata/deepaction_pairs2.dat}{gen},
+  xticklabel style={rotate=20, anchor=north east, font=\sffamily\tiny}, ylabel={tỉ lệ thắng theo cặp},
+  legend style={at={(0.5,1.0)}, anchor=north, legend columns=2, font=\sffamily\tiny}]
+\addplot[fill=tnbgreen!40, draw=none] table[x=x, y=tide_less] {../figdata/deepaction_pairs2.dat}; \addlegendentry{TideNB, giả ít động hơn}
+\addplot[fill=tnbgreen, draw=none] table[x=x, y=tide_more] {../figdata/deepaction_pairs2.dat}; \addlegendentry{TideNB, giả động hơn}
+\addplot[fill=ourpurple!40, draw=none] table[x=x, y=full_less] {../figdata/deepaction_pairs2.dat}; \addlegendentry{TideNB-K, ít động hơn}
+\addplot[fill=ourpurple, draw=none] table[x=x, y=full_more] {../figdata/deepaction_pairs2.dat}; \addlegendentry{TideNB-K, động hơn}
+\draw[labelgray, dashed] (axis cs:-0.6,0.5) -- (axis cs:4.6,0.5);
+% (c) real-vs-real shift
+\nextgroupplot[title={(c) Lệch giữa các nguồn thật:\\trung bình $|\mathrm{AUROC}-0.5|$, 36 cặp}, width=4.1cm, ybar, bar width=9pt,
+  xmin=-0.7, xmax=5.7, ymin=0, ymax=0.14, xtick={0,...,5},
+  xticklabels={STALL,HardNB,TideNB,Ý tưởng 1,Ý tưởng 2,TideNB-K}, xticklabel style={rotate=40, anchor=north east, font=\sffamily\tiny},
+  ylabel={độ lệch}, nodes near coords, nodes near coords style={font=\sffamily\tiny, /pgf/number format/fixed, /pgf/number format/precision=3}]
+\addplot[fill=labelgray!55, draw=none] coordinates {(0,0.1215) (1,0.0973) (2,0.0947) (3,0.0945) (4,0.0941) (5,0.0985)};
+\end{groupplot}
+\end{tikzpicture}

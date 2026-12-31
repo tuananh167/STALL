@@ -1,0 +1,12 @@
+CGV  2s MSVD                         n= 1698  max|official TideNB - ours| = 2.46e-08   max|official alpha=0 - our HardNB| = 2.17e-08
+CGV  2s Sora                         n= 1700  max|official TideNB - ours| = 2.72e-08   max|official alpha=0 - our HardNB| = 2.40e-08
+CGV  2s VEO3                         n= 1700  max|official TideNB - ours| = 2.89e-08   max|official alpha=0 - our HardNB| = 2.91e-08
+GV   2s Crafter                      n=  188  max|official TideNB - ours| = 2.49e-08   max|official alpha=0 - our HardNB| = 2.10e-08
+DA   2s BDAnimateDiffLightning       n=  200  max|official TideNB - ours| = 1.74e-08   max|official alpha=0 - our HardNB| = 1.81e-08
+DA   2s CogVideoX5B                  n=  200  max|official TideNB - ours| = 1.47e-08   max|official alpha=0 - our HardNB| = 1.60e-08
+DA   2s Pexels                       n=  100  max|official TideNB - ours| = 1.65e-08   max|official alpha=0 - our HardNB| = 1.67e-08
+DA   2s RunwayML                     n=  200  max|official TideNB - ours| = 1.97e-08   max|official alpha=0 - our HardNB| = 1.98e-08
+DA   2s Veo                          n=  100  max|official TideNB - ours| = 1.78e-08   max|official alpha=0 - our HardNB| = 1.79e-08
+DA   2s VideoPoet                    n=  200  max|official TideNB - ours| = 2.14e-08   max|official alpha=0 - our HardNB| = 1.92e-08
+
+6286 clips: largest difference TideNB 2.89e-08, HardNB 2.91e-08  (8 s)

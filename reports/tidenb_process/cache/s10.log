@@ -1,0 +1,4 @@
+spatial  bank 120 x 120: trace 1.000, top eigenvalue 0.133, 16 of 120 eigen-directions hold half the trace, mean |cos| 0.127
+         TIDE difference energy inside the band: 22.2% (mean per difference), 22.8% (pooled); the band is 11.7% of the axes
+temporal bank 120 x 73: trace 1.000, top eigenvalue 0.129, 12 of 73 eigen-directions hold half the trace, mean |cos| 0.138
+         TIDE difference energy inside the band: 11.1% (mean per difference), 11.3% (pooled); the band is 7.1% of the axes

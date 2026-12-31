@@ -1,0 +1,6 @@
+x gen moves_more hard_less hard_more tide_less tide_more full_less full_more hard_all tide_all full_all
+0 AnimateDiff-L 0.355 0.922 0.831 0.946 0.887 0.961 0.930 0.890 0.925 0.950
+1 CogVideoX-5B 0.755 0.571 0.377 0.592 0.404 0.612 0.457 0.425 0.450 0.495
+2 RunwayML 0.585 0.928 0.709 0.940 0.838 0.952 0.863 0.800 0.880 0.900
+3 Veo 0.450 0.582 0.267 0.600 0.333 0.600 0.400 0.440 0.480 0.510
+4 VideoPoet 0.555 0.865 0.604 0.843 0.640 0.899 0.685 0.720 0.730 0.780

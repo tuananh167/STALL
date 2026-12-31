@@ -1,0 +1,15 @@
+spatial bank unit(delta W_spat) vs TideNB D_temporal_full: max |diff| = 9.51e-16
+bank shapes: spatial (120, 1024), temporal (120, 1023)
+
+CGV  2s MSVD                         n= 1698   TideNB-K 1.25e-08   TideNB 2.46e-08   HardNB 2.17e-08
+CGV  2s Sora                         n= 1700   TideNB-K 1.20e-08   TideNB 2.72e-08   HardNB 2.40e-08
+CGV  2s VEO3                         n= 1700   TideNB-K 1.55e-08   TideNB 2.89e-08   HardNB 2.91e-08
+GV   2s Crafter                      n=  188   TideNB-K 7.50e-09   TideNB 2.49e-08   HardNB 2.10e-08
+DA   2s BDAnimateDiffLightning       n=  200   TideNB-K 7.39e-09   TideNB 1.74e-08   HardNB 1.81e-08
+DA   2s CogVideoX5B                  n=  200   TideNB-K 7.37e-09   TideNB 1.47e-08   HardNB 1.60e-08
+DA   2s Pexels                       n=  100   TideNB-K 8.26e-09   TideNB 1.65e-08   HardNB 1.67e-08
+DA   2s RunwayML                     n=  200   TideNB-K 5.95e-09   TideNB 1.97e-08   HardNB 1.98e-08
+DA   2s Veo                          n=  100   TideNB-K 9.44e-09   TideNB 1.78e-08   HardNB 1.79e-08
+DA   2s VideoPoet                    n=  200   TideNB-K 1.18e-08   TideNB 2.14e-08   HardNB 1.92e-08
+
+6286 clips: largest |package - report| TideNB-K 1.55e-08, TideNB 2.89e-08, HardNB 2.91e-08  (10 s)

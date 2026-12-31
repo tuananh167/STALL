@@ -1,0 +1,51 @@
+% per-benchmark macro AUROC
+VideoFeedback & 11 & 0.840 & 0.911 & 0.936 & 0.882 & 0.948 & 0.940 & \textbf{0.956} \\
+GenVideo & 10 & 0.801 & 0.860 & 0.896 & 0.893 & 0.913 & 0.901 & \textbf{0.927} \\
+ComGenVID & 2 & 0.852 & 0.879 & 0.888 & 0.794 & 0.899 & 0.885 & \textbf{0.902} \\
+AEGIS & 2 & 0.607 & 0.705 & 0.736 & 0.683 & 0.753 & 0.732 & \textbf{0.763} \\
+GenBuster++ & 1 & 0.783 & 0.816 & 0.838 & 0.744 & 0.854 & 0.837 & \textbf{0.863} \\
+GenBuster-200K & 4 & 0.782 & 0.851 & 0.889 & 0.833 & 0.911 & 0.894 & \textbf{0.929} \\
+DeepAction & 5 & 0.599 & 0.635 & 0.670 & 0.595 & 0.689 & 0.677 & \textbf{0.702} \\
+3 bộ của STALL & 23 & 0.824 & 0.886 & 0.914 & 0.879 & 0.928 & 0.918 & \textbf{0.939} \\
+4 bộ mới & 12 & 0.677 & 0.734 & 0.768 & 0.702 & 0.788 & 0.772 & \textbf{0.801} \\
+Cả 35 generator & 35 & 0.774 & 0.834 & 0.864 & 0.818 & 0.880 & 0.868 & \textbf{0.891} \\
+% R@1% FPR
+STALL_bench & 12.2 & 27.4 & 54.0 & 42.9 & 62.2 & 55.4 & 67.8 \\
+heldout & 9.0 & 24.7 & 37.0 & 22.9 & 42.0 & 37.8 & 44.9 \\
+all35 & 11.1 & 26.5 & 48.2 & 36.0 & 55.3 & 49.4 & 60.0 \\
+% per generator rows
+VideoFeedback & AnimateDiff & 0.846 & 0.962 & 0.983 & 0.936 & 0.988 & 0.983 & \textbf{0.989} \\
+VideoFeedback & Fast-SVD & 0.884 & 0.954 & 0.975 & 0.951 & 0.983 & 0.975 & \textbf{0.987} \\
+VideoFeedback & Hotshot-XL (1 s) & 0.799 & 0.896 & 0.927 & 0.893 & 0.942 & 0.931 & \textbf{0.951} \\
+VideoFeedback & LaVie-base & 0.823 & 0.901 & 0.928 & 0.806 & 0.938 & 0.926 & \textbf{0.939} \\
+VideoFeedback & LVDM & 0.875 & 0.963 & 0.991 & 0.974 & 0.996 & 0.992 & \textbf{0.997} \\
+VideoFeedback & ModelScope & 0.822 & 0.866 & 0.896 & 0.788 & 0.916 & 0.898 & \textbf{0.929} \\
+VideoFeedback & Pika & 0.798 & 0.908 & 0.943 & 0.911 & 0.957 & 0.946 & \textbf{0.965} \\
+VideoFeedback & SoRA-Clip & 0.831 & 0.825 & 0.828 & 0.797 & 0.836 & 0.842 & \textbf{0.853} \\
+VideoFeedback & Text2Video-Zero & 0.836 & 0.881 & 0.898 & 0.782 & 0.920 & 0.903 & \textbf{0.940} \\
+VideoFeedback & VideoCrafter2 & 0.937 & 0.988 & 0.994 & 0.966 & 0.996 & 0.995 & \textbf{0.997} \\
+VideoFeedback & ZeroScope-576w & 0.787 & 0.875 & 0.930 & 0.894 & 0.951 & 0.944 & \textbf{0.967} \\
+GenVideo & Crafter & 0.815 & 0.888 & 0.945 & 0.929 & 0.962 & 0.946 & \textbf{0.975} \\
+GenVideo & Gen2 & 0.879 & 0.960 & 0.987 & 0.975 & 0.992 & 0.987 & \textbf{0.994} \\
+GenVideo & HotShot (1 s) & 0.789 & 0.819 & 0.857 & 0.834 & 0.879 & 0.863 & \textbf{0.897} \\
+GenVideo & Lavie & 0.853 & 0.887 & 0.921 & 0.881 & 0.939 & 0.923 & \textbf{0.949} \\
+GenVideo & ModelScope & 0.778 & 0.815 & 0.864 & 0.884 & 0.892 & 0.875 & \textbf{0.917} \\
+GenVideo & MoonValley (1 s) & 0.726 & 0.947 & 0.993 & 0.990 & 0.995 & 0.990 & \textbf{0.997} \\
+GenVideo & MorphStudio & 0.829 & 0.890 & 0.936 & 0.918 & 0.953 & 0.940 & \textbf{0.965} \\
+GenVideo & Show 1 & 0.821 & 0.837 & 0.868 & 0.867 & 0.890 & 0.878 & \textbf{0.910} \\
+GenVideo & Sora & 0.797 & 0.777 & 0.794 & 0.836 & 0.819 & 0.804 & \textbf{0.846} \\
+GenVideo & WildScrape & 0.728 & 0.776 & 0.794 & \textbf{0.819} & 0.804 & 0.799 & \textbf{0.819} \\
+ComGenVID & Sora & 0.840 & 0.860 & 0.866 & 0.753 & 0.877 & 0.865 & \textbf{0.881} \\
+ComGenVID & VEO3 & 0.865 & 0.897 & 0.911 & 0.835 & 0.921 & 0.905 & \textbf{0.923} \\
+AEGIS & kling & 0.606 & 0.743 & 0.795 & 0.740 & 0.821 & 0.780 & \textbf{0.830} \\
+AEGIS & sora & 0.607 & 0.667 & 0.677 & 0.626 & 0.685 & 0.684 & \textbf{0.695} \\
+GenBuster++ & GenBusterPP Mix & 0.783 & 0.816 & 0.838 & 0.744 & 0.854 & 0.837 & \textbf{0.863} \\
+GenBuster-200K & cogvideox & 0.811 & 0.832 & 0.865 & 0.780 & 0.894 & 0.868 & \textbf{0.914} \\
+GenBuster-200K & easyanimate & 0.838 & 0.984 & 0.997 & 0.977 & \textbf{0.998} & 0.996 & \textbf{0.998} \\
+GenBuster-200K & hunyuanvideo & 0.716 & 0.759 & 0.807 & 0.710 & 0.840 & 0.805 & \textbf{0.862} \\
+GenBuster-200K & ltxvideo & 0.764 & 0.828 & 0.886 & 0.866 & 0.911 & 0.907 & \textbf{0.941} \\
+DeepAction & BDAnimateDiffLightning & 0.747 & 0.852 & 0.888 & 0.790 & 0.912 & 0.893 & \textbf{0.923} \\
+DeepAction & CogVideoX5B & 0.422 & 0.408 & 0.424 & 0.381 & 0.437 & 0.444 & \textbf{0.455} \\
+DeepAction & RunwayML & 0.705 & 0.802 & 0.869 & 0.721 & 0.894 & 0.859 & \textbf{0.898} \\
+DeepAction & Veo & 0.459 & 0.430 & 0.469 & 0.471 & 0.474 & 0.485 & \textbf{0.492} \\
+DeepAction & VideoPoet & 0.660 & 0.684 & 0.698 & 0.614 & 0.730 & 0.705 & \textbf{0.743} \\

@@ -1,0 +1,49 @@
+% HardNB pipeline (redrawn from the paper figure, Vietnamese labels). Red stars: blocks HardNB changes in STALL.
+\begin{tikzpicture}[x=1cm,y=1cm]
+\pipelineleft
+\panels
+% ---------------- spatial branch
+\fbars{5.55}{4.6}{4}{spatlight}
+\draw[-{Stealth[length=1.2mm]}, line width=0.7pt, spatdark] (6.24,4.6) -- (6.42,4.6);
+\fill[spatdark] (6.47,4.25) rectangle ++(0.14,0.7);
+\node[lbl] at (6.08,5.5) {Trung bình\\clip};
+\node[chg] at (6.85,5.72) {};
+\draw[sarr] (6.8,4.6) -- (7.2,4.6);
+\slab{7.3}{4.18}{0.85}{spatdark}
+\node[lbl] at (7.47,5.5) {Làm\\trắng};
+\draw[sarr] (7.8,4.6) -- (8.2,4.6);
+\spectrum{8.3}{9.7}{4.22}{0.8}{22}{3}{spatlight}{tidegreen!75}
+\draw[starred, dashed, line width=0.6pt] (9.48,4.17) rectangle (9.73,4.42);
+\node[lbl] at (9.0,5.5) {Dải trục phụ\\901--1020};
+\node[chg] at (9.95,5.72) {};
+\draw[sarr] (9.85,4.6) -- (10.4,4.6);
+\tri{10.45}{4.6}{0.75}{spatdark}{$\Sigma$}
+\node[lbl] at (10.82,5.5) {Năng lượng\\trung bình};
+\draw[sarr] (11.35,4.6) -- (12.0,4.6);
+\node[lbl, font=\sffamily\small] at (13.4,4.6) {$H=\frac{1}{120}\sum_{k\in\mathcal{N}}\bar{y}_k^2$};
+% ---------------- temporal branch
+\diffs{5.95}{1.4}{templight}
+\node[lbl] at (5.95,2.3) {Hiệu hai\\khung};
+\draw[sarr] (6.4,1.4) -- (6.8,1.4);
+\unitcircle{7.25}{1.4}{tempdark}
+\node[lbl] at (7.25,2.3) {Chuẩn hóa\\độ dài};
+\draw[sarr] (7.7,1.4) -- (8.15,1.4);
+\slab{8.25}{0.98}{0.85}{tempdark}
+\node[lbl] at (8.42,2.3) {Làm\\trắng};
+\draw[sarr] (8.75,1.4) -- (9.15,1.4);
+\spectrum{9.25}{10.5}{1.02}{0.8}{20}{3}{templight}{tidegreen!75}
+\draw[starred, dashed, line width=0.6pt] (10.28,0.97) rectangle (10.53,1.22);
+\node[lbl] at (9.88,2.3) {Dải trục phụ\\948--1020};
+\node[chg] at (10.82,2.52) {};
+\draw[sarr] (10.65,1.4) -- (11.15,1.4);
+\tri{11.2}{1.4}{0.75}{tempdark}{max}
+\node[lbl] at (11.57,2.3) {Max theo\\bước};
+\node[chg] at (12.2,2.52) {};
+\draw[sarr] (12.05,1.4) -- (12.6,1.4);
+\node[lbl, font=\sffamily\small] at (13.25,1.4) {$\max_t H_t$};
+\node[lbl, font=\sffamily\scriptsize] at (13.9,0.72) {$H_t=\frac{1}{73}\sum_{k\in\mathcal{N}_\Delta} z_{t,k}^2$};
+\pipelineright{Gộp log \tikz\node[chg]{};}{\scriptsize$\tfrac12\log H$\\[1pt]\scriptsize$+\,\tfrac12\log\max_t H_t$}
+\node[chg] at (16.25,0.62) {};
+\node[sublbl, font=\sffamily\scriptsize, anchor=west] at (16.4,0.62) {khối HardNB đổi;};
+\node[sublbl, font=\sffamily\scriptsize, anchor=west] at (16.4,0.28) {khối khác giữ như STALL};
+\end{tikzpicture}

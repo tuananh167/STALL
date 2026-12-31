@@ -1,0 +1,829 @@
+% Báo cáo quá trình: STALL -> HardNB -> TideNB -> TideNB-K (CVPR two-column, no page limit).
+% TideNB-K = TideNB kế thừa HardNB (cùng công thức cho hai nhánh) và TIDE-L24 (bank trên cả không gian), vẫn dùng VATEX.
+% Build: pdflatex main && bibtex main && pdflatex main && pdflatex main && pdflatex main   (run from this folder)
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[pagenumbers]{cvpr}
+
+\usepackage[utf8]{vietnam}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{capt-of}
+\usepackage{framed}
+\usepackage{microtype}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\definecolor{quotebg}{RGB}{246,248,251}
+\definecolor{quotebar}{RGB}{54,125,189}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+\input{tex/styles.tex}
+
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\abstractname}{Tóm tắt}
+\floatname{algorithm}{Thuật toán}
+\renewcommand{\algorithmicrequire}{\textbf{Vào:}}
+\renewcommand{\algorithmicensure}{\textbf{Ra:}}
+
+% cvpr.sty uses OT1 bold fonts for headings; switch them so Vietnamese headings render in T5
+\renewcommand{\elvbf}{\fontsize{11}{13}\selectfont\bfseries}
+\renewcommand{\tenbf}{\fontsize{10}{12}\selectfont\bfseries}
+
+\makeatletter
+\def\abstract{%
+   \centerline{\large\bfseries\abstractname}%
+   \vspace*{12pt}\noindent%
+   \itshape\ignorespaces%
+}
+% rows of a table read from a file (primitive \input, so \bottomrule may follow it)
+\newcommand{\inputrows}[1]{\@@input #1 }
+\makeatother
+\raggedbottom
+
+\newenvironment{cvprquote}{%
+  \def\FrameCommand{{\color{quotebar}\vrule width 2pt}\colorbox{quotebg}}%
+  \MakeFramed{\advance\hsize-\width \FrameRestore}%
+  \small
+}{%
+  \endMakeFramed
+}
+
+% visible placeholder for a fact the author still has to supply
+\newcommand{\needs}[1]{\textcolor{red}{\textbf{[NEEDS: #1]}}}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\TNK}{TideNB-K}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\DeclareMathOperator{\normalize}{normalize}
+
+\setlength{\emergencystretch}{2em}
+\hfuzz=2pt
+
+\def\confName{CVPR}
+\def\confYear{2026}
+
+\title{Từ STALL đến \TNK\\[3pt]
+{\large Báo cáo quá trình: dựng lại bài gốc, tìm trường hợp lỗi, đặt giả thuyết và làm thí nghiệm}}
+
+\author{\needs{tên tác giả, mã số sinh viên, đơn vị}\\
+Ngày 31 tháng 12 năm 2026}
+
+\begin{document}
+
+\twocolumn[{%
+\renewcommand\twocolumn[1][]{#1}%
+\maketitle
+\begin{center}
+\resizebox{\textwidth}{!}{\input{tex/fig_process.tex}}
+\captionof{figure}{\textbf{Bốn bước của báo cáo, theo thứ tự đã làm.} Mỗi ô ghi việc chính của một bước và kết quả của nó. Ba số ở bước 1 là AUROC trung bình trên 35 generator của STALL, HardNB và TideNB khi chúng tôi chạy lại.}
+\label{fig:process}
+\end{center}
+\vspace{0.6em}
+}]
+
+\begin{abstract}
+Báo cáo này ghi lại bốn bước chúng tôi đã làm, theo đúng thứ tự (Hình~\ref{fig:process}).
+Ở bước 1, chúng tôi xem mười phương pháp phát hiện video do AI tạo ra, chọn STALL làm bài gốc, rồi dựng lại STALL cùng hai bản sửa đã có là HardNB và TideNB trên 7 bộ dữ liệu với 35 generator. AUROC trung bình của ba phương pháp là 0.774, 0.834 và 0.864, khớp với số đã công bố. Chúng tôi cũng chạy TIDE-L24, một bộ chấm chỉ đo năng lượng theo hướng TIDE trên trung bình clip (0.818).
+Ở bước 2, chúng tôi tìm các trường hợp lỗi. Hai generator của DeepAction là CogVideoX-5B và Veo vẫn dưới 0.5 với mọi phương pháp: trên dải trục phụ, video giả của chúng có ít năng lượng hơn video thật. TideNB có hai chỗ chưa dùng hết. Bank TIDE chỉ có ở nhánh không gian, dù ở nhánh thời gian nó cũng tách thật và giả tốt hơn năng lượng chia đều. Bank còn bị cắt về dải trục phụ, trong khi khoảng 78\% năng lượng của hiệu TIDE nằm ngoài dải. Chúng tôi tải 15 clip của DeepAction về xem: clip giả bị sót chuyển động nhiều, clip giả bị bắt gần như đứng yên.
+Ở bước 3, mỗi chỗ chưa dùng hết cho một ý tưởng nhỏ. Từ HardNB, chúng tôi lấy việc dùng cùng một công thức cho hai nhánh, nên đưa bank vào nhánh thời gian (ý tưởng 1). Từ TIDE-L24, chúng tôi lấy việc đo bank trên cả không gian đã làm trắng (ý tưởng 2). Gộp hai ý tưởng cho \TNK. \TNK{} vẫn dùng phép làm trắng VATEX, dải của HardNB và tỉ lệ trộn $\alpha=0.5$ của TideNB, nên không thêm hằng số nào và không học gì từ video giả.
+Ở bước 4, \TNK{} đạt AUROC 0.891, cao hơn TideNB 0.027 (khoảng tin cậy 95\%: 0.025 đến 0.030), thắng TideNB ở cả 35 generator, và nâng tỉ lệ bắt video giả ở mức báo nhầm 1\% từ 48.2\% lên 60.0\%. Khi thay bank TIDE bằng bank ngẫu nhiên, kết quả còn 0.820 đến 0.822, dưới cả HardNB. Hai lỗi chưa sửa được là thiếu năng lượng (CogVideoX-5B vẫn ở 0.455) và ảnh hưởng của chuyển động.
+\end{abstract}
+
+\begin{cvprquote}
+\textbf{Một số tên gọi dùng trong báo cáo}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=2pt, parsep=0pt]
+\item \textbf{Generator}: một mô hình sinh video, ví dụ Sora, Veo, CogVideoX-5B. Mỗi generator được so với video thật của cùng bộ dữ liệu.
+\item \textbf{AUROC}: xác suất một clip giả chọn ngẫu nhiên bị chấm ``giả hơn'' một clip thật chọn ngẫu nhiên. 0.5 là đoán bừa, 1 là hoàn hảo.
+\item \textbf{R@1\%}: tỉ lệ clip giả bị bắt khi đặt ngưỡng sao cho đúng 1\% clip thật bị báo nhầm.
+\item \textbf{Làm trắng}: phép biến đổi tuyến tính làm embedding của video thật có trung bình 0 và hiệp phương sai đơn vị. Trục $k$ là trục chính thứ $k$, xếp theo phương sai của video thật giảm dần; các trục cuối là \textbf{trục phụ}.
+\item \textbf{Dải trục phụ}: các trục 901--1020 (nhánh không gian) và 948--1020 (nhánh thời gian) mà HardNB dùng.
+\item \textbf{Bank TIDE}: 120 hướng lấy từ hiệu giữa hai cách tái tạo cùng một video thật bằng VAE của Wan2.1 (Mục~\ref{sec:tidenb}). TideNB cắt các hướng này về dải trục phụ; TIDE-L24 và \TNK{} giữ chúng trên cả không gian.
+\end{itemize}
+\end{cvprquote}
+
+% =====================================================================================
+\section{Bước 1: Tìm bài báo, chọn bài gốc và dựng lại}
+\label{sec:step1}
+
+\subsection{Các phương pháp đã xem}
+Chúng tôi bắt đầu bằng việc đọc các bài về phát hiện ảnh và video do AI tạo ra. Bảng~\ref{tab:survey} tóm tắt mười phương pháp, chia thành hai nhóm.
+Nhóm có huấn luyện học dấu vết không gian và thời gian từ video thật và video giả có nhãn~\cite{bai2024aigvdet,chen2024genvideo}. Hai bài gần đây thêm mô hình ngôn ngữ đa phương thức để vừa phát hiện vừa giải thích~\cite{wen2025busterx,wen2025busterxpp}. Nhóm này cần dữ liệu có nhãn được chọn lọc và thường kém đi với generator không có trong tập huấn luyện.
+Nhóm không huấn luyện có ba phương pháp cho ảnh, dùng sai số tái tạo~\cite{ricker2024aeroblade}, độ bền khi ảnh bị nhiễu~\cite{he2024rigid} hoặc chi phí mã hóa~\cite{cozzolino2024zed}; có thể áp chúng lên từng khung của video. Whitened CLIP~\cite{betser2025whitened} dùng embedding CLIP sau làm trắng làm thay thế cho likelihood của ảnh. D3~\cite{zheng2025d3} là bộ phát hiện video dựa trên hiệu bậc hai theo thời gian. STALL~\cite{stall2026} đưa ý tưởng likelihood sau làm trắng sang video, với một nhánh không gian và một nhánh thời gian.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{\textbf{Mười phương pháp đã xem ở bước 1.} Mỗi cột là AUROC trung bình theo generator trên một bộ của STALL. Dấu $^*$: số do bài STALL báo cáo; chúng tôi không chạy lại các phương pháp này. D3 và STALL là số chúng tôi tự chạy trên cùng các clip; số STALL trong ngoặc là số bài STALL báo cáo. Dấu ``--'': không có số trên các bộ này.}
+\label{tab:survey}
+\resizebox{\textwidth}{!}{%
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l c l l ccc}
+\toprule
+Phương pháp & Cần huấn luyện & Đầu vào & Ý tưởng chính & VideoFeedback & GenVideo & ComGenVID \\
+\midrule
+AIGVDet~\cite{bai2024aigvdet} & có & video & học bất thường không gian--thời gian & -- & -- & -- \\
+DeMamba~\cite{chen2024genvideo} & có & video & học trên bộ GenVideo & -- & -- & -- \\
+BusterX~\cite{wen2025busterx} & có & video & mô hình ngôn ngữ đa phương thức, có giải thích & -- & -- & -- \\
+BusterX++~\cite{wen2025busterxpp} & có & ảnh, video & như BusterX, gộp nhiều loại dữ liệu & -- & -- & -- \\
+\midrule
+AEROBLADE~\cite{ricker2024aeroblade} & không & ảnh (từng khung) & sai số tái tạo của autoencoder & 0.58$^*$ & 0.59$^*$ & 0.69$^*$ \\
+RIGID~\cite{he2024rigid} & không & ảnh (từng khung) & độ bền khi bị nhiễu & 0.63$^*$ & 0.65$^*$ & 0.57$^*$ \\
+ZED~\cite{cozzolino2024zed} & không & ảnh (từng khung) & chi phí mã hóa & 0.54$^*$ & 0.55$^*$ & 0.55$^*$ \\
+Whitened CLIP~\cite{betser2025whitened} & không & ảnh & likelihood sau làm trắng & -- & -- & -- \\
+D3~\cite{zheng2025d3} & không & video & hiệu bậc hai theo thời gian & 0.539 & 0.713 & 0.735 \\
+STALL~\cite{stall2026} & không & video & likelihood sau làm trắng, hai nhánh & \best{0.840} (0.83) & \best{0.801} (0.80) & \best{0.852} (0.85) \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\subsection{Chọn bài gốc}
+Chúng tôi chọn STALL làm bài gốc. Lý do chính là AI sinh video ngày càng phát triển, và khi watermark bị xóa thì cần một cách khác để phân biệt video thật với video do AI tạo. STALL chấm điểm chỉ từ nội dung các khung hình nên không cần watermark. Trong nhóm không huấn luyện ở Bảng~\ref{tab:survey}, STALL có AUROC cao nhất trên cả ba bộ (0.840, 0.801 và 0.852 khi chúng tôi chạy lại), hơn D3 từ 0.09 đến 0.30. STALL chỉ cần thống kê của video thật, và bài có công bố thống kê hiệu chỉnh tính trên VATEX~\cite{wang2019vatex}, nên chúng tôi chạy lại được đúng cách bài làm.
+
+HardNB và TideNB là hai bản sửa STALL đã có trước báo cáo này. HardNB là bài báo của chúng tôi (bản thảo trong \texttt{reports/paper\_hardnb}). TideNB nằm ở nhánh \texttt{codex/tidenb} (commit \texttt{6b778cd5}); theo README của nhánh, nó ghép HardNB với ý tưởng TIDE của Tran Ngoc Tuan Anh~\cite{tran2026tide}. Nhánh \texttt{TideCoreDinoL24} (commit \texttt{2c3d2a3a}) có thêm TIDE-L24, bản của TIDE chỉ dùng DINOv3 tầng 24. Vì vậy ở bước 1 chúng tôi dựng lại STALL, HardNB và TideNB, rồi chạy thêm TIDE-L24 trên cùng dữ liệu để so.
+
+\subsection{STALL hoạt động thế nào}
+\label{sec:stall}
+Hình~\ref{fig:stall} vẽ lại STALL. Video được lấy mẫu 8 khung mỗi giây, và một cửa sổ 2 giây cho $T=16$ khung. Mỗi khung đi qua DINOv3 ViT-L/16~\cite{simeoni2025dinov3}; lấy token CLS ở tầng 24 được $x_t\in\mathbb{R}^{1024}$. Chúng tôi viết vector theo hàng, như trong code.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{\input{tex/fig_stall.tex}}
+\caption{\textbf{STALL}~\cite{stall2026}. Mỗi khung được mã hóa bằng DINOv3 (tầng 24). Nhánh không gian làm trắng từng khung, tính log-likelihood Gauss trên mọi trục và giữ khung điển hình nhất. Nhánh thời gian chuẩn hóa độ dài hiệu hai khung liên tiếp, làm trắng, tính log-likelihood và giữ bước bất thường nhất. Hai điểm được đổi thành phân vị so với các clip VATEX, lấy trung bình và đổi dấu.}
+\label{fig:stall}
+\end{figure*}
+
+Nhánh không gian làm trắng từng khung bằng trung bình $\mu_s$ và ma trận $W_{\mathrm{spat}}\in\mathbb{R}^{1024\times1024}$ tính trên VATEX, rồi lấy log-likelihood Gauss của khung điển hình nhất:
+\begin{gather}
+y_t=(x_t-\mu_s)\,W_{\mathrm{spat}},\qquad s_{\mathrm{s}}=\max_t \ell(y_t),\\
+\ell(y)=-\tfrac12\bigl(d\log 2\pi+\norm{y}^2\bigr).
+\end{gather}
+Nhánh thời gian làm việc với hiệu hai khung liên tiếp đã chuẩn hóa độ dài, và giữ bước bất thường nhất:
+\begin{gather}
+\delta_t=\frac{x_{t+1}-x_t}{\norm{x_{t+1}-x_t}},\qquad
+z_t=(\delta_t-\mu_\Delta)\,W_{\mathrm{temp}},\\
+s_{\mathrm{t}}=\min_t \ell(z_t),
+\end{gather}
+với $W_{\mathrm{temp}}\in\mathbb{R}^{1024\times1023}$. Mỗi điểm được đổi thành phân vị $p_{\mathrm{s}},p_{\mathrm{t}}$ so với 33\,976 clip VATEX, và điểm cuối là $-\tfrac12(p_{\mathrm{s}}+p_{\mathrm{t}})$. Điểm càng cao thì clip càng có vẻ là giả.
+
+\subsection{Ba phương pháp có sẵn: HardNB, TideNB và TIDE-L24}
+\label{sec:tidenb}
+\paragraph{HardNB.}
+HardNB giữ bộ mã hóa, phép làm trắng và hai nhánh của STALL, và đổi các khối đánh dấu sao đỏ trong Hình~\ref{fig:hardnb}. Nhánh không gian lấy trung bình các khung trước khi chấm, $\bar y=\frac1T\sum_t y_t$. Mỗi nhánh chỉ nhìn một dải trục phụ: $\mathcal{N}=\{901,\dots,1020\}$ (120 trục) và $\mathcal{N}_\Delta=\{948,\dots,1020\}$ (73 trục). Trong dải, điểm là năng lượng trung bình, mọi trục có cùng trọng số:
+\begin{equation}
+H=\frac{1}{|\mathcal{N}|}\sum_{k\in\mathcal{N}}\bar y_k^{\,2},\qquad
+H_t=\frac{1}{|\mathcal{N}_\Delta|}\sum_{k\in\mathcal{N}_\Delta} z_{t,k}^{2}.
+\end{equation}
+Nhánh thời gian giữ bước có năng lượng lớn nhất, và hai nhánh được gộp bằng log:
+\begin{equation}
+S_{\mathrm{HardNB}}=\tfrac12\log H+\tfrac12\log\max_t H_t .
+\label{eq:hardnb}
+\end{equation}
+Bài HardNB cho thấy riêng việc chọn dải đã đóng góp 0.047 trong mức tăng 0.060 AUROC so với STALL.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{\input{tex/fig_hardnb.tex}}
+\caption{\textbf{HardNB}, vẽ lại theo hình trong bài HardNB. Sao đỏ đánh dấu các khối HardNB đổi so với STALL: lấy trung bình khung ở nhánh không gian, chỉ giữ dải trục phụ ở mỗi nhánh, chấm bằng năng lượng trung bình trong dải, giữ bước có năng lượng lớn nhất, và gộp hai nhánh bằng log. Các khối khác giữ như STALL.}
+\label{fig:hardnb}
+\end{figure*}
+
+\paragraph{TideNB.}
+TideNB thêm một bank hướng vào nhánh không gian. Bank được dựng một lần từ 120 clip thật của Kinetics-400~\cite{kay2017kinetics}. Mỗi clip được tái tạo bằng VAE của Wan2.1~\cite{wan2025wan} theo hai cách: mã hóa cả clip một lượt (joint) và mã hóa từng khung riêng (framewise). Lấy embedding DINOv3 tầng 24 của hai bản tái tạo được $x^{\mathrm{J}}_i$ và $x^{\mathrm{F}}_i$. Hiệu $\delta_i=x^{\mathrm{J}}_i-x^{\mathrm{F}}_i$ là hiệu TIDE~\cite{tran2026tide}; Hình~\ref{fig:tidenbk}a ở bước 3 vẽ cách dựng nó. TideNB đưa hiệu này qua phép làm trắng của nhánh không gian, cắt về dải $\mathcal{N}$ và chuẩn hóa độ dài:
+\begin{equation}
+d_i=\normalize\bigl((\delta_i W_{\mathrm{spat}})_{\mathcal{N}}\bigr),\qquad i=1,\dots,120 .
+\end{equation}
+Với $v=\bar y_{\mathcal{N}}$, năng lượng theo bank là $T=\frac{1}{120}\sum_i (v\cdot d_i)^2$. TideNB trộn $T$ với $H$ của HardNB theo tỉ lệ cố định $\alpha=0.5$ và giữ nguyên nhánh thời gian:
+\begin{gather}
+Q=\tfrac12 H+\tfrac12 T,\\
+S_{\mathrm{TideNB}}=\tfrac12\log Q+\tfrac12\log\max_t H_t .
+\label{eq:tidenb}
+\end{gather}
+Với $\alpha=0$, TideNB trở về đúng HardNB. Nhánh cũng có một bank đối chứng, dựng từ hiệu $\delta^{\mathrm{S}}_i=x^{\mathrm{F}}_i-x^{\mathrm{O}}_i$ giữa bản tái tạo từng khung và clip gốc. README của nhánh báo TideNB đạt 73.54 so với 69.68 của HardNB (AUROC nhân 100) trên sáu nhóm dữ liệu phát triển riêng của nhánh. Chúng tôi đánh giá lại trên 7 bộ của bài HardNB để so mọi phương pháp trên cùng các clip.
+
+\paragraph{TIDE-L24.}
+TIDE-L24 dùng cùng loại hiệu TIDE trên clip thật của Kinetics-400 nhưng đi theo cách khác TideNB. Nó lấy trung bình các khung $\bar x=\frac1T\sum_t x_t$, chiếu lên 120 hướng TIDE đã làm trắng bằng ước lượng Ledoit-Wolf khớp trên 701 clip thật của Kinetics-400 (không dùng VATEX), trừ một độ lệch cố định $o_i$, rồi lấy log năng lượng trung bình:
+\begin{equation}
+S_{\mathrm{L24}}=\frac{1}{\sigma}\Bigl[\log\Bigl(\frac{1}{120}\sum_{i}(\bar x\cdot s_i-o_i)^2\Bigr)-m\Bigr],
+\end{equation}
+với $s_i$ là cột thứ $i$ của ma trận chiếu $1024\times120$ trong file tham số, $m=0.514$ và $\sigma=0.377$ tính trên 176 clip thật khác. Các hướng $s_i$ trải trên cả 1024 chiều: TIDE-L24 không cắt dải, không có nhánh thời gian và không dùng nhãn video giả.
+
+\subsection{Dữ liệu và cách đo}
+\label{sec:data}
+Chúng tôi dùng đúng dữ liệu của bài HardNB (Bảng~\ref{tab:data}): ba bộ của STALL là VideoFeedback~\cite{he2024videoscore}, tập test của GenVideo~\cite{chen2024genvideo} và ComGenVID~\cite{stall2026}, cùng bốn bộ mới là tập khó của AEGIS~\cite{li2025aegis}, GenBuster-Bench++~\cite{wen2025busterxpp}, một tập con của GenBuster-200K~\cite{wen2025busterx} và DeepAction~\cite{bohacek2024deepaction}. HardNB được phát triển trên ba bộ của STALL. Bốn bộ mới không được dùng để chỉnh hằng số nào, nhưng chúng không ``mù'': bài HardNB đã từng chấm một bản cũ trên chúng, và ở bước 2 của báo cáo này chúng tôi xem lỗi trên cả 35 generator.
+
+\begin{table}[t]
+\centering
+\small
+\caption{\textbf{Bảy bộ dữ liệu} (số lượng lấy từ bài HardNB). Mỗi generator được so với video thật của cùng bộ.}
+\label{tab:data}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+ & Bộ & Gen. & Thật & Giả \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{STALL}} & ComGenVID & 2 & 1\,698 & 3\,400 \\
+ & VideoFeedback & 11 & 4\,080 & 27\,110 \\
+ & GenVideo & 10 & 1\,998 & 6\,965 \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{bộ mới}} & AEGIS & 2 & 218 & 218 \\
+ & GenBuster-Bench++ & 1$^\dagger$ & 1\,000 & 1\,000 \\
+ & GenBuster-200K (tập con) & 4 & 1\,000 & 2\,000 \\
+ & DeepAction & 5 & 100 & 900 \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize $^\dagger$ nhiều generator trộn trong một tập giả.}
+\end{tabular}
+\end{table}
+
+\paragraph{Cách lấy clip.}
+Như STALL, mọi video được lấy mẫu 8 khung mỗi giây với cửa sổ 2 giây (16 khung). Ba generator có clip ngắn hơn 2 giây (Hotshot-XL, HotShot, MoonValley) được chấm với cửa sổ 1 giây và so với cửa sổ 1 giây của cùng các video thật. Video dưới 8 khung mỗi giây bị bỏ, như STALL làm; điều này loại tập StableDiffusion của DeepAction. Với GenVideo, chúng tôi lấy 2\,000 video thật của MSR-VTT~\cite{xu2016msrvtt} theo một seed cố định, trong đó 1\,998 video dùng được. Với GenBuster-200K và DeepAction, chúng tôi lấy tối đa 500 và 200 video cho mỗi generator. Mọi embedding là DINOv3 ViT-L/16 và được chấm bằng thống kê VATEX chính thức của STALL; riêng TIDE-L24 dùng tham số của chính nó.
+
+\paragraph{Thước đo.}
+AUROC được tính cho từng generator so với video thật của cùng bộ và cùng cửa sổ (có xử lý điểm bằng nhau), rồi lấy trung bình trong mỗi bộ. R@1\% đặt ngưỡng ở phân vị 99 của điểm video thật. Khoảng tin cậy lấy từ bootstrap ghép cặp ở mức clip với 500 lần lấy mẫu lại; các generator trong một bộ dùng chung các clip thật được lấy lại. Ngoài ra, để xem điểm có phụ thuộc nguồn quay không, chúng tôi so từng cặp nguồn video thật với nhau (9 nguồn với cửa sổ 2 giây, 36 cặp) và báo trung bình $|\mathrm{AUROC}-0.5|$; số này càng nhỏ càng tốt.
+
+\subsection{Kết quả dựng lại}
+\label{sec:repro}
+Bảng~\ref{tab:repro} so số chúng tôi chạy lại với số đã công bố. STALL lệch không quá 0.01 so với bài STALL trên ba bộ của nó (0.840, 0.801 và 0.852 so với 0.83, 0.80 và 0.85; bài chỉ báo hai chữ số). HardNB khớp bài HardNB ở cả bảy bộ đến chữ số thứ ba, trung bình 0.834 trên 35 generator.
+
+\begin{table}[t]
+\centering
+\small
+\caption{\textbf{Kết quả dựng lại} (AUROC trung bình theo generator). ``Bài'': số đã công bố; ``CT'': số chúng tôi chạy lại. TideNB và TIDE-L24 không có số công bố trên bảy bộ này.}
+\label{tab:repro}
+\resizebox{\columnwidth}{!}{%
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{l cc cc c c}
+\toprule
+ & \multicolumn{2}{c}{STALL} & \multicolumn{2}{c}{HardNB} & TideNB & TIDE-L24 \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-6}\cmidrule(lr){7-7}
+Bộ & Bài & CT & Bài & CT & CT & CT \\
+\midrule
+VideoFeedback & 0.83 & 0.840 & 0.911 & 0.911 & 0.936 & 0.882 \\
+GenVideo & 0.80 & 0.801 & 0.860 & 0.860 & 0.896 & 0.893 \\
+ComGenVID & 0.85 & 0.852 & 0.879 & 0.879 & 0.888 & 0.794 \\
+AEGIS & -- & 0.607 & 0.705 & 0.705 & 0.736 & 0.683 \\
+GenBuster++ & -- & 0.783 & 0.816 & 0.816 & 0.838 & 0.744 \\
+GenBuster-200K & -- & 0.782 & 0.851 & 0.851 & 0.889 & 0.833 \\
+DeepAction & -- & 0.599 & 0.635 & 0.635 & 0.670 & 0.595 \\
+\midrule
+3 bộ STALL (23 gen.) & -- & 0.824 & 0.886 & 0.886 & 0.914 & 0.879 \\
+4 bộ mới (12 gen.) & -- & 0.677 & 0.734 & 0.734 & 0.768 & 0.702 \\
+Cả 35 generator & -- & 0.774 & 0.834 & 0.834 & 0.864 & 0.818 \\
+\midrule
+R@1\%, cả 35 (\%) & -- & 11.1 & 26.5 & 26.5 & 48.2 & 36.0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Với TideNB, chúng tôi viết lại hàm chấm điểm trong cùng khung đánh giá và kiểm tra ba điều. Bank dựng lại từ các hiệu gốc trùng với bank của nhánh (sai khác lớn nhất $4.4\times10^{-16}$). Trên 6\,286 clip của ComGenVID, GenVideo và DeepAction, điểm của chúng tôi trùng với code chính thức của TideNB (sai khác lớn nhất $2.9\times10^{-8}$; với $\alpha=0$, code đó cho lại HardNB của chúng tôi với cùng mức sai khác). Test có sẵn của nhánh (\texttt{test\_tide\_nb.py}) chạy qua.
+TideNB đạt 0.864, hơn HardNB 0.030 (khoảng tin cậy 95\%: 0.028 đến 0.032) và thắng HardNB ở cả 35 generator. Mức tăng nhỏ nhất là 0.003 (SoRA-Clip), lớn nhất là 0.067. R@1\% tăng từ 26.5\% lên 48.2\%.
+TIDE-L24 được chạy bằng code và tham số của chính nhánh đó. Nó đạt 0.818 trên 35 generator và thấp hơn HardNB ở sáu trong bảy bộ; riêng trên GenVideo nó đạt 0.893, gần TideNB (0.896). Nó cao hơn TideNB ở bốn generator: Veo của DeepAction và ModelScope, Sora, WildScrape của GenVideo. Đến đây số đã khớp, nên chúng tôi chuyển sang tìm chỗ các phương pháp còn sai.
+
+\FloatBarrier
+% =====================================================================================
+\section{Bước 2: Các trường hợp lỗi}
+\label{sec:step2}
+Chúng tôi xem ba loại bằng chứng: AUROC của từng generator và của từng nhánh; tỉ lệ năng lượng giữa video giả và video thật trên từng trục và trên từng hướng của bank; và đặc điểm của chính các video (chuyển động, nén lại, nguồn quay). Cuối mục, các lỗi được gom thành năm nhóm L1--L5 (Bảng~\ref{tab:failures}).
+
+\subsection{Những generator khó nhất}
+Bảng~\ref{tab:weak} liệt kê các generator có AUROC thấp nhất với TideNB, kèm AUROC khi chỉ dùng một năng lượng. $H$ và $T$ là năng lượng chia đều và năng lượng theo bank ở nhánh không gian. $H_t$ là năng lượng chia đều ở nhánh thời gian. $T_t$ là năng lượng theo bank ở nhánh thời gian; TideNB không dùng nó, chúng tôi chỉ tính để chẩn đoán (Mục~\ref{sec:tidefail}).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Các generator khó nhất} (xếp theo AUROC của TideNB), cùng AUROC khi chỉ dùng một năng lượng. MoonValley được thêm vào vì nhánh thời gian của nó rất yếu. Dòng cuối là trung bình trên 35 generator.}
+\label{tab:weak}
+\resizebox{\columnwidth}{!}{%
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l ccc cccc}
+\toprule
+ & \multicolumn{3}{c}{Phương pháp} & \multicolumn{2}{c}{Không gian} & \multicolumn{2}{c}{Thời gian} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Generator & STALL & HardNB & TideNB & $H$ & $T$ & $H_t$ & $T_t$ \\
+\midrule
+DA CogVideoX-5B & 0.422 & 0.408 & 0.424 & 0.315 & 0.369 & 0.551 & 0.572 \\
+DA Veo & 0.459 & 0.430 & 0.469 & 0.364 & 0.483 & 0.535 & 0.539 \\
+AEGIS sora & 0.607 & 0.667 & 0.677 & 0.597 & 0.620 & 0.703 & 0.705 \\
+DA VideoPoet & 0.660 & 0.684 & 0.698 & 0.548 & 0.595 & 0.745 & 0.799 \\
+GV WildScrape & 0.728 & 0.776 & 0.794 & 0.795 & 0.818 & 0.652 & 0.731 \\
+GV Sora & 0.797 & 0.777 & 0.794 & 0.808 & 0.830 & 0.639 & 0.757 \\
+AEGIS kling & 0.606 & 0.743 & 0.795 & 0.740 & 0.850 & 0.634 & 0.774 \\
+GBmini hunyuanvideo & 0.716 & 0.759 & 0.807 & 0.734 & 0.832 & 0.733 & 0.839 \\
+VF SoRA-Clip & 0.831 & 0.825 & 0.828 & 0.790 & 0.795 & 0.803 & 0.816 \\
+GV MoonValley (1 s) & 0.726 & 0.947 & 0.993 & 0.980 & 0.997 & 0.604 & 0.754 \\
+\midrule
+Trung bình 35 gen. & 0.774 & 0.834 & 0.864 & 0.801 & 0.862 & 0.789 & 0.861 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Bảng~\ref{tab:weak} cho thấy ba điều. Thứ nhất, hai generator của DeepAction là CogVideoX-5B và Veo dưới 0.5 với cả ba phương pháp, tức là video giả của chúng bị chấm thật hơn video thật. Phần tệ nhất là nhánh không gian ($H$: 0.315 và 0.364); nhánh thời gian chỉ nhích trên 0.5.
+Thứ hai, ở một nhóm generator gần đây (WildScrape, Sora của GenVideo, kling của AEGIS, MoonValley), nhánh thời gian yếu hơn hẳn nhánh không gian; với MoonValley là 0.604 so với 0.980. Ở chính những generator này, $T_t$ cao hơn $H_t$ (0.731, 0.757, 0.774 và 0.754). Tính trên 35 generator, bank giúp nhánh thời gian nhiều ngang nhánh không gian: $T_t$ đạt 0.861 so với 0.789 của $H_t$, còn $T$ đạt 0.862 so với 0.801 của $H$, nhưng TideNB chỉ dùng bank ở nhánh không gian.
+Thứ ba, ở nhánh không gian, chấm riêng bằng $T$ (0.862) tốt hơn chấm bằng $\log Q$ với $Q=\frac12H+\frac12T$ của TideNB (0.849), nên phần $H$ trộn vào $Q$ đang kéo điểm xuống. Chúng tôi ghi lại điều này nhưng không dùng nó để đổi tỉ lệ trộn $\alpha$; Mục~\ref{sec:components} giải thích lý do.
+
+\subsection{Tỉ lệ năng lượng trên từng trục}
+Để thấy lỗi nằm ở trục nào, chúng tôi tính tỉ lệ năng lượng của video giả so với video thật trên từng trục đã làm trắng, $r_k=\mathbb{E}_{\text{giả}}[y_k^2]/\mathbb{E}_{\text{thật}}[y_k^2]$, với $y=\bar y$ ở nhánh không gian và $y=z_t$ (mọi bước hợp lệ) ở nhánh thời gian. Hình~\ref{fig:ratio} vẽ $\log r_k$ của 35 generator.
+
+\begin{figure*}[t]
+\centering
+\input{tex/fig_ratio.tex}
+\caption{\textbf{Tỉ lệ năng lượng giả/thật trên từng trục} ($\log r_k$, làm trơn trên 25 trục liên tiếp). Đường xám: từng generator; đường đen: trung vị của 35 generator. Vùng xám: các trục trội; vùng xanh: dải trục phụ của HardNB. Hai đường đỏ là CogVideoX-5B và Veo của DeepAction: chúng nằm quanh hoặc dưới 0 trên gần hết các trục, kể cả trong dải phụ.}
+\label{fig:ratio}
+\end{figure*}
+
+Với phần lớn generator, $\log r_k$ tăng dần về phía các trục cuối và lớn nhất trong dải phụ; đây là quan sát mà HardNB dựa vào. CogVideoX-5B và Veo đi ngược: trong dải phụ, năng lượng của video giả chỉ bằng 0.82 và 0.83 lần video thật, trong khi trung bình nhân trên 35 generator là 2.12. Ở nhánh thời gian, tỉ lệ trung bình nhỏ hơn (trung bình nhân 1.45), và hai generator này ở mức 1.15 và 1.10. HardNB và TideNB đều chấm theo năng lượng trong dải, nên video giả có ít năng lượng hơn video thật sẽ bị chấm là thật. Chúng tôi gọi đây là lỗi \textbf{L1, thiếu năng lượng}. Năng lượng theo bank cũng không thoát được lỗi này: tỉ lệ của $T$ là 0.85 và 1.06.
+
+\subsection{Lỗi riêng của TideNB}
+\label{sec:tidefail}
+Để biết bank có ích ở nhánh thời gian không, chúng tôi chiếu cùng các hiệu $\delta_i$ qua $W_{\mathrm{temp}}$, cắt về dải $\mathcal{N}_\Delta$ và chuẩn hóa, được 120 hướng $e_i$ (như Hình~\ref{fig:tidenbk}a nhưng có cắt dải). Lý do chiếu như vậy: nếu một hiệu khung bị lệch thêm một lượng nhỏ theo hướng $\delta_i$, thì tọa độ đã làm trắng của nó lệch theo hướng $\delta_i W_{\mathrm{temp}}$. Năng lượng theo bank của bước $t$ là $T_t=\frac{1}{120}\sum_i (z_{t,\mathcal{N}_\Delta}\cdot e_i)^2$. Hình~\ref{fig:tidefail} tóm tắt những gì chúng tôi thấy.
+
+\begin{figure*}[t]
+\centering
+\input{tex/fig_tidefail.tex}
+\caption{\textbf{Bank TIDE trong hai nhánh.} (a)~Tỉ lệ năng lượng giả/thật của $T$ so với của $H$ ở nhánh không gian, mỗi điểm là một generator; mọi điểm nằm trên đường chéo. (b)~Tương tự cho nhánh thời gian ($T_t$ so với $H_t$), một phần TideNB chưa dùng. (c), (d)~Tỉ lệ giả/thật theo từng hướng riêng của toán tử bank $D^{\top}D/120$, xếp theo trị riêng giảm dần (đường: trung vị theo generator; dải: khoảng tứ phân vị). Vùng xanh là các hướng đầu giữ một nửa tổng trị riêng.}
+\label{fig:tidefail}
+\end{figure*}
+
+\paragraph{Bank mang nhiều tín hiệu hơn phần chia đều, ở cả hai nhánh.}
+Tỉ lệ giả/thật của $T$ lớn hơn của $H$ ở cả 35 generator (trung bình nhân 5.72 so với 2.12). Ở nhánh thời gian cũng vậy: $T_t$ lớn hơn $H_t$ ở cả 35 generator (2.14 so với 1.45). Phần sau là phần TideNB chưa dùng, và là lỗi \textbf{L2}: nhánh thời gian yếu ở nhiều generator mới, trong khi bank có thể giúp nó.
+
+\paragraph{Bank tập trung vào ít hướng.}
+Toán tử $B=D^{\top}D/120$ (với $D$ là ma trận có các hàng $d_i$) có vết bằng 1. Trị riêng lớn nhất là 0.133, và 16 trong 120 hướng riêng đã giữ một nửa vết; ở nhánh thời gian là 0.129, và 12 trong 73 hướng. Theo các hướng riêng đầu, video giả lệch khỏi video thật mạnh hơn: tỉ lệ trung bình của 10 hướng đầu là 2.79 so với 1.46 của 60 hướng cuối, và tương quan Spearman giữa thứ hạng trị riêng và tỉ lệ là 0.194, dương ở cả 35 generator. Ở nhánh thời gian, 10 hướng đầu có tỉ lệ 1.95 so với 1.30 của 30 hướng cuối (Spearman 0.284, dương ở 34 trên 35 generator). Các hướng trong bank không trùng nhau nhiều: trị tuyệt đối cos trung bình giữa hai hướng là 0.127 và 0.138.
+
+\paragraph{Bank bị cắt về dải.}
+TideNB chỉ giữ phần của mỗi hiệu TIDE nằm trong dải phụ. Sau làm trắng, phần này trung bình là 22.2\% năng lượng của hiệu ở nhánh không gian, trong khi dải chiếm 11.7\% số trục; ở nhánh thời gian là 11.1\% so với 7.1\%. Hiệu TIDE dồn về dải nhiều hơn mức chia đều, nhưng khoảng 78\% và 89\% năng lượng của nó vẫn nằm ngoài dải và bị bỏ. TIDE-L24 thì không cắt. Để xem phần bị bỏ có ích không, chúng tôi dựng hai bank trên cả không gian đã làm trắng của VATEX,
+\begin{gather}
+\tilde d_i=\normalize(\delta_i W_{\mathrm{spat}})\in\mathbb{R}^{1024},\\
+\tilde e_i=\normalize(\delta_i W_{\mathrm{temp}})\in\mathbb{R}^{1023},
+\end{gather}
+và đo $\tilde T=\frac{1}{120}\sum_i(\bar y\cdot\tilde d_i)^2$, $\tilde T_t=\frac{1}{120}\sum_i(z_t\cdot\tilde e_i)^2$. Bank $\tilde d_i$ thật ra đã có trong tham số của TideNB (ma trận \texttt{D\_temporal\_full}, sai khác lớn nhất $9.5\times10^{-16}$), dùng cho một phép thử phụ toàn không gian của TideNB. Khi chỉ dùng một nhánh, bank trên cả không gian tách thật và giả tốt hơn bank cắt dải: 0.871 so với 0.862 ở nhánh không gian và 0.886 so với 0.861 ở nhánh thời gian (AUROC trung bình trên 35 generator). Chúng tôi gọi đây là lỗi \textbf{L3, bank bị cắt về dải}.
+
+\subsection{Đặc điểm của các video}
+\label{sec:video}
+\paragraph{Những clip có sẵn trên máy.}
+Trên máy có sẵn 11 clip mẫu khớp được với clip đã chấm (9 giả, 2 thật, từ GenVideo và VideoFeedback). Chúng tôi trích bốn khung trong hai giây đầu của mỗi clip; Hình~\ref{fig:demo} là sáu clip trong số đó.
+Các clip giả có vài điểm chung. Máy quay đứng yên hoặc trôi chậm, và thường có một chủ thể ở giữa khung: một người ngồi trên sofa, hai con voi ma mút đi trên tuyết, một chiếc xe trên phố. Ảnh sạch, màu đậm, và trong hai giây khung hình thay đổi rất ít. Hai clip có dấu ở góc dưới bên phải: biểu tượng tròn trong clip cá vàng của Gen2 và dòng chữ mờ trong clip của MoonValley. Clip Text2Video-Zero là ngoại lệ: con rùa đổi vị trí và cỡ giữa các khung, nên mức chuyển động của nó nằm ở phân vị 0.96 so với clip thật. Hai clip thật của MSR-VTT trông khác hẳn. Trong clip thứ nhất, nhiều người cùng chuyển động trên phố, có viền đen trên dưới và hình mờ do chuyển động. Trong clip thứ hai, một người quay đầu trong lúc một người khác đi ngang qua. Ở cả hai clip, khung hình xê dịch giữa các lần lấy mẫu và ảnh kém nét hơn các clip giả.
+Cả 9 clip giả đều bị bắt dễ: với TideNB, điểm của chúng cao hơn gần như mọi clip thật. Mẫu này vì vậy chỉ gồm những trường hợp điển hình. Để xem các clip lỗi nặng nhất, chúng tôi tải thêm clip của DeepAction (đoạn sau); video của AEGIS thì chúng tôi chưa xem.
+
+\begin{figure*}[t]
+\centering
+\input{tex/fig_demo.tex}
+\caption{\textbf{Sáu clip mẫu có trên máy} (bốn khung trong hai giây đầu, khung cách nhau 0.5 giây). Dưới mỗi clip: phân vị mức chuyển động của clip so với clip thật cùng bộ, và phân vị điểm của từng phương pháp so với clip thật cùng bộ (1.00 nghĩa là điểm cao hơn mọi clip thật). Các clip giả chuyển động ít, trừ Text2Video-Zero; hai clip thật chuyển động nhiều và được chấm là thật. Nguồn: \texttt{scripts/s07\_demo\_clips.py}.}
+\label{fig:demo}
+\end{figure*}
+
+\paragraph{Các clip DeepAction đã tải về.}
+Với DeepAction, prompt của bộ dữ liệu cho biết mỗi clip thể hiện hành động gì, và nhiều prompt có một clip thật của Pexels. Ở CogVideoX-5B và ở Veo, chúng tôi chọn ba clip bị sót (điểm thấp nhất) và một clip bị bắt dễ (điểm cao nhất), chỉ trong các prompt có clip thật (script \texttt{s11}). Tám clip này và bảy clip thật cùng prompt được tải từ bản phát hành của DeepAction trên Hugging Face~\cite{bohacek2024deepaction}; script \texttt{s13} trích bốn khung trải đều trên cả clip. Danh sách được chọn bằng một bản trung gian của phương pháp ở bước 3, trước khi có \TNK. Với cả bốn phương pháp STALL, HardNB, TideNB và \TNK, sáu clip bị sót vẫn có điểm thấp hơn ít nhất 91\% clip thật. Hình~\ref{fig:deepaction} là bốn cặp trong số đó.
+
+Các clip bị sót đều chuyển động nhiều, và vật trong tay hoặc cơ thể người đổi hình giữa các khung. Trong clip ném bắt của CogVideoX-5B (prompt 44), một người đàn ông ném và bắt bóng ngoài sân, nhảy lên và đi từ gần ra xa máy quay; quả bóng đổi kích thước giữa các khung. Trong clip lắp mô hình của Veo (prompt 58), hai bàn tay xoay một vật nhỏ, và vật đổi từ khối vuông sang hình có gai. Clip gập bụng của CogVideoX-5B (prompt 40) không có động tác gập bụng: một người mặc áo đen, đeo băng đầu đứng sát máy quay, giơ tay lên, tư thế và gương mặt đổi giữa các khung. Ở prompt làm ảo thuật (86), clip của CogVideoX-5B là đôi tay trên mặt bàn trắng cầm một vật màu đen đổi hình dạng, còn clip của Veo là đôi tay cầm que hoặc sợi dây trên một khối màu hồng, trong phòng tối có màn hình. Trong clip thể thao ngoài sân của Veo (prompt 85), một người ngồi xuống rồi chạy nước rút qua bãi cỏ trước máy quay đứng yên.
+Hai clip bị bắt dễ gần như đứng yên. Clip của CogVideoX-5B (prompt 12) là một phụ nữ ngồi đọc sách trên ghế bành cạnh cửa sổ, chỉ cử động nhẹ, và cuốn sách đổi hình ở khung cuối. Clip của Veo (prompt 14) là một phụ nữ ngồi thiền, quay lưng về máy quay.
+Clip thật cùng prompt có nội dung khác clip giả. Clip thật của prompt 44 là một người đàn ông chạy cùng một con chó đốm; của prompt 58 là một người ngồi ở bàn làm việc, máy quay đứng yên; của prompt 40 là một phụ nữ tập gập bụng; của prompt 86 là một người đội mũ chóp cầm bài, gần như đứng yên; của prompt 85 là một cú lên rổ với máy quay di chuyển và ánh nắng lóa; của prompt 12 là một phụ nữ đắp chăn đọc sách; của prompt 14 là một phụ nữ ngồi thiền quay mặt về máy quay.
+
+Số đo đi cùng chiều với những gì thấy được. Đặc trưng chuyển động tính từ embedding cho thấy sáu clip bị sót động hơn phần lớn clip thật (phân vị 0.68 đến 1.00), còn hai clip bị bắt có phân vị 0.35 và 0.00. Clip thật cũng vậy: bốn trong năm clip thật của các prompt bị sót có phân vị điểm \TNK{} không quá 0.21, clip thật của prompt 44 ở 0.52, trong khi clip thật đọc sách ở 0.68 và clip thật ngồi thiền ở 0.95. Các biến dạng thấy được bằng mắt, như quả bóng đổi cỡ hay vật đổi hình, không giúp phương pháp nào bắt được các clip này. Tám clip là quá ít để kết luận, nhưng chúng khớp với lỗi \textbf{L4} ở đoạn sau: clip càng động thì điểm càng thấp, ở cả clip thật lẫn clip giả.
+
+\begin{figure*}[t]
+\centering
+\input{tex/fig_deepaction.tex}
+\caption{\textbf{Bốn clip DeepAction đã xem, cạnh clip thật của Pexels cùng prompt} (bốn khung trải đều trên cả clip). Hai hàng trên: clip giả bị sót, chuyển động nhiều và có vật đổi hình giữa các khung (quả bóng ở hàng 1, vật trong tay ở hàng 2). Hai hàng dưới: clip giả bị bắt dễ, gần như đứng yên. Dưới mỗi clip: phân vị điểm \TNK{} và phân vị mức chuyển động so với 100 clip thật của Pexels. Video lấy từ DeepAction~\cite{bohacek2024deepaction}: clip giả theo giấy phép CC BY 4.0, clip thật theo giấy phép của Pexels. Nguồn: \texttt{scripts/s11\_deepaction\_pick.py} và \texttt{s13\_deepaction\_frames.py}.}
+\label{fig:deepaction}
+\end{figure*}
+
+\paragraph{Chuyển động, đo trên cả 35 generator.}
+Để có số đo cho mọi clip, chúng tôi tính năm đặc trưng chuyển động đơn giản ngay trên embedding DINOv3 của từng khung (chưa làm trắng): bước trung bình $\norm{x_{t+1}-x_t}$, độ trôi $\norm{x_T-x_1}$, độ giật (hiệu bậc hai chia hiệu bậc một), độ nhất quán hướng (cos giữa hai bước liền nhau) và tỉ lệ khung đứng yên. Một clip giả được gọi là bị sót nếu điểm TideNB của nó thấp hơn trung vị điểm của clip thật cùng bộ. Hình~\ref{fig:motion} tóm tắt kết quả.
+
+\begin{figure*}[t]
+\centering
+\input{tex/fig_motion.tex}
+\caption{\textbf{Chuyển động và điểm số} (đo trên embedding DINOv3). (a)~Bước trung vị của clip thật, clip giả bị bắt và clip giả bị sót (điểm TideNB dưới trung vị của clip thật). (b)~DeepAction, mỗi clip giả được ghép với clip thật cùng prompt: tỉ lệ cặp mà clip giả bị chấm giả hơn, tách theo việc clip giả chuyển động ít hơn hay nhiều hơn clip thật của nó. (c)~Tương quan Spearman giữa điểm và bước trung bình trong từng nguồn video thật; giá trị âm nghĩa là clip thật càng ít chuyển động càng bị chấm giả.}
+\label{fig:motion}
+\end{figure*}
+
+Video giả nhìn chung chuyển động ít hơn video thật. Trên ba bộ của STALL, bước trung vị của clip thật là 3.85, của clip giả bị bắt là 2.64; trên bốn bộ mới là 2.60 và 2.29. Độ trôi cũng vậy (7.38 so với 5.05). Ngược lại, clip giả bị sót chuyển động ngang hoặc hơn clip thật (4.01 và 3.08). Độ giật (khoảng 1.6) và độ nhất quán hướng ($-0.19$ đến $-0.29$) gần như giống nhau giữa thật và giả, và không clip nào có khung đứng yên.
+Riêng mức chuyển động đã là một tín hiệu yếu: nếu chấm ``càng ít chuyển động càng giả'' thì AUROC trung bình là 0.599. Generator nào có video giả chuyển động ít hơn thì TideNB cũng bắt dễ hơn (tương quan $+0.31$ theo generator). Trong từng nguồn video thật, điểm và mức chuyển động tương quan âm, tức là clip thật càng ít chuyển động càng dễ bị báo nhầm: trung bình $-0.32$ với HardNB (từ $-0.23$ đến $-0.42$ qua 9 nguồn), $-0.28$ với STALL và $-0.31$ với TideNB.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{\textbf{Năm nhóm lỗi tìm được ở bước 2.} Cột cuối ghi bước 3 xử lý nhóm nào.}
+\label{tab:failures}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l p{4.2cm} p{5.0cm} p{3.5cm} p{2.3cm}}
+\toprule
+Nhóm & Lỗi & Dấu hiệu & Ví dụ & Hướng xử lý \\
+\midrule
+L1 & Thiếu năng lượng trong dải phụ & tỉ lệ năng lượng giả/thật trong dải dưới 1 & DA CogVideoX-5B (0.82), Veo (0.83) & chưa xử lý \\
+L2 & Nhánh thời gian yếu, TideNB chưa dùng bank ở đó & $H_t$ thấp hơn $H$ nhiều; $T_t$ tách tốt hơn $H_t$ ở 35/35 generator & GV Sora, WildScrape, AEGIS kling, MoonValley & ý tưởng 1 \\
+L3 & Bank bị cắt về dải phụ & khoảng 78\% (không gian) và 89\% (thời gian) năng lượng của hiệu TIDE nằm ngoài dải; bank trên cả không gian tách tốt hơn ở cả hai nhánh & cả 35 generator & ý tưởng 2 \\
+L4 & Nhiễu do chuyển động và nguồn quay & clip giả bị sót chuyển động nhiều; Spearman điểm--bước khoảng $-0.3$ trong clip thật; lệch giữa các nguồn thật & DA CogVideoX-5B (75.5\% cặp giả động hơn) & chưa xử lý \\
+L5 & Video bị nén lại & AUROC giảm theo CRF; phần TideNB hơn HardNB co lại & AEGIS ở CRF 35 & kiểm tra lại ở bước 4 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+DeepAction cho phép so từng cặp clip giả và thật cùng một prompt. Ở CogVideoX-5B, clip giả chuyển động nhiều hơn clip thật của nó trong 75.5\% số cặp (tỉ số bước trung vị 1.32); ở Veo là 45\%. Với CogVideoX-5B, HardNB chấm clip giả giả hơn ở 57.1\% các cặp mà clip giả chuyển động ít hơn, nhưng chỉ 37.7\% các cặp mà nó chuyển động nhiều hơn; ở Veo là 58.2\% và 26.7\%. Cả năm generator của DeepAction đều theo cùng chiều này (Hình~\ref{fig:motion}b). Điểm của clip thật và clip giả cùng prompt cũng tương quan dương ($+0.18$ đến $+0.41$ với HardNB), nên nội dung của prompt có vẻ ảnh hưởng đến cả hai. Chúng tôi gọi đây là lỗi \textbf{L4, nhiễu do chuyển động}.
+
+\subsection{Video bị nén lại}
+Bài HardNB có nén lại các video AEGIS bằng H.264 ở CRF 23, 28 và 35. Mọi phương pháp đều kém đi khi nén mạnh hơn: STALL từ 0.607 xuống 0.598, 0.586 và 0.551; HardNB từ 0.705 xuống 0.674, 0.646 và 0.612; TideNB từ 0.736 xuống 0.702, 0.662 và 0.624. Phần TideNB hơn HardNB co lại từ 0.031 ở video gốc còn 0.012 ở CRF 35. Chúng tôi gọi đây là lỗi \textbf{L5, nén lại}.
+
+\subsection{Lệch giữa các nguồn video thật}
+Khi so hai nguồn video thật với nhau, AUROC lẽ ra phải gần 0.5. Trung bình $|\mathrm{AUROC}-0.5|$ trên 36 cặp là 0.122 với STALL, 0.097 với HardNB và 0.095 với TideNB. Hai cặp lệch nhiều nhất đều có AEGIS-dvf: so với MSVD là 0.341, 0.288 và 0.275; so với Pexels của DeepAction là 0.341, 0.234 và 0.210. Điểm số vì vậy còn phụ thuộc nơi video thật được quay và xử lý. Chúng tôi xếp hiện tượng này chung với L4, vì cả hai đều làm điểm thay đổi theo những yếu tố không liên quan đến việc video là thật hay giả.
+
+
+% =====================================================================================
+\section{Bước 3: Giả thuyết}
+\label{sec:step3}
+
+\subsection{TideNB đã kế thừa HardNB và TIDE-L24 đến đâu}
+\label{sec:components}
+TideNB lấy từ HardNB dải trục phụ và công thức hai nhánh, và dùng cùng loại hiệu TIDE với TIDE-L24 (Bảng~\ref{tab:components}). Nó chưa kế thừa hết ở hai chỗ. HardNB dùng cùng một công thức cho cả hai nhánh, còn TideNB chỉ thêm bank vào nhánh không gian (L2). TIDE-L24 đo năng lượng theo hướng TIDE trên cả không gian đã làm trắng, còn TideNB cắt bank về dải phụ (L3). Mỗi chỗ cho một ý tưởng nhỏ.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{\textbf{Từng thành phần của năm phương pháp.} TideNB lấy dải và công thức hai nhánh của HardNB, và thêm bank TIDE cắt về dải vào nhánh không gian. TIDE-L24 đo bank trên cả không gian, nhưng chỉ có một nhánh và không dùng VATEX. \TNK{} giữ phần của HardNB, đưa bank vào cả hai nhánh và đo nó trên cả không gian như TIDE-L24.}
+\label{tab:components}
+\resizebox{\textwidth}{!}{%
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l l l l l l}
+\toprule
+Thành phần & STALL & HardNB & TideNB & TIDE-L24 & \TNK{} (báo cáo này) \\
+\midrule
+Làm trắng & VATEX & VATEX & VATEX & Ledoit-Wolf, 701 clip Kinetics-400 & VATEX \\
+Không gian: phần chia đều & log-likelihood, mọi trục & dải 901--1020 ($H$) & dải 901--1020 ($H$) & -- & dải 901--1020 ($H$) \\
+Không gian: bank TIDE & -- & -- & cắt về dải ($T$) & cả 1024 chiều & cả 1024 trục ($\tilde T$) \\
+Thời gian: phần chia đều & log-likelihood, mọi trục & dải 948--1020 ($H_t$) & dải 948--1020 ($H_t$) & không có nhánh thời gian & dải 948--1020 ($H_t$) \\
+Thời gian: bank TIDE & -- & -- & -- & -- & cả 1023 trục ($\tilde T_t$) \\
+Trộn trong một nhánh & -- & -- & $\frac12H+\frac12T$ & -- & $\frac12H+\frac12\tilde T$ và $\frac12H_t+\frac12\tilde T_t$ \\
+Gộp theo khung / bước & max / min log-likelihood & trung bình khung / max theo bước & như HardNB & trung bình khung & như HardNB \\
+Gộp hai nhánh & trung bình phân vị & $\frac12\log+\frac12\log$ & $\frac12\log+\frac12\log$ & một nhánh, chuẩn hóa & $\frac12\log+\frac12\log$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+Có thể viết các cách đo năng lượng ở một nhánh thành một họ. Với $y$ là vector đã làm trắng của nhánh đó và $D$ là bank $M$ hướng với các hàng có độ dài 1,
+\begin{equation}
+\begin{split}
+E_\alpha(y)&=y\Bigl[(1-\alpha)\frac{P_{\mathcal{N}}}{|\mathcal{N}|}+\alpha\,\frac{D^{\top}D}{M}\Bigr]y^{\top}\\
+&=(1-\alpha)\,H+\alpha\,T ,
+\end{split}
+\label{eq:family}
+\end{equation}
+trong đó $P_{\mathcal{N}}$ là ma trận đường chéo chỉ giữ các trục của dải. Cả hai ma trận trong ngoặc đều có vết bằng 1, nên $\alpha$ chỉ chuyển trọng số từ dải chia đều sang các hướng của bank mà không đổi thang đo. $\alpha=0$ là HardNB. TideNB dùng $\alpha=0.5$ ở nhánh không gian, với các hàng của $D$ chỉ khác 0 trên dải, và $\alpha=0$ ở nhánh thời gian.
+
+Trong báo cáo này $\alpha$ luôn bằng 0.5, giá trị mặc định đã cố định trong code TideNB; chúng tôi không chọn lại nó. Các hằng số khác cũng có từ trước: dải của HardNB, các hiệu TIDE của TideNB, phép làm trắng VATEX của STALL. Không tham số nào được học từ video giả, nên các phương pháp mới vẫn là phương pháp không huấn luyện như STALL. Nếu chọn $\alpha$ theo AUROC trên 35 generator thì $\alpha$ sẽ được chọn bằng nhãn của chính các bộ dùng để báo kết quả. Vì vậy ở bước 4 chúng tôi chỉ quét $\alpha$ để xem độ nhạy.
+
+\subsection{Ý tưởng 1: cùng một công thức cho hai nhánh (từ HardNB)}
+Ý tưởng này đến từ L2. HardNB chấm hai nhánh theo cùng một cách, còn TideNB chỉ thêm bank vào nhánh không gian. Ở bước 2, $T_t$ tách thật và giả tốt hơn $H_t$ ở cả 35 generator, và riêng nhánh thời gian dùng $T_t$ đạt 0.861 so với 0.789 khi dùng $H_t$. Chúng tôi dùng các hướng $e_i$ đã dựng ở Mục~\ref{sec:tidefail} và trộn chúng vào nhánh thời gian đúng như TideNB làm ở nhánh không gian:
+\begin{equation}
+Q_t=\tfrac12 H_t+\tfrac12 T_t,\qquad
+S_{1}=\tfrac12\log Q+\tfrac12\log\max_t Q_t .
+\end{equation}
+So với TideNB, thay đổi duy nhất là nhánh thời gian giờ cũng dùng bank; bank vẫn cắt về dải và $\alpha$ vẫn là 0.5.
+
+\subsection{Ý tưởng 2: đo bank trên cả không gian (từ TIDE-L24)}
+Ý tưởng này đến từ L3. TIDE-L24 đo năng lượng theo hướng TIDE trên cả không gian, còn TideNB bỏ phần của hiệu TIDE nằm ngoài dải, khoảng 78\% năng lượng của nó. Ở nhánh không gian, chúng tôi thay $T$ bằng $\tilde T$ (Mục~\ref{sec:tidefail}) và giữ mọi thứ khác của TideNB:
+\begin{equation}
+\tilde Q=\tfrac12 H+\tfrac12 \tilde T,\qquad
+S_{2}=\tfrac12\log \tilde Q+\tfrac12\log\max_t H_t .
+\end{equation}
+$H$ vẫn đo trên dải của HardNB và phép làm trắng vẫn là của VATEX. Từ TIDE-L24 chúng tôi chỉ lấy việc không cắt bank; phép làm trắng Ledoit-Wolf trên Kinetics-400 và cách chuẩn hóa điểm của nó không được dùng.
+
+\subsection{Gộp hai ý tưởng: \TNK}
+Gộp hai ý tưởng cho \TNK{} (Hình~\ref{fig:tidenbk}, Thuật toán~\ref{alg:tidenbk}). Nhánh thời gian có bank như ở ý tưởng 1, và bank ở cả hai nhánh được đo trên cả không gian như ở ý tưởng 2:
+\begin{gather}
+\tilde Q=\tfrac12 H+\tfrac12 \tilde T,\qquad \tilde Q_t=\tfrac12 H_t+\tfrac12 \tilde T_t,\\
+S_{\mathrm{K}}=\tfrac12\log \tilde Q+\tfrac12\log\max_t \tilde Q_t .
+\label{eq:tidenbk}
+\end{gather}
+\TNK{} không thêm hằng số mới. Dải lấy từ HardNB, 120 hiệu TIDE và $\alpha=0.5$ lấy từ TideNB, việc đo trên cả không gian lấy từ TIDE-L24. Bank không gian $\tilde D$ là ma trận \texttt{D\_temporal\_full} có sẵn trong tham số của TideNB; bank thời gian $\tilde E$ được dựng từ cùng 120 hiệu với $W_{\mathrm{temp}}$. Hai bank được tính sẵn một lần. Mỗi clip chỉ tốn thêm 120 tích vô hướng trong 1024 chiều ở nhánh không gian và 120 tích vô hướng trong 1023 chiều cho mỗi bước ở nhánh thời gian, rất nhỏ so với việc chạy DINOv3.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{\input{tex/fig_tidenbk.tex}}
+\caption{\textbf{\TNK.} (a)~Bank được dựng một lần từ 120 clip thật của Kinetics-400. Mỗi clip được tái tạo bằng VAE của Wan2.1 theo hai cách (mã hóa cả clip, mã hóa từng khung) và đưa qua DINOv3 tầng 24; hiệu TIDE $\delta_i$ được làm trắng bằng $W_{\mathrm{spat}}$ hoặc $W_{\mathrm{temp}}$ của VATEX rồi chuẩn hóa. Khác TideNB, các hướng giữ đủ 1024 hoặc 1023 trục, không cắt về dải. (b)~Chấm một video. Mỗi nhánh có hai phần: năng lượng chia đều $H$ hoặc $H_t$ trên dải trục phụ của HardNB (cam, xanh dương), và năng lượng $\tilde T$ hoặc $\tilde T_t$ theo bank trên cả không gian (xanh lá). Hai phần được trộn một nửa một nửa như TideNB, nhánh thời gian giữ bước lớn nhất, và hai nhánh được gộp bằng log như HardNB. Sao tím đánh dấu chỗ đổi so với TideNB: bank không cắt về dải (ý tưởng 2) và bank có thêm ở nhánh thời gian (ý tưởng 1).}
+\label{fig:tidenbk}
+\end{figure*}
+
+\begin{algorithm}[t]
+\caption{Chấm điểm một clip bằng \TNK}
+\label{alg:tidenbk}
+\small
+\begin{algorithmic}[1]
+\Require embedding $x_1,\dots,x_T$ (DINOv3, tầng 24); $\mu_s,W_{\mathrm{spat}},\mu_\Delta,W_{\mathrm{temp}}$ (VATEX); dải $\mathcal{N},\mathcal{N}_\Delta$; bank $\tilde D\in\mathbb{R}^{120\times1024}$, $\tilde E\in\mathbb{R}^{120\times1023}$
+\Ensure điểm $S$ (càng cao càng giống video giả)
+\State $\bar y\gets\frac1T\sum_t (x_t-\mu_s)W_{\mathrm{spat}}$
+\State $H\gets\frac{1}{|\mathcal{N}|}\sum_{k\in\mathcal{N}}\bar y_k^2$;\quad $\tilde T\gets\frac{1}{120}\norm{\bar y\tilde D^{\top}}^2$
+\State $m\gets-\infty$
+\For{$t=1,\dots,T-1$}
+  \State $\Delta\gets x_{t+1}-x_t$; \textbf{if} $\norm{\Delta}\le10^{-6}$ \textbf{then} bỏ qua bước này
+  \State $z\gets(\Delta/\norm{\Delta}-\mu_\Delta)W_{\mathrm{temp}}$
+  \State $m\gets\max\bigl(m,\ \frac12\cdot\frac{1}{|\mathcal{N}_\Delta|}\sum_{k\in\mathcal{N}_\Delta}z_k^2+\frac12\cdot\frac{1}{120}\norm{z\tilde E^{\top}}^2\bigr)$
+\EndFor
+\State $\ell_t\gets\log\max(m,\epsilon)$ nếu có bước hợp lệ, ngược lại $\ell_t\gets0$
+\State \Return $S=\frac12\log(\frac12H+\frac12\tilde T+\epsilon)+\frac12\ell_t$\quad ($\epsilon=10^{-8}$)
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Dự đoán và đối chứng}
+\label{sec:predictions}
+Từ L2 và L3, chúng tôi đặt ba dự đoán để kiểm tra ở bước 4.
+\begin{itemize}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+\item[\textbf{P1.}] Ý tưởng 1 cao hơn TideNB ở hầu hết generator, và tăng nhiều hơn ở nơi nhánh thời gian của HardNB yếu (khoảng cách giữa AUROC của $H$ và của $H_t$ lớn).
+\item[\textbf{P2.}] Ý tưởng 2 cao hơn TideNB ở hầu hết generator.
+\item[\textbf{P3.}] Hai ý tưởng sửa hai chỗ khác nhau, nên mức tăng của chúng gần như cộng được, và \TNK{} cao hơn từng ý tưởng riêng.
+\end{itemize}
+Hai đối chứng kiểm tra xem mức tăng có đến từ chính các hướng TIDE không. Thứ nhất, thay hai bank của \TNK{} bằng 120 hướng ngẫu nhiên có độ dài 1 trên cả không gian (5 lần, seed 20261231): nếu hướng TIDE quan trọng thì kết quả phải về mức HardNB hoặc thấp hơn. Thứ hai, dùng bank đối chứng $\delta^{\mathrm{S}}$ ở cả hai nhánh: nó kiểm tra xem phép so ``mã hóa cả clip với mã hóa từng khung'' có quan trọng hơn sai số tái tạo nói chung không. Chúng tôi không chờ hai ý tưởng sửa được L1, vì ở CogVideoX-5B và Veo, năng lượng theo bank cũng thấp hoặc gần bằng video thật (tỉ lệ 0.85 và 1.06). Chúng tôi cũng không chờ chúng sửa được L4 và L5.
+
+% =====================================================================================
+\section{Bước 4: Thí nghiệm và kết quả}
+\label{sec:step4}
+
+\subsection{Thiết lập}
+Mọi thí nghiệm dùng cùng embedding, cùng dữ liệu và cùng cách đo ở Mục~\ref{sec:data}. Không có hằng số nào được chỉnh lại: dải, hiệu TIDE, $\alpha=0.5$ và $\epsilon$ giữ nguyên. Ngoài ba phương pháp mới, chúng tôi chạy TIDE-L24, các bản chỉ dùng một nhánh, đường quét $\alpha\in\{0,0.25,0.5,0.75,1\}$ của công thức \TNK, hai loại bank đối chứng và biến thể toàn không gian có sẵn trong code TideNB. Năng lượng được tính lại từ embedding gốc; điểm HardNB, TideNB và ý tưởng 1 tính theo cách này khớp với điểm ở bước 2 (sai khác lớn nhất $3.2\times10^{-8}$). Hàm chấm \TNK{} đóng gói riêng (Phụ lục~\ref{app:code}) cho cùng điểm \TNK{} với số trong báo cáo trên 6\,286 clip của ComGenVID, GenVideo và DeepAction (sai khác lớn nhất $1.55\times10^{-8}$).
+
+\subsection{Kết quả chính}
+Bảng~\ref{tab:main} và Bảng~\ref{tab:r1} là kết quả chính. \TNK{} đứng đầu ở cả bảy bộ. Trên 35 generator, AUROC trung bình là 0.891, so với 0.864 của TideNB, 0.834 của HardNB, 0.818 của TIDE-L24 và 0.774 của STALL. Mức tăng so với TideNB lớn hơn trên bốn bộ mới (0.801 so với 0.768, tức $+0.033$) so với trên ba bộ của STALL ($+0.024$). R@1\% tăng từ 48.2\% lên 60.0\% trên 35 generator, và từ 37.0\% lên 44.9\% trên bốn bộ mới. Ví dụ với Pika của VideoFeedback, R@1\% là 32.0\% với HardNB, 66.4\% với TideNB và 80.0\% với \TNK.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{AUROC trung bình theo generator.} ``Gen.'': số generator. Ý tưởng 1 và 2 là hai bước trung gian; \TNK{} gộp cả hai. Số đậm: cao nhất mỗi dòng.}
+\label{tab:main}
+\resizebox{\columnwidth}{!}{%
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l c ccccccc}
+\toprule
+Bộ & Gen. & STALL & HardNB & TideNB & TIDE-L24 & Ý t.\,1 & Ý t.\,2 & \TNK \\
+\midrule
+VideoFeedback & 11 & 0.840 & 0.911 & 0.936 & 0.882 & 0.948 & 0.940 & \best{0.956} \\
+GenVideo & 10 & 0.801 & 0.860 & 0.896 & 0.893 & 0.913 & 0.901 & \best{0.927} \\
+ComGenVID & 2 & 0.852 & 0.879 & 0.888 & 0.794 & 0.899 & 0.885 & \best{0.902} \\
+AEGIS & 2 & 0.607 & 0.705 & 0.736 & 0.683 & 0.753 & 0.732 & \best{0.763} \\
+GenBuster++ & 1 & 0.783 & 0.816 & 0.838 & 0.744 & 0.854 & 0.837 & \best{0.863} \\
+GenBuster-200K & 4 & 0.782 & 0.851 & 0.889 & 0.833 & 0.911 & 0.894 & \best{0.929} \\
+DeepAction & 5 & 0.599 & 0.635 & 0.670 & 0.595 & 0.689 & 0.677 & \best{0.702} \\
+\midrule
+3 bộ STALL & 23 & 0.824 & 0.886 & 0.914 & 0.879 & 0.928 & 0.918 & \best{0.939} \\
+4 bộ mới & 12 & 0.677 & 0.734 & 0.768 & 0.702 & 0.788 & 0.772 & \best{0.801} \\
+Cả 35 & 35 & 0.774 & 0.834 & 0.864 & 0.818 & 0.880 & 0.868 & \best{0.891} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{R@1\% (\%)}: tỉ lệ clip giả bị bắt khi chỉ 1\% clip thật bị báo nhầm (ngưỡng đặt riêng cho từng bộ), trung bình theo generator.}
+\label{tab:r1}
+\resizebox{\columnwidth}{!}{%
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l ccccccc}
+\toprule
+Nhóm & STALL & HardNB & TideNB & TIDE-L24 & Ý t.\,1 & Ý t.\,2 & \TNK \\
+\midrule
+3 bộ STALL (23 gen.) & 12.2 & 27.4 & 54.0 & 42.9 & 62.2 & 55.4 & \best{67.8} \\
+4 bộ mới (12 gen.) & 9.0 & 24.7 & 37.0 & 22.9 & 42.0 & 37.8 & \best{44.9} \\
+Cả 35 generator & 11.1 & 26.5 & 48.2 & 36.0 & 55.3 & 49.4 & \best{60.0} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Khoảng tin cậy và từng generator}
+Bảng~\ref{tab:boot} cho khoảng tin cậy bootstrap của các chênh lệch. Mọi mức tăng của ba phương pháp mới so với TideNB đều có khoảng tin cậy nằm trên 0, cả trên 35 generator lẫn trên bốn bộ mới; riêng ý tưởng 2 trên bốn bộ mới có cận dưới chỉ vừa trên 0 (0.0004).
+Ý tưởng 1 thắng TideNB ở cả 35 generator (tăng ít nhất 0.001 ở easyanimate, nhiều nhất 0.033 ở hunyuanvideo). Ý tưởng 2 chỉ thắng ở 25 trên 35 generator; tệ nhất là kling của AEGIS ($-0.016$), tốt nhất là ltxvideo ($+0.021$). \TNK{} thắng TideNB ở cả 35 generator (ít nhất $+0.001$ ở easyanimate, nhiều nhất $+0.055$ ở hunyuanvideo), thắng ý tưởng 1 ở 34 generator (thua 0.0001 ở easyanimate, nơi cả hai đã ở 0.998) và thắng ý tưởng 2 ở cả 35 generator.
+So với HardNB, \TNK{} thắng ở cả 35 generator. Mức tăng nhỏ nhất là 0.009 (VideoCrafter2, vốn đã ở 0.988), lớn nhất là 0.112 (ltxvideo của GenBuster-200K), tiếp theo là hunyuanvideo (0.103), ModelScope của GenVideo (0.103) và RunwayML của DeepAction (0.096). So với TIDE-L24, \TNK{} cao hơn 0.073 trên 35 generator và thắng ở 34 generator; TIDE-L24 chỉ nhỉnh hơn ở WildScrape của GenVideo (0.8194 so với 0.8185). Hình~\ref{fig:pergen} vẽ AUROC của từng generator.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Chênh lệch AUROC với khoảng tin cậy 95\%} (bootstrap ghép cặp, 500 lần). Cột cuối: số generator mà phương pháp đầu thắng phương pháp sau.}
+\label{tab:boot}
+\resizebox{\columnwidth}{!}{%
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l cc c}
+\toprule
+So sánh & Cả 35 & 4 bộ mới & Thắng \\
+\midrule
+HardNB $-$ STALL & $+0.060$ {\scriptsize[.056, .064]} & $+0.057$ {\scriptsize[.046, .069]} & 31/35 \\
+TideNB $-$ HardNB & $+0.030$ {\scriptsize[.028, .032]} & $+0.034$ {\scriptsize[.029, .039]} & 35/35 \\
+\midrule
+Ý tưởng 1 $-$ TideNB & $+0.016$ {\scriptsize[.015, .018]} & $+0.020$ {\scriptsize[.016, .024]} & 35/35 \\
+Ý tưởng 2 $-$ TideNB & $+0.004$ {\scriptsize[.002, .005]} & $+0.004$ {\scriptsize[.000, .008]} & 25/35 \\
+\TNK{} $-$ TideNB & $+0.027$ {\scriptsize[.025, .030]} & $+0.033$ {\scriptsize[.028, .039]} & 35/35 \\
+\TNK{} $-$ ý tưởng 1 & $+0.011$ {\scriptsize[.010, .013]} & $+0.013$ {\scriptsize[.009, .018]} & 34/35 \\
+\TNK{} $-$ ý tưởng 2 & $+0.024$ {\scriptsize[.022, .026]} & $+0.029$ {\scriptsize[.024, .034]} & 35/35 \\
+\TNK{} $-$ HardNB & $+0.058$ {\scriptsize[.055, .061]} & $+0.067$ {\scriptsize[.060, .075]} & 35/35 \\
+\TNK{} $-$ STALL & $+0.118$ {\scriptsize[.112, .124]} & $+0.125$ {\scriptsize[.110, .139]} & 35/35 \\
+\midrule
+Bank $\delta^{\mathrm{S}}$ $-$ bank TIDE (\TNK) & $-0.011$ {\scriptsize[$-$.014, $-$.009]} & $-0.010$ {\scriptsize[$-$.017, $-$.004]} & 3/35 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\input{tex/fig_pergen.tex}
+\caption{\textbf{AUROC của từng generator}, xếp theo HardNB. Tiền tố là bộ dữ liệu (DA: DeepAction, GBm: GenBuster-200K, GB++: GenBuster-Bench++, GV: GenVideo, VF: VideoFeedback, CGV: ComGenVID). \TNK{} (hình thoi tím) cao hơn TideNB ở mọi generator. Hai generator ngoài cùng bên trái là lỗi L1: CogVideoX-5B và Veo vẫn dưới 0.5.}
+\label{fig:pergen}
+\end{figure*}
+
+\subsection{Đối chứng và từng nhánh}
+Bảng~\ref{tab:controls} cho các đối chứng. Với 120 hướng ngẫu nhiên trên cả không gian, công thức \TNK{} chỉ đạt 0.820 đến 0.822 trên 35 generator, thấp hơn cả HardNB (0.834). Với hướng ngẫu nhiên trong dải, công thức TideNB đạt 0.831 đến 0.835, ngang HardNB. Như vậy mức tăng đến từ chính các hướng TIDE: hướng bất kỳ không cho mức tăng nào, và khi trải trên cả không gian chúng còn làm điểm kém đi.
+Bank đối chứng $\delta^{\mathrm{S}}$ kém hơn bank TIDE trên 35 generator: 0.854 so với 0.864 với công thức TideNB, và 0.880 so với 0.891 với công thức \TNK{} (khoảng tin cậy của chênh lệch nằm dưới 0). Trên AEGIS thì ngược lại: bank đối chứng tốt hơn (0.767 so với 0.763 với công thức \TNK), và cũng tốt hơn ở cả ba mức nén lại (0.743 so với 0.737 ở CRF 23, 0.702 so với 0.692 ở CRF 28, 0.634 so với 0.632 ở CRF 35).
+Biến thể toàn không gian có sẵn trong code TideNB đưa cả $H$ và $T$ ra 1024 trục ở nhánh không gian. Nó đạt 0.870, nhỉnh hơn ý tưởng 2 (0.868) nhưng thấp hơn ý tưởng 1 (0.880) và \TNK{} (0.891). Ở nhánh không gian, giữ $H$ trong dải hay đưa $H$ ra cả không gian cho kết quả gần nhau.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Đối chứng.} AUROC trung bình; với bank ngẫu nhiên là khoảng giá trị qua 5 lần.}
+\label{tab:controls}
+\resizebox{\columnwidth}{!}{%
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l ccc c}
+\toprule
+Biến thể & Cả 35 & 3 bộ STALL & 4 bộ mới & AEGIS \\
+\midrule
+HardNB & 0.834 & 0.886 & 0.734 & 0.705 \\
+TideNB & 0.864 & 0.914 & 0.768 & 0.736 \\
+TIDE-L24 & 0.818 & 0.879 & 0.702 & 0.683 \\
+\TNK & \best{0.891} & \best{0.939} & \best{0.801} & 0.763 \\
+\midrule
+\multicolumn{5}{l}{\emph{Bank ngẫu nhiên (5 lần)}} \\
+\quad trong dải, công thức TideNB & .831--.835 & .883--.888 & .731--.736 & .703--.708 \\
+\quad cả không gian, công thức \TNK & .820--.822 & .874--.878 & .714--.721 & .689--.698 \\
+\midrule
+\multicolumn{5}{l}{\emph{Bank đối chứng $\delta^{\mathrm{S}}$, công thức của}} \\
+\quad TideNB & 0.854 & 0.905 & 0.756 & 0.751 \\
+\quad \TNK & 0.880 & 0.927 & 0.791 & \best{0.767} \\
+\midrule
+Biến thể toàn không gian của TideNB & 0.870 & 0.919 & 0.778 & 0.739 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Bảng~\ref{tab:branches} tách hai nhánh. Ở nhánh không gian, đo bank trên cả không gian chỉ thêm 0.005 (0.854 so với 0.849). Khoảng tin cậy của mức thêm này là [0.003, 0.008] trên 35 generator nhưng [$-0.001$, 0.011] trên bốn bộ mới. Ở nhánh thời gian, thêm bank cắt dải nâng AUROC từ 0.789 lên 0.846, và đo bank trên cả không gian nâng tiếp lên 0.864; so với nhánh thời gian của HardNB, mức tăng là 0.075 [0.071, 0.079]. Trên bốn bộ mới, riêng nhánh thời gian của \TNK{} đạt 0.808, cao hơn cả TideNB đầy đủ (0.768). Nếu chỉ đổi nhánh thời gian của HardNB sang dạng của \TNK{} và giữ nguyên nhánh không gian của HardNB, AUROC trên 35 generator đã là 0.874, cao hơn TideNB (0.864). Phần lớn mức tăng của \TNK{} vì vậy đến từ nhánh thời gian. Ở cả hai nhánh, chấm chỉ bằng bank cao hơn trộn một nửa với phần chia đều, như đã thấy ở Mục~\ref{sec:step2}; đường quét $\alpha$ dưới đây cho thấy cùng điều đó.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Từng nhánh riêng.} AUROC khi chỉ dùng một nhánh, trên 35 generator / trên 4 bộ mới. Hai dòng ``chỉ bank'' của mỗi nhánh không thuộc phương pháp nào trong báo cáo; chúng cho thấy bank mạnh đến đâu khi đứng một mình.}
+\label{tab:branches}
+\resizebox{\columnwidth}{!}{%
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l l c}
+\toprule
+Năng lượng & Dùng trong & AUROC \\
+\midrule
+\multicolumn{3}{l}{\emph{Nhánh không gian}} \\
+$H$ & HardNB & .801 / .671 \\
+$\frac12H+\frac12T$ (bank cắt dải) & TideNB, ý tưởng 1 & .849 / .734 \\
+$\frac12H+\frac12\tilde T$ (bank cả không gian) & ý tưởng 2, \TNK & .854 / .739 \\
+chỉ $T$ & -- & .862 / .755 \\
+chỉ $\tilde T$ & -- & .871 / .766 \\
+\midrule
+\multicolumn{3}{l}{\emph{Nhánh thời gian}} \\
+$H_t$ & HardNB, TideNB, ý tưởng 2 & .789 / .742 \\
+$\frac12H_t+\frac12T_t$ (bank cắt dải) & ý tưởng 1 & .846 / .788 \\
+$\frac12H_t+\frac12\tilde T_t$ (bank cả không gian) & \TNK & .864 / .808 \\
+chỉ $T_t$ & -- & .861 / .801 \\
+chỉ $\tilde T_t$ & -- & .886 / .826 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Quét $\alpha$ và video bị nén lại}
+Hình~\ref{fig:alpha}a,b quét $\alpha$ dùng chung cho hai nhánh trong công thức \TNK. AUROC trên 35 generator tăng đều: 0.834, 0.874, 0.891, 0.900 và 0.905 khi $\alpha$ bằng 0, 0.25, 0.5, 0.75 và 1. R@1\% tăng từ 26.5\% lên 51.2\%, 60.0\%, 63.5\% và 65.7\%. Ba bộ của STALL và bốn bộ mới cũng theo cùng chiều (0.886 lên 0.949; 0.734 lên 0.821). Trên chính các bộ này, $\alpha$ lớn hơn 0.5 sẽ cho số cao hơn. Chúng tôi vẫn giữ $\alpha=0.5$ của TideNB: chọn $\alpha$ theo đường cong này là chọn bằng nhãn của bộ đánh giá, và số báo cáo khi đó không còn là kết quả trên dữ liệu chưa dùng để chọn.
+
+\begin{figure*}[t]
+\centering
+\input{tex/fig_alpha.tex}
+\caption{\textbf{Độ nhạy theo $\alpha$ và theo mức nén.} (a), (b)~AUROC và R@1\% khi quét $\alpha$ dùng chung cho hai nhánh trong công thức \TNK; $\alpha=0$ là HardNB, $\alpha=0.5$ (vạch tím) là \TNK. (c)~AUROC trên AEGIS khi video được nén lại bằng H.264 ở các mức CRF.}
+\label{fig:alpha}
+\end{figure*}
+
+Với video AEGIS bị nén lại (Hình~\ref{fig:alpha}c), \TNK{} cao nhất ở video gốc, CRF 23 và CRF 28 (0.763, 0.737 và 0.692; TideNB 0.736, 0.702 và 0.662). Ở CRF 35, \TNK{} còn 0.632, vẫn hơn TideNB (0.624) nhưng thấp hơn ý tưởng 1 (0.638). Phần tụt này nằm ở nhánh thời gian: riêng nhánh thời gian của \TNK{} đạt 0.749 trên AEGIS gốc nhưng chỉ 0.591 ở CRF 35, trong khi nhánh thời gian của ý tưởng 1, với bank cắt dải, đi từ 0.718 xuống 0.607. L5 vì vậy chưa được giải quyết, và ở CRF 35 bank trên cả không gian chịu nén kém hơn bank cắt dải.
+
+\subsection{Chuyển động, nguồn quay và hai generator khó nhất}
+Hình~\ref{fig:motion_after} xem lại L4 sau khi đổi phương pháp. Khi chia clip thành ba nhóm theo mức chuyển động của clip thật, \TNK{} đạt 0.894, 0.886 và 0.876 ở nhóm thấp, vừa và cao. Khoảng tụt từ nhóm thấp đến nhóm cao là 0.018, nhỏ hơn HardNB (0.029), TideNB (0.026) và ý tưởng 1 (0.030). TIDE-L24, chỉ dùng trung bình clip, không tụt (0.805, 0.810 và 0.812) nhưng thấp hơn hẳn. Tương quan giữa điểm và mức chuyển động trong clip thật không đổi: $-0.322$ với \TNK, bằng HardNB, so với $-0.313$ của TideNB. Độ lệch giữa các nguồn thật tăng nhẹ, 0.0985 so với 0.0947 của TideNB và 0.0973 của HardNB. Như vậy \TNK{} giảm được một phần khoảng tụt theo chuyển động, nhưng chưa sửa được L4, và lệch theo nguồn quay nhiều hơn TideNB một chút.
+
+\begin{figure*}[t]
+\centering
+\input{tex/fig_motion_after.tex}
+\caption{\textbf{Kiểm tra lại L4 sau khi đổi phương pháp.} (a)~AUROC khi chỉ so các clip trong cùng một phần ba theo mức chuyển động của clip thật. (b)~DeepAction, cặp cùng prompt: tỉ lệ cặp mà clip giả bị chấm giả hơn, với TideNB và \TNK. (c)~Độ lệch giữa các nguồn video thật (trung bình $|\mathrm{AUROC}-0.5|$ trên 36 cặp; càng thấp càng tốt).}
+\label{fig:motion_after}
+\end{figure*}
+
+Với cặp cùng prompt của DeepAction, \TNK{} nâng tỉ lệ thắng của CogVideoX-5B từ 0.450 (TideNB) lên 0.495, và của Veo từ 0.480 lên 0.510. Khoảng cách giữa cặp ``giả động ít hơn'' và ``giả động nhiều hơn'' vẫn còn: với CogVideoX-5B là 0.612 so với 0.457, với Veo là 0.600 so với 0.400. Như đã đoán ở bước 3, L1 vẫn còn: tính trên toàn bộ clip, CogVideoX-5B (0.455) và Veo (0.492) vẫn dưới 0.5.
+
+\subsection{Đối chiếu với dự đoán}
+Bảng~\ref{tab:verdict} đặt từng dự đoán cạnh kết quả. P3 và đối chứng bank ngẫu nhiên ra đúng như dự đoán; P1 và P2 chỉ đúng một nửa. Ý tưởng 1 thắng TideNB ở cả 35 generator, nhưng mức tăng không lớn hơn ở nơi nhánh thời gian yếu: tương quan Spearman giữa khoảng cách AUROC của $H$ và $H_t$ với mức tăng là $-0.32$. Tám generator có nhánh thời gian yếu nhất chỉ tăng trung bình 0.014, so với 0.017 ở 27 generator còn lại. Kết quả trong nhóm này không đều: kling của AEGIS và Sora của GenVideo tăng 0.026 và 0.025, khoảng 1.6 lần mức trung bình, nhưng WildScrape chỉ tăng 0.010 và MoonValley 0.002. MoonValley có khoảng cách lớn nhất, nhưng nó đã ở 0.993 với TideNB nên còn rất ít chỗ để tăng. Với \TNK, các generator này tăng nhiều hơn: WildScrape $+0.025$, Sora của GenVideo $+0.052$, kling $+0.035$ và MoonValley $+0.004$.
+Ý tưởng 2 cao hơn TideNB trung bình ($+0.004$) nhưng chỉ ở 25 trên 35 generator. Khi gộp, mức tăng lớn hơn tổng hai mức tăng riêng (0.027 so với $0.016+0.004=0.020$). Lý do là trong \TNK{} bank trên cả không gian vào cả nhánh thời gian, nơi nó giúp nhiều nhất (Bảng~\ref{tab:branches}); ý tưởng 2 một mình không chạm tới nhánh này.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{\textbf{Dự đoán ở bước 3 và kết quả ở bước 4.}}
+\label{tab:verdict}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{6.2cm} p{7.3cm} l}
+\toprule
+Dự đoán & Kết quả & Đánh giá \\
+\midrule
+P1a. Ý tưởng 1 cao hơn TideNB ở hầu hết generator & thắng 35/35, trung bình $+0.016$ [0.015, 0.018] & đúng \\
+P1b. Tăng nhiều hơn ở nơi nhánh thời gian yếu & Spearman $-0.32$; 8 generator yếu nhất tăng 0.014, các generator khác 0.017 & sai \\
+P2. Ý tưởng 2 cao hơn TideNB ở hầu hết generator & trung bình $+0.004$ [0.002, 0.005], nhưng chỉ thắng 25/35 & đúng một phần \\
+P3. Hai mức tăng gần như cộng được; \TNK{} hơn từng ý tưởng & $0.016+0.004=0.020$, khi gộp được $0.027$; \TNK{} hơn ý tưởng 1 ở 34/35 và ý tưởng 2 ở 35/35 generator & đúng, tăng hơn dự đoán \\
+Đối chứng: bank ngẫu nhiên không cho mức tăng & 0.820 đến 0.822 trên cả không gian, dưới HardNB (0.834) & đúng \\
+Đối chứng: bank $\delta^{\mathrm{S}}$ kém hơn bank TIDE & $-0.011$ trên 35 generator, nhưng tốt hơn trên AEGIS & đúng một phần \\
+Không sửa được L1, L4, L5 & CogVideoX-5B 0.455, Veo 0.492; tụt 0.018 từ nhóm động ít đến động nhiều; AEGIS CRF 35 còn 0.632 & đúng \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% =====================================================================================
+\section{Kết luận và hạn chế}
+\label{sec:conclusion}
+Dựng lại STALL, HardNB và TideNB cho số khớp với số đã công bố. Phân tích lỗi cho thấy TideNB chưa kế thừa hết hai phương pháp nó dựa vào. Từ HardNB, nó chưa dùng cùng một công thức cho nhánh thời gian. Từ TIDE-L24, nó chưa giữ bank trên cả không gian, trong khi phần lớn năng lượng của hiệu TIDE nằm ngoài dải. Sửa hai chỗ này, vẫn giữ làm trắng VATEX, dải của HardNB và $\alpha=0.5$ của TideNB, cho \TNK. \TNK{} đạt AUROC trung bình 0.891 trên 35 generator (TideNB 0.864, HardNB 0.834, TIDE-L24 0.818) và R@1\% 60.0\% (TideNB 48.2\%), và thắng TideNB ở cả 35 generator. Bank ngẫu nhiên không cho mức tăng này, nên nó đến từ các hướng TIDE. \TNK{} không thêm hằng số nào, không học gì từ video giả và gần như không tốn thêm thời gian chạy.
+
+\paragraph{Hạn chế.}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=2pt]
+\item $\alpha=0.5$ lấy từ TideNB và không được chọn lại. Đường quét cho thấy $\alpha$ lớn hơn cho số cao hơn trên chính các bộ này; chúng tôi không chọn theo đó vì như vậy là chọn bằng nhãn của bộ đánh giá.
+\item Bốn bộ mới không mù: bài HardNB đã từng chấm một bản cũ trên chúng, và bước 2 xem lỗi trên cả 35 generator. Dải của HardNB được chọn trên ba bộ của STALL.
+\item Độ lệch giữa các nguồn thật của \TNK{} cao hơn TideNB một chút (0.0985 so với 0.0947), và ở CRF 35 nhánh thời gian của \TNK{} tụt nhiều hơn bản cắt dải.
+\item DeepAction chỉ có 100 clip thật và AEGIS có 218, nên số liệu trên từng bộ này, nhất là R@1\%, không chắc.
+\item Chúng tôi chỉ thử DINOv3 tầng 24 với thống kê VATEX. Bank chỉ đến từ VAE của Wan2.1 và 120 clip Kinetics-400.
+\item Chúng tôi xem trực tiếp 15 clip của DeepAction và 11 clip mẫu khác; video của AEGIS chưa xem. Tám clip giả của DeepAction được chọn bằng một bản trung gian trước \TNK{} (bank cắt dải ở cả hai nhánh, $\alpha=1$). Với \TNK, cùng quy tắc chọn sẽ cho vài clip khác, nhưng sáu clip bị sót đã xem vẫn bị sót. Chúng tôi chưa đo luồng quang học trên pixel.
+\end{itemize}
+
+
+{
+\small
+\bibliographystyle{ieeenat_fullname}
+\bibliography{refs}
+}
+
+\clearpage
+\appendix
+\onecolumn
+\section{AUROC của từng generator}
+\label{app:pergen}
+\begin{center}
+\small
+\captionof{table}{\textbf{AUROC của 35 generator.} Số đậm: cao nhất mỗi dòng. Ba generator có cửa sổ 1 giây được ghi chú trong tên.}
+\label{tab:pergen}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{ll ccccccc}
+\toprule
+Bộ & Generator & STALL & HardNB & TideNB & TIDE-L24 & Ý tưởng 1 & Ý tưởng 2 & \TNK \\
+\midrule
+\inputrows{tex/tab_pergen.tex}
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Chi tiết cài đặt}
+\label{app:impl}
+\begin{itemize}[leftmargin=1.2em, itemsep=2pt]
+\item Một bước được coi là đứng yên nếu $\norm{x_{t+1}-x_t}\le10^{-6}$; bước đó bị bỏ khỏi nhánh thời gian. Nếu clip không có bước hợp lệ nào, phần thời gian của điểm bằng 0. Mọi năng lượng được cộng thêm $\epsilon=10^{-8}$ trước khi lấy log.
+\item Năng lượng theo bank tính bằng $\frac1M\norm{vD^{\top}}^2$ với $D$ có các hàng độ dài 1. Ở TideNB và ý tưởng 1, bank không gian là ma trận $120\times120$ trên dải và bank thời gian là $120\times73$, dựng theo $e_i=\normalize\bigl((\delta_i W_{\mathrm{temp}})_{\mathcal{N}_\Delta}\bigr)$. Ở ý tưởng 2 và \TNK, bank không gian là $\tilde D\in\mathbb{R}^{120\times1024}$, trùng với \texttt{D\_temporal\_full} trong tham số của TideNB (sai khác lớn nhất $9.5\times10^{-16}$), và bank thời gian là $\tilde E\in\mathbb{R}^{120\times1023}$.
+\item Bank ngẫu nhiên: 120 vector Gauss chuẩn, chuẩn hóa độ dài, 5 lần với seed 20261231; trong dải cho công thức TideNB, trên cả 1024 và 1023 trục cho công thức \TNK.
+\item TIDE-L24 được chạy bằng code và tham số của nhánh \texttt{TideCoreDinoL24} (SHA-256 của file tham số bắt đầu bằng \texttt{e8f886a0}), trên trung bình các khung của mỗi cửa sổ.
+\item Bootstrap: 500 lần lấy mẫu lại ở mức clip, ghép cặp giữa các phương pháp; các generator của cùng một bộ dùng chung các clip thật được lấy lại.
+\item Đặc trưng chuyển động tính trên embedding DINOv3 chưa làm trắng: bước $=\mathrm{mean}_t\norm{x_{t+1}-x_t}$, độ trôi $=\norm{x_T-x_1}$, độ giật $=\mathrm{mean}_t\norm{x_{t+2}-2x_{t+1}+x_t}$ chia bước, độ nhất quán $=\mathrm{mean}_t\cos(\Delta_t,\Delta_{t+1})$.
+\end{itemize}
+
+\section{Mã nguồn và nhật ký}
+\label{app:code}
+Hàm chấm \TNK{} độc lập, chỉ cần NumPy, nằm trong thư mục \texttt{tidenb\_k/} ở gốc nhánh \texttt{tidenb-k}, kèm test (\texttt{python tidenb\_k/test\_tide\_nb\_k.py}); nó đọc các file đã cố định của TideNB trong \texttt{tidenb/}. Mọi số trong báo cáo đến từ các script trong \texttt{reports/tidenb\_process/scripts}; nhật ký chạy nằm trong \texttt{cache/*.log}, dữ liệu hình và bảng trong \texttt{figdata/}. File \texttt{report/NGUON\_SO\_LIEU.md} ghi mục nào dùng số từ đâu. Thứ tự chạy là \texttt{s01}, \texttt{s01b}, \texttt{s12}, \texttt{s02}, rồi \texttt{s03} đến \texttt{s11}, \texttt{s13} và \texttt{s14}; \texttt{s12} phải chạy trước \texttt{s02} vì \texttt{s02} đọc năng lượng mà \texttt{s12} tính.
+\begin{center}
+\small
+\begin{tabular}{l p{11.5cm}}
+\toprule
+Script & Việc làm \\
+\midrule
+\texttt{s01\_features.py} & đọc embedding, tính $\bar y$, log-likelihood của STALL và $z_t$ trên dải thời gian (khoảng 3 phút) \\
+\texttt{s01b\_motion.py} & năm đặc trưng chuyển động của mỗi clip \\
+\texttt{s12\_inherit.py} & tính từ embedding gốc các năng lượng $H$, $T$, $\tilde T$, $H_t$, $T_t$, $\tilde T_t$, điểm TIDE-L24 và các bank đối chứng; so sáu phương pháp và ghi quyết định giữ \TNK \\
+\texttt{methods.py} & mọi cách chấm điểm \\
+\texttt{s02\_eval.py} & AUROC, R@1\%, bootstrap, độ lệch giữa các nguồn thật \\
+\texttt{s03\_failures.py} & tỉ lệ năng lượng theo trục, theo dải và theo hướng riêng của bank; độ tách; chuyển động \\
+\texttt{s04\_figdata.py} & dữ liệu cho quét $\alpha$, nén lại, nhóm chuyển động và các bảng \\
+\texttt{s05\_deepaction\_pairs.py} & ghép cặp cùng prompt của DeepAction \\
+\texttt{s06\_plotdata.py} & kiểm tra bank dựng lại ($4.4\times10^{-16}$) và dữ liệu hình \\
+\texttt{s07\_demo\_clips.py} & clip mẫu trên máy: phân vị điểm, phân vị chuyển động, khung hình \\
+\texttt{s08\_checks.py} & kiểm tra dự đoán P1, chuyển động theo TideNB, dữ liệu hình chuyển động \\
+\texttt{s09\_parity.py} & so điểm với code chính thức của TideNB trên 6\,286 clip (sai khác lớn nhất $2.9\times10^{-8}$) \\
+\texttt{s10\_bank\_geometry.py} & trị riêng, cos giữa các hướng và tỉ lệ năng lượng trong dải của hai bank \\
+\texttt{s11\_deepaction\_pick.py} & tám clip DeepAction đã xem: điểm, chuyển động, prompt; in thêm các clip mà quy tắc chọn sẽ cho với \TNK \\
+\texttt{s13\_deepaction\_frames.py} & trích bốn khung trải đều của 15 clip DeepAction đã tải \\
+\texttt{s14\_parity\_k.py} & so điểm của gói \texttt{tidenb\_k} với điểm \TNK{} trong báo cáo trên 6\,286 clip (sai khác lớn nhất $1.55\times10^{-8}$) và bank không gian của gói với \texttt{D\_temporal\_full} ($9.5\times10^{-16}$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}

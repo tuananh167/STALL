@@ -1,0 +1,34 @@
+% Sweep of the mixing weight alpha of the TideNB-K formula (same alpha in both branches; TideNB-K keeps 0.5)
+% and the AEGIS compression test.
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+\begin{groupplot}[group style={group size=3 by 1, horizontal sep=1.3cm},
+  scale only axis, width=4.25cm, height=3.0cm,
+  axis line style={labelgray}, tick style={labelgray},
+  title style={font=\sffamily\bfseries\scriptsize, align=center},
+  legend style={font=\sffamily\tiny, draw=none, fill=white, fill opacity=0.85, text opacity=1, row sep=-1pt},
+  legend cell align=left, every axis plot/.append style={mark size=1.6pt}, ymajorgrids, grid style={gray!20}]
+% (a) AUROC vs alpha
+\nextgroupplot[title={(a) AUROC theo $\alpha$}, extra x ticks={0.5}, extra x tick labels={}, extra x tick style={grid=major, major grid style={ourpurple!60, dashed}}, xmin=-0.08, xmax=1.08, ymin=0.70, ymax=0.96, xtick={0,0.25,0.5,0.75,1},
+  xticklabels={{0\\[-2pt]\tiny HardNB},0.25,{0.5\\[-2pt]\tiny TideNB-K},0.75,1}, xticklabel style={align=center},
+  xlabel={$\alpha$ (trọng số của bank)}, ylabel={AUROC trung bình}]
+\addplot[hardblue, mark=o, line width=0.9pt] table[x=alpha, y=stall] {../figdata/alpha.dat};
+\addplot[black, mark=*, line width=0.9pt] table[x=alpha, y=all35] {../figdata/alpha.dat};
+\addplot[spatdark, mark=triangle*, line width=0.9pt] table[x=alpha, y=heldout] {../figdata/alpha.dat};
+% (b) R@1% vs alpha
+\nextgroupplot[title={(b) Tỉ lệ bắt giả ở 1\% báo nhầm}, xmin=-0.05, xmax=1.05, ymin=15, ymax=80, xtick={0,0.25,0.5,0.75,1},
+  xlabel={$\alpha$}, ylabel={R@1\% (\%)}, legend style={at={(0.97,0.03)}, anchor=south east}]
+\addplot[hardblue, mark=o, line width=0.9pt] table[x=alpha, y expr=100*\thisrow{stall_r1}] {../figdata/alpha.dat}; \addlegendentry{3 bộ STALL (23 gen.)}
+\addplot[black, mark=*, line width=0.9pt] table[x=alpha, y expr=100*\thisrow{all35_r1}] {../figdata/alpha.dat}; \addlegendentry{cả 35 generator}
+\addplot[spatdark, mark=triangle*, line width=0.9pt] table[x=alpha, y expr=100*\thisrow{heldout_r1}] {../figdata/alpha.dat}; \addlegendentry{4 bộ mới (12 gen.)}
+% (c) compression on AEGIS
+\nextgroupplot[title={(c) AEGIS khi nén lại bằng H.264}, xmin=-2, xmax=37, ymin=0.42, ymax=0.79, xtick={0,23,28,35},
+  xticklabels={gốc,23,28,35}, xlabel={mức nén CRF}, ylabel={AUROC trung bình},
+  legend style={at={(0.03,0.03)}, anchor=south west, legend columns=2}]
+\addplot[stallgray, mark=x, line width=0.9pt] table[x=crf, y=STALL] {../figdata/crf.dat}; \addlegendentry{STALL}
+\addplot[hardblue, mark=o, line width=0.9pt] table[x=crf, y=HardNB] {../figdata/crf.dat}; \addlegendentry{HardNB}
+\addplot[tnbgreen, mark=square, line width=0.9pt] table[x=crf, y=TideNB] {../figdata/crf.dat}; \addlegendentry{TideNB}
+\addplot[spatdark, mark=triangle, line width=0.7pt, densely dashed] table[x=crf, y=Idea1] {../figdata/crf.dat}; \addlegendentry{ý tưởng 1}
+\addplot[teal, mark=pentagon, line width=0.7pt, densely dashed] table[x=crf, y=Idea2] {../figdata/crf.dat}; \addlegendentry{ý tưởng 2}
+\addplot[ourpurple, mark=diamond*, line width=0.9pt] table[x=crf, y=TideNBK] {../figdata/crf.dat}; \addlegendentry{TideNB-K}
+\end{groupplot}
+\end{tikzpicture}

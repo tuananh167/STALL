@@ -1,0 +1,17 @@
+% AUROC per generator, sorted by HardNB.
+\begin{tikzpicture}[font=\sffamily\scriptsize]
+\begin{axis}[scale only axis, width=16.2cm, height=3.6cm,
+  axis line style={labelgray}, tick style={labelgray},
+  xmin=-0.7, xmax=34.7, ymin=0.38, ymax=1.01, xtick={0,...,34},
+  xticklabels from table={../figdata/pergen_auc.dat}{lab},
+  xticklabel style={rotate=62, anchor=north east, font=\sffamily\tiny, inner sep=1pt},
+  ylabel={AUROC}, ymajorgrids, grid style={gray!20},
+  legend style={font=\sffamily\tiny, draw=none, fill=white, fill opacity=0.85, text opacity=1, at={(0.01,0.98)}, anchor=north west, legend columns=4},
+  every axis plot/.append style={mark size=1.5pt}]
+\draw[labelgray, dashed] (axis cs:-0.7,0.5) -- (axis cs:34.7,0.5);
+\addplot[only marks, mark=x, stallgray, mark size=1.7pt] table[x=i, y=STALL] {../figdata/pergen_auc.dat}; \addlegendentry{STALL}
+\addplot[only marks, mark=o, hardblue] table[x=i, y=HardNB] {../figdata/pergen_auc.dat}; \addlegendentry{HardNB}
+\addplot[only marks, mark=square, tnbgreen] table[x=i, y=TideNB] {../figdata/pergen_auc.dat}; \addlegendentry{TideNB}
+\addplot[only marks, mark=diamond*, ourpurple, mark size=1.9pt] table[x=i, y=TideNBK] {../figdata/pergen_auc.dat}; \addlegendentry{TideNB-K}
+\end{axis}
+\end{tikzpicture}

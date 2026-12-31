@@ -1,0 +1,17 @@
+% The four steps of this report, in the order they were done.
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \k/\col/\ttl/\body/\res in {
+  1/hardblue/{Bước 1 · Chọn và dựng lại}/{Xem 10 phương pháp phát hiện, chọn STALL. Dựng lại STALL, HardNB, TideNB (và chạy TIDE-L24) trên 7 bộ, 35 generator.}/{AUROC 0.774 · 0.834 · 0.864},
+  2/fakered/{Bước 2 · Trường hợp lỗi}/{Generator bị chấm sai, tỉ lệ trên từng trục và từng hướng của bank, phần bank bị cắt khỏi dải, chuyển động, nén.}/{5 nhóm lỗi, L1--L5},
+  3/ourpurple/{Bước 3 · Giả thuyết}/{Ý tưởng 1 (từ HardNB): bank cho nhánh thời gian. Ý tưởng 2 (từ TIDE-L24): đo bank trên cả không gian. Gộp lại: TideNB-K.}/{3 dự đoán P1--P3},
+  4/tidegreen/{Bước 4 · Thí nghiệm}/{Bank ngẫu nhiên, bank đối chứng, quét $\alpha$, nén CRF, chuyển động, bootstrap 500 lần.}/{AUROC 0.891 (TideNB 0.864)}}{
+  \pgfmathsetmacro{\xo}{(\k-1)*4.5}
+  \draw[rounded corners=5pt, line width=0.9pt, draw=\col, fill=white] (\xo,0) rectangle ++(4.2,2.55);
+  \fill[\col, rounded corners=5pt] (\xo,2.0) rectangle ++(4.2,0.55);
+  \fill[\col] (\xo,2.0) rectangle ++(4.2,0.25);
+  \node[font=\sffamily\bfseries\scriptsize, text=white, anchor=west] at (\xo+0.12,2.27) {\ttl};
+  \node[font=\sffamily\scriptsize, text=labelgray, align=flush left, anchor=north west, text width=3.95cm] at (\xo+0.08,1.92) {\body};
+  \node[font=\sffamily\bfseries\scriptsize, text=\col, anchor=south west] at (\xo+0.12,0.08) {\res};
+}
+\foreach \k in {1,2,3}{\pgfmathsetmacro{\xa}{\k*4.5-0.29}\draw[arr] (\xa,1.27) -- ++(0.27,0);}
+\end{tikzpicture}
